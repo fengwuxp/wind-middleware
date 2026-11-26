@@ -33,6 +33,7 @@ import static com.wind.common.WindHttpConstants.HTTP_REQUEST_CLIENT_ID_HEADER_NA
 import static com.wind.common.WindHttpConstants.HTTP_REQUEST_HOST_ATTRIBUTE_NAME;
 import static com.wind.common.WindHttpConstants.HTTP_REQUEST_IP_ATTRIBUTE_NAME;
 import static com.wind.common.WindHttpConstants.HTTP_REQUEST_REFERER_ATTRIBUTE_NAME;
+import static com.wind.common.WindHttpConstants.HTTP_REQUEST_USER_AGENT_ATTRIBUTE_NAME;
 import static com.wind.common.WindHttpConstants.HTTP_USER_AGENT_HEADER_NAME;
 
 /**
@@ -119,7 +120,7 @@ public class TraceFilter extends OncePerRequestFilter {
         result.put(HTTP_REQUEST_HOST_ATTRIBUTE_NAME, getRequestSourceHost(request));
         result.put(HTTP_REQUEST_REFERER_ATTRIBUTE_NAME, getRequestSourceReferer(request));
         result.put(HTTP_REQUEST_URL_TRACE_NAME, request.getRequestURI());
-        result.put(HTTP_USER_AGENT_HEADER_NAME, request.getHeader(HTTP_USER_AGENT_HEADER_NAME));
+        result.put(HTTP_REQUEST_USER_AGENT_ATTRIBUTE_NAME, request.getHeader(HTTP_USER_AGENT_HEADER_NAME));
         result.put(HTTP_REQUEST_CLIENT_ID_HEADER_NAME, request.getHeader(HTTP_REQUEST_CLIENT_ID_HEADER_NAME));
         result.put(LOCALHOST_IP_V4, IpAddressUtils.getLocalIpv4WithCache());
         return result;

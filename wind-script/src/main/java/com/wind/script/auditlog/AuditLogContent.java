@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 
 import static com.wind.common.WindHttpConstants.HTTP_REQUEST_IP_ATTRIBUTE_NAME;
-import static com.wind.common.WindHttpConstants.HTTP_USER_AGENT_HEADER_NAME;
+import static com.wind.common.WindHttpConstants.HTTP_REQUEST_USER_AGENT_ATTRIBUTE_NAME;
 
 /**
  * @author wuxp
@@ -101,7 +101,7 @@ public class AuditLogContent {
      */
     @Nullable
     public String getRequestUserAgent() {
-        return getContextVariable(HTTP_USER_AGENT_HEADER_NAME);
+        return getContextVariable(HTTP_REQUEST_USER_AGENT_ATTRIBUTE_NAME);
     }
 
 }

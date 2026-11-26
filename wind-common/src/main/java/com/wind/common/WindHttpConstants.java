@@ -28,6 +28,11 @@ public final class WindHttpConstants {
     public static final String HTTP_REQUEST_REFERER_ATTRIBUTE_NAME = "requestSourceReferer";
 
     /**
+     * http request 请求 user-agent
+     */
+    public static final String HTTP_REQUEST_USER_AGENT_ATTRIBUTE_NAME = "userAgent";
+
+    /**
      * api 请求账号
      */
     public static final String API_SECRET_ACCOUNT_ATTRIBUTE_NAME = "Wind-Attribute-Api-Secret-Account";
@@ -37,7 +42,10 @@ public final class WindHttpConstants {
      */
     public static final String HTTP_HOST_HEADER_NAME = "Host";
 
-    public static final String HTTP_REFERER_HEADER_NAME = "referer";
+    /**
+     * http request Referer header name
+     */
+    public static final String HTTP_REFERER_HEADER_NAME = "Referer";
 
     /**
      * http request User-Agent header name

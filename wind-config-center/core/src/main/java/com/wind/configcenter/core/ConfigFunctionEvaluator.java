@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import static org.springframework.core.env.StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME;
@@ -50,7 +51,9 @@ public record ConfigFunctionEvaluator(Object rootObject) {
         try {
             return EVALUATOR.eval(content, new StandardEvaluationContext(rootObject));
         } catch (Exception exception) {
-            LOGGER.info("eval config content exception, config name = " + name + ", content = " + content + ", message = " + exception.getMessage());
+            // 配置正文和表达式异常消息可能包含凭据，仅记录定位信息与异常类型。
+            LOGGER.log(Level.WARNING, "配置表达式处理失败 configName = {0}, errorType = {1}",
+                    new Object[]{name, exception.getClass().getSimpleName()});
             return content;
         }
     }

@@ -15,6 +15,7 @@ import tools.jackson.core.type.TypeReference;
 
 import java.util.Map;
 import java.util.ServiceLoader;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
@@ -46,7 +47,8 @@ record ConfigFunctionRootObject(TextEncryptor encryptor, WindCredentialsProvider
         try {
             return encryptor.decrypt(content);
         } catch (Exception exception) {
-            LOGGER.info("decrypt config failure, content = " + content + " , message = " + exception.getMessage());
+            // 解密输入和异常消息可能包含敏感值，不写入启动日志。
+            LOGGER.log(Level.WARNING, "配置解密失败 errorType = {0}", exception.getClass().getSimpleName());
             return content;
         }
     }

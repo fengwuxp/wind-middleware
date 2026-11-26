@@ -96,9 +96,26 @@ public final class WindConstants {
     public static final String WIND_SERVER_USED_MIDDLEWARE = "wind.server.use.middleware";
 
     /**
-     * 中间在多个应用下共享是，统一配置的配置名称
+     * 中间件在多个应用下共享时，统一配置的配置名称
      */
+    @Deprecated(forRemoval = true)
     public static final String WIND_MIDDLEWARE_SHARE_NAME = "wind.server.middleware.share.name";
+
+    /**
+     * 应用关联的基础设施配置名称，用于中间件配置及 APP 分组的基础设施配置定位。
+     * 未配置时使用 spring.application.name；多个应用配置相同值时共享对应配置。
+     */
+    public static final String WIND_APP_INFRASTRUCTURE_CONFIG_NAME = "wind.app.infrastructure.config.name";
+
+    /**
+     * 基础设施提供商相关配置，支持配置多个，例如：多云、混合云场景
+     */
+    public static final String WIND_INFRASTRUCTURE_PROVIDER_NAME = "wind.infrastructure.provider.name";
+
+    /**
+     * 基础设施提供商配置所在的分组
+     */
+    public static final String WIND_INFRASTRUCTURE_PROVIDER_GROUP = "wind.infrastructure.provider.group";
 
     /**
      * Mysql 配置名称

@@ -7,7 +7,7 @@ import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,28 +26,37 @@ public final class StringJoinSplitUtils {
         throw new AssertionError();
     }
 
+    /**
+     * 按逗号拆分并去重，保留元素首次出现的顺序；空输入返回可变的有序空集合。
+     */
     public static Set<String> split(String text) {
         if (StringUtils.hasText(text)) {
-            return new HashSet<>(Arrays.asList(text.split(WindConstants.COMMA)));
+            return new LinkedHashSet<>(Arrays.asList(text.split(WindConstants.COMMA)));
         }
-        return new HashSet<>();
+        return new LinkedHashSet<>();
     }
 
+    /**
+     * 按逗号拆分为 Long 并去重，保留首次出现的顺序；空输入返回可变的有序空集合。
+     */
     public static Set<Long> splitAsLong(String text) {
         if (StringUtils.hasText(text)) {
-            return Arrays.stream(text.split(WindConstants.COMMA)).map(Long::parseLong).collect(Collectors.toSet());
+            return Arrays.stream(text.split(WindConstants.COMMA)).map(Long::parseLong).collect(Collectors.toCollection(LinkedHashSet::new));
         }
-        return new HashSet<>();
+        return new LinkedHashSet<>();
     }
 
+    /**
+     * 按逗号拆分为枚举并去重，保留首次出现的顺序；空输入返回可变的有序空集合。
+     */
     public static <T extends Enum<?>> Set<T> splitAsEnums(String text, Class<? extends T> enumClazz) {
         if (StringUtils.hasText(text)) {
             Map<String, ? extends T> maps = Arrays.stream(enumClazz.getEnumConstants()).collect(Collectors.toMap(Enum::name, Function.identity()));
             return Arrays.stream(text.split(WindConstants.COMMA))
                     .map(maps::get)
-                    .collect(Collectors.toSet());
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
         }
-        return new HashSet<>();
+        return new LinkedHashSet<>();
     }
 
     @Nullable
@@ -58,12 +67,12 @@ public final class StringJoinSplitUtils {
         return join(enums.stream().map(Enum::name).toList());
     }
 
-    @NonNull
+    @Nullable
     public static String joinEnums(@NonNull Enum<?>... enums) {
         return join(List.of(enums));
     }
 
-    @NonNull
+    @Nullable
     public static String join(@NonNull Object... objects) {
         return join(List.of(objects));
     }

@@ -168,7 +168,7 @@ class IpAccessControlFilterTests {
     }
 
     private static IpAccessControlFilter.@NonNull IpAccessControlConfig getIpAccessControlConfig(String whitelist, String blacklist) {
-        return new IpAccessControlFilter.IpAccessControlConfig(StringJoinSplitUtils.split(whitelist), StringJoinSplitUtils.split(blacklist));
+        return IpAccessControlFilter.IpAccessControlConfig.of(StringJoinSplitUtils.split(whitelist), StringJoinSplitUtils.split(blacklist));
     }
 
     private static void assertRejected(MockHttpServletResponse response) throws Exception {

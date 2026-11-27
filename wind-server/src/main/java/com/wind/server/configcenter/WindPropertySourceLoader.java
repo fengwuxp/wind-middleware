@@ -29,6 +29,7 @@ import static com.wind.common.WindConstants.GLOBAL_CONFIG_GROUP;
 import static com.wind.common.WindConstants.SPRING_APPLICATION_NAME;
 import static com.wind.common.WindConstants.SPRING_REDISSON_CONFIG_NAME;
 import static com.wind.common.WindConstants.WIND_APP_INFRASTRUCTURE_CONFIG_NAME;
+import static com.wind.common.WindConstants.WIND_APP_MIDDLEWARE_TYPES;
 import static com.wind.common.WindConstants.WIND_INFRASTRUCTURE_PROVIDER_GROUP;
 import static com.wind.common.WindConstants.WIND_INFRASTRUCTURE_PROVIDER_NAME;
 import static com.wind.common.WindConstants.WIND_MIDDLEWARE_SHARE_NAME;
@@ -78,8 +79,7 @@ public record WindPropertySourceLoader(ConfigRepository repository, WindConfigCe
         // 加载基础设施相关配置
         Set<String> providers = getInfrastructureProviders(environment);
         Set<String> providerGroups = StringJoinSplitUtils.split(environment.getProperty(WIND_INFRASTRUCTURE_PROVIDER_GROUP));
-        log.info("选择基础设施配置 application = {}, providers = {}, groups = {}", applicationName, providers,
-                providerGroups.isEmpty() ? Set.of(GLOBAL_CONFIG_GROUP) : providerGroups);
+        log.info("基础设施配置 application = {}, providers = {}, groups = {}", applicationName, providers, providerGroups.isEmpty() ? Set.of(GLOBAL_CONFIG_GROUP) : providerGroups);
         for (String provider : providers) {
             if (ObjectUtils.isEmpty(providerGroups)) {
                 // 未配置分组，使用 GLOBAL 分组
@@ -98,7 +98,7 @@ public record WindPropertySourceLoader(ConfigRepository repository, WindConfigCe
 
         // 加载中间件配置
         List<WindMiddlewareType> middlewareTypes = getUsedMiddlewareTypes(environment);
-        log.info("选择中间件配置 application = {}, configName = {}, types = {}", applicationName, appInfrastructureName, middlewareTypes);
+        log.info("中间件配置 application = {}, configName = {}, types = {}", applicationName, appInfrastructureName, middlewareTypes);
         for (WindMiddlewareType type : middlewareTypes) {
             String name = environment.getProperty(type.getConfigName(), appInfrastructureName);
             AssertUtils.notNull(name, type.getConfigName() + " must not empty");
@@ -139,7 +139,10 @@ public record WindPropertySourceLoader(ConfigRepository repository, WindConfigCe
     }
 
     private static List<WindMiddlewareType> getUsedMiddlewareTypes(Environment environment) {
-        String config = environment.getProperty(WIND_SERVER_USED_MIDDLEWARE);
+        String config = environment.getProperty(WIND_APP_MIDDLEWARE_TYPES);
+        if (config == null) {
+            config = environment.getProperty(WIND_SERVER_USED_MIDDLEWARE);
+        }
         List<WindMiddlewareType> result = new ArrayList<>(WindInfrastructureDetector.getDependenciesMiddlewareTypes());
         if (StringUtils.hasText(config)) {
             Set<WindMiddlewareType> middlewareTypes = StringJoinSplitUtils.splitAsEnums(config, WindMiddlewareType.class);

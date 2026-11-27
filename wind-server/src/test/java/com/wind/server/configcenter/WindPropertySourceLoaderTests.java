@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 
 import static com.wind.common.WindConstants.SPRING_APPLICATION_NAME;
 import static com.wind.common.WindConstants.WIND_APP_INFRASTRUCTURE_CONFIG_NAME;
+import static com.wind.common.WindConstants.WIND_APP_MIDDLEWARE_TYPES;
 import static com.wind.common.WindConstants.WIND_INFRASTRUCTURE_PROVIDER_GROUP;
 import static com.wind.common.WindConstants.WIND_INFRASTRUCTURE_PROVIDER_NAME;
 import static com.wind.common.WindConstants.WIND_MIDDLEWARE_SHARE_NAME;
@@ -96,7 +97,7 @@ class WindPropertySourceLoaderTests {
     void testMiddlewareOverridesInfrastructureDefaults() {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty(SPRING_APPLICATION_NAME, "test-app")
-                .withProperty(WIND_SERVER_USED_MIDDLEWARE, "MYSQL");
+                .withProperty(WIND_APP_MIDDLEWARE_TYPES, "MYSQL");
         ConfigRepository repository = repositoryWithConfigs(Map.of(
                 "GLOBAL/wind-alibaba_cloud.properties", Map.of("test.endpoint", "infrastructure", "test.region", "shared-region"),
                 "MYSQL/test-app-mysql.properties", Map.of("test.endpoint", "middleware")));
@@ -117,7 +118,7 @@ class WindPropertySourceLoaderTests {
                 .withProperty(WIND_APP_INFRASTRUCTURE_CONFIG_NAME, "shared-infrastructure")
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_NAME, "DEFAULT,AWS")
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_GROUP, "APP")
-                .withProperty(WIND_SERVER_USED_MIDDLEWARE, "MYSQL,REDIS");
+                .withProperty(WIND_APP_MIDDLEWARE_TYPES, "MYSQL,REDIS");
         String configSecret = "test-config-secret-must-not-be-logged";
         String redissonSecret = "test-redisson-secret-must-not-be-logged";
         ConfigRepository repository = repositoryWithConfigs(Map.of(
@@ -205,7 +206,7 @@ class WindPropertySourceLoaderTests {
                 .withProperty(SPRING_APPLICATION_NAME, "test-app")
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_NAME, "AWS")
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_GROUP, "APP")
-                .withProperty(WIND_SERVER_USED_MIDDLEWARE, "MYSQL")
+                .withProperty(WIND_APP_MIDDLEWARE_TYPES, "MYSQL")
                 .withProperty("wind.mysql.name", "database");
         if (currentName != null) {
             environment.setProperty(WIND_APP_INFRASTRUCTURE_CONFIG_NAME, currentName);
@@ -266,7 +267,7 @@ class WindPropertySourceLoaderTests {
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_NAME, "AWS");
         ConfigRepository repository = repositoryWithConfigs(Map.of(
                 "GLOBAL/wind-aws.properties", Map.of(WIND_APP_INFRASTRUCTURE_CONFIG_NAME, "late-prefix",
-                        WIND_SERVER_USED_MIDDLEWARE, "MYSQL", "wind.server.config-center.app-share-configs[0]", "late-share"),
+                        WIND_APP_MIDDLEWARE_TYPES, "MYSQL", "wind.server.config-center.app-share-configs[0]", "late-share"),
                 "WIND/test-app-wind.properties", Map.of("framework.value", "initial"),
                 "WIND/late-prefix-wind.properties", Map.of("framework.value", "late"),
                 "MYSQL/late-prefix-mysql.properties", Map.of("unexpected.database", "loaded"),
@@ -276,9 +277,50 @@ class WindPropertySourceLoaderTests {
 
             Assertions.assertEquals("initial", environment.getProperty("framework.value"));
             Assertions.assertEquals("late-prefix", environment.getProperty(WIND_APP_INFRASTRUCTURE_CONFIG_NAME));
-            Assertions.assertEquals("MYSQL", environment.getProperty(WIND_SERVER_USED_MIDDLEWARE));
+            Assertions.assertEquals("MYSQL", environment.getProperty(WIND_APP_MIDDLEWARE_TYPES));
             Assertions.assertNull(environment.getProperty("unexpected.database"));
             Assertions.assertNull(environment.getProperty("unexpected.shared"));
+        }
+    }
+
+    /**
+     * 新键存在时完整覆盖旧键，空值也不回退；依赖自动探测的配置始终保留。
+     */
+    @ParameterizedTest
+    @CsvSource(value = {
+            "MYSQL|UNSET|true|false",
+            "UNSET|OSS|false|true",
+            "MYSQL|OSS|true|false",
+            "MYSQL|${unresolved.legacy.middleware}|true|false",
+            "''|OSS|false|false",
+            "' '|OSS|false|false",
+            "UNSET|UNSET|false|false"
+    }, delimiter = '|', nullValues = "UNSET")
+    @SuppressWarnings("deprecation")
+    void testMiddlewareTypesPreferNewKeyAndPreserveDetection(String currentTypes, String legacyTypes, boolean mysqlLoaded, boolean ossLoaded) {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty(SPRING_APPLICATION_NAME, "test-app")
+                .withProperty(WIND_INFRASTRUCTURE_PROVIDER_NAME, "DEFAULT");
+        if (currentTypes != null) {
+            environment.setProperty(WIND_APP_MIDDLEWARE_TYPES, currentTypes);
+        }
+        if (legacyTypes != null) {
+            environment.setProperty(WIND_SERVER_USED_MIDDLEWARE, legacyTypes);
+        }
+        ConfigRepository repository = repositoryWithConfigs(Map.of(
+                "WIND/test-app-wind.properties", Map.of("middleware.wind", "loaded"),
+                "REDIS/test-app-redis.properties", Map.of("middleware.redis", "loaded"),
+                "MYSQL/test-app-mysql.properties", Map.of("middleware.mysql", "loaded"),
+                "OSS/test-app-oss.properties", Map.of("middleware.oss", "loaded")));
+        try (MockedStatic<WindClassUtils> classes = Mockito.mockStatic(WindClassUtils.class)) {
+            classes.when(() -> WindClassUtils.isPresent("org.springframework.data.redis.core.Cursor")).thenReturn(true);
+
+            new WindPropertySourceLoader(repository, new WindConfigCenterProperties()).loadConfigs(environment);
+
+            Assertions.assertEquals("loaded", environment.getProperty("middleware.wind"));
+            Assertions.assertEquals("loaded", environment.getProperty("middleware.redis"));
+            Assertions.assertEquals(mysqlLoaded, environment.containsProperty("middleware.mysql"));
+            Assertions.assertEquals(ossLoaded, environment.containsProperty("middleware.oss"));
         }
     }
 

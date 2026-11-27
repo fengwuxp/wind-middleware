@@ -1,0 +1,143 @@
+{
+  "properties": [
+    {
+      "name": "wind.app.infrastructure.config.name",
+      "type": "java.lang.String",
+      "description": "应用关联的基础设施配置名称，用于中间件配置和 APP 分组的基础设施配置定位。多个应用使用相同名称可共享配置。不改变应用业务配置名称。未配置时先回退到 wind.server.middleware.share.name，再使用 spring.application.name。应在启动参数、本地启动配置或已加载的全局配置中设置。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    },
+    {
+      "name": "wind.infrastructure.provider.name",
+      "type": "java.lang.String",
+      "description": "基础设施提供方名称，多个值使用逗号分隔且不添加空格，例如 DEFAULT,ALIBABA_CLOUD。非空白的显式列表替代自动探测结果，未配置或空白时自动探测。名称用于定位配置文件，不表示客户端已启用。配置必须在基础设施配置加载前可见。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    },
+    {
+      "name": "wind.infrastructure.provider.group",
+      "type": "java.lang.String",
+      "description": "基础设施配置所在的分组，多个值使用逗号分隔且不添加空格，支持 GLOBAL、APP 和自定义组。未配置或空白时读取 GLOBAL/wind-{提供方小写名}；显式 GLOBAL 读取 GLOBAL/{提供方小写名}；APP 读取 APP/{应用关联的基础设施配置名称}-{提供方小写名}。文件扩展名由配置描述符决定。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    },
+    {
+      "name": "wind.app.middleware.types",
+      "type": "java.lang.String",
+      "description": "应用使用的中间件类型，用于选择需要加载的中间件配置。使用枚举大写名称，多个值以英文逗号分隔且不添加空格，例如 MYSQL,REDIS,OSS。框架会同时识别常见中间件依赖。此配置未设置时兼容读取 wind.server.use.middleware；新旧同时设置时以此配置为准，包括空字符串或空白值。配置必须在中间件配置加载前可见。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    },
+    {
+      "name": "wind.server.use.middleware",
+      "type": "java.lang.String",
+      "description": "旧版应用中间件类型配置，仅在 wind.app.middleware.types 未设置时使用。多个枚举名称以英文逗号分隔且不添加空格。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader",
+      "deprecation": {
+        "level": "warning",
+        "reason": "配置名称已统一为应用使用的中间件类型。",
+        "replacement": "wind.app.middleware.types"
+      }
+    },
+    {
+      "name": "wind.server.middleware.share.name",
+      "type": "java.lang.String",
+      "description": "旧版中间件共享配置名称，仅在 wind.app.infrastructure.config.name 未配置时作为兼容回退；两者都未配置时使用 spring.application.name。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader",
+      "deprecation": {
+        "level": "warning",
+        "reason": "共享名称已统一覆盖中间件和 APP 分组的基础设施配置。",
+        "replacement": "wind.app.infrastructure.config.name"
+      }
+    },
+    {
+      "name": "wind.mysql.name",
+      "type": "java.lang.String",
+      "description": "MySQL 配置名称前缀，覆盖应用关联的基础设施配置名称，用于定位 MYSQL/{名称}-mysql 配置。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    },
+    {
+      "name": "wind.redis.name",
+      "type": "java.lang.String",
+      "description": "Redis 配置名称前缀，覆盖应用关联的基础设施配置名称。常规配置为 REDIS/{名称}-redis；使用 Redisson 时为 REDIS/{名称}-redisson.yaml。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    },
+    {
+      "name": "wind.rocketmq.name",
+      "type": "java.lang.String",
+      "description": "RocketMQ 配置名称前缀，覆盖应用关联的基础设施配置名称，用于定位 ROCKETMQ/{名称}-rocketmq 配置。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    },
+    {
+      "name": "wind.sentinel.name",
+      "type": "java.lang.String",
+      "description": "Sentinel 配置名称前缀，覆盖应用关联的基础设施配置名称，用于定位 SENTINEL/{名称}-sentinel 配置。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    },
+    {
+      "name": "wind.elastic-job.name",
+      "type": "java.lang.String",
+      "description": "ElasticJob 配置名称前缀，覆盖应用关联的基础设施配置名称，用于定位 ELASTIC_JOB/{名称}-elastic_job 配置。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    },
+    {
+      "name": "wind.oss.name",
+      "type": "java.lang.String",
+      "description": "对象存储配置名称前缀，覆盖应用关联的基础设施配置名称，用于定位 OSS/{名称}-oss 配置。",
+      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
+    }
+  ],
+  "hints": [
+    {
+      "name": "wind.infrastructure.provider.name",
+      "values": [
+        { "value": "DEFAULT", "description": "默认、自建或未单独区分厂商的基础设施。" },
+        { "value": "ALIBABA_CLOUD", "description": "阿里云。" },
+        { "value": "TENCENT_CLOUD", "description": "腾讯云。" },
+        { "value": "HUAWEI_CLOUD", "description": "华为云。" },
+        { "value": "BAIDU_CLOUD", "description": "百度智能云。" },
+        { "value": "VOLCENGINE", "description": "火山引擎。" },
+        { "value": "QINIU_CLOUD", "description": "七牛云。" },
+        { "value": "INSPUR_CLOUD", "description": "浪潮云。" },
+        { "value": "AWS", "description": "亚马逊云科技。" },
+        { "value": "GOOGLE_CLOUD", "description": "谷歌云。" },
+        { "value": "AZURE", "description": "微软 Azure。" },
+        { "value": "ORACLE_CLOUD", "description": "甲骨文云。" },
+        { "value": "IBM_CLOUD", "description": "IBM 云。" }
+      ],
+      "providers": [ { "name": "any" } ]
+    },
+    {
+      "name": "wind.infrastructure.provider.group",
+      "values": [
+        { "value": "GLOBAL", "description": "全局分组，显式配置时文件名不添加 wind- 前缀。" },
+        { "value": "APP", "description": "按应用关联的基础设施配置名称定位文件。" }
+      ],
+      "providers": [ { "name": "any" } ]
+    },
+    {
+      "name": "wind.app.middleware.types",
+      "values": [
+        { "value": "WIND", "description": "Wind 框架。" },
+        { "value": "MYSQL", "description": "MySQL 数据库。" },
+        { "value": "REDIS", "description": "Redis 缓存。" },
+        { "value": "ROCKETMQ", "description": "RocketMQ 消息队列。" },
+        { "value": "SENTINEL", "description": "Sentinel 流量控制。" },
+        { "value": "ELASTIC_JOB", "description": "ElasticJob 定时任务。" },
+        { "value": "OSS", "description": "对象存储。" },
+        { "value": "DYNAMIC_TP", "description": "动态线程池。" }
+      ],
+      "providers": [ { "name": "any" } ]
+    },
+    {
+      "name": "wind.server.use.middleware",
+      "values": [
+        { "value": "WIND", "description": "Wind 框架。" },
+        { "value": "MYSQL", "description": "MySQL 数据库。" },
+        { "value": "REDIS", "description": "Redis 缓存。" },
+        { "value": "ROCKETMQ", "description": "RocketMQ 消息队列。" },
+        { "value": "SENTINEL", "description": "Sentinel 流量控制。" },
+        { "value": "ELASTIC_JOB", "description": "ElasticJob 定时任务。" },
+        { "value": "OSS", "description": "对象存储。" },
+        { "value": "DYNAMIC_TP", "description": "动态线程池。" }
+      ],
+      "providers": [ { "name": "any" } ]
+    }
+  ]
+}

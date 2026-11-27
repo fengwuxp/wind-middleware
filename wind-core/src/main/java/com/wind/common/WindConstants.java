@@ -91,8 +91,17 @@ public final class WindConstants {
     public static final String SPRING_APPLICATION_NAME = "spring.application.name";
 
     /**
-     * 使用的中间件类型
+     * 应用使用的中间件类型，用于选择需要加载的中间件配置。
+     * 多个类型以英文逗号分隔，例如 MYSQL,REDIS,OSS。
      */
+    public static final String WIND_APP_MIDDLEWARE_TYPES = "wind.app.middleware.types";
+
+    /**
+     * 旧版应用中间件类型配置，仅在新配置未设置时使用。
+     *
+     * @deprecated 使用 {@link #WIND_APP_MIDDLEWARE_TYPES}
+     */
+    @Deprecated
     public static final String WIND_SERVER_USED_MIDDLEWARE = "wind.server.use.middleware";
 
     /**

@@ -20,9 +20,9 @@
                     <pattern>
                         {
                         "date": "%d{yyyy-MM-dd HH:mm:ss.SSS}",
-                        "A-TraceId": "%X{traceId:-}",
-                        "spanId": "%X{spanId:-}",
-                        "parentSpanId": "%X{parentSpanId:-}",
+                        "A-TraceId": "%X{__traceId__:-}",
+                        "spanId": "%X{__spanId__:-}",
+                        "parentSpanId": "%X{__parentSpanId__:-}",
                         "tenant": "%X{tenant:-}",
                         "tenantId": "%X{tenantId:-}",
                         "userId": "%X{userId:-}",
@@ -34,7 +34,7 @@
                         "requestSourceReferer": "%X{requestSourceReferer:-}",
                         "userAgent": "%X{userAgent:-}",
                         "podIp": "%X{localhostIpv4:-}",
-                        "middlewareType": "%X{middlewareType:-}",
+                        "middlewareType": "%X{__middlewareType__:-}",
                         "thread": "%thread",
                         "virtualThreadId": "%X{virtualThreadId:-}",
                         "logger": "%logger",

@@ -25,6 +25,7 @@
         <module>wind-web</module>
         <module>wind-tracer</module>
         <module>context-variable</module>
+        <module>wind-logging</module>
         <module>logback-kafka-appender</module>
         <module>wind-elasticjob</module>
         <module>wind-dependencies</module>
@@ -212,6 +213,11 @@
             <dependency>
                 <groupId>com.wind.tools</groupId>
                 <artifactId>h2-functions-for-mysql</artifactId>
+                <version>${revision}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.wind.middleware</groupId>
+                <artifactId>wind-logging</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>

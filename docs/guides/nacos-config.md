@@ -148,6 +148,7 @@ Nacos 用命名空间隔离环境，用 Group 区分用途，用 Data ID 标识�
 | Redis 连接配置 | `REDIS` | `{名称}-redis.properties` | `shared-redis.properties` |
 | 对象存储配置 | `OSS` | `{名称}-oss.properties` | `shared-oss.properties` |
 | RocketMQ 连接配置 | `ROCKETMQ` | `{名称}-rocketmq.properties` | `shared-rocketmq.properties` |
+| ElasticJob 注册中心连接配置 | `ELASTIC_JOB` | `{名称}-elastic_job.properties` | `shared-elastic_job.properties` |
 | 多个应用共用的业务配置 | `APP_SHARE` | `{共享配置名}.properties` | `product-rules.properties` |
 
 应用名取自 `spring.application.name`。中间件配置默认使用公共前缀，优先读取 `wind.app.infrastructure.config.name`，未设置时兼容旧属性 `wind.server.middleware.share.name`，两者都未设置时取应用名。`wind.mysql.name` 等单个中间件的专用名称优先于公共前缀。普通 `APP / {应用名}.properties` 始终使用应用名。
@@ -165,7 +166,9 @@ wind.mysql.name=inventory
 
 此时提供方配置读取 `APP / shared-alibaba_cloud.properties`，Wind 配置读取 `WIND / shared-wind.properties`，MySQL 读取 `MYSQL / inventory-mysql.properties`，应用自己的业务配置继续读取 `APP / wind-demo.properties`。新旧公共前缀同时存在时，以新属性为准。迁移旧属性后，保持相同的值即可继续使用原来的公共配置文件。
 
-普通应用配置使用 Properties 格式。Sentinel 规则使用 JSON。项目使用 Redisson 时，Redis 分支读取 `REDIS / {名称}-redisson.yaml`，并将文本交给 Redisson 配置属性。动态线程池配置按相应适配器读取 YAML。
+普通应用配置使用 Properties 格式。Sentinel 规则使用 JSON。项目使用 Redisson 时，Redis 分支读取 `REDIS / {名称}-redisson.yaml`，并将文本交给 Redisson 配置属性。选择 `DYNAMIC_TP` 后，Wind 根据 classpath 生成 YAML 配置描述并读取属性；Dynamic TP 的线程池注册和运行时刷新还需对应组件参与，接入条件见[异步任务与执行限制](async-tasks.md)。
+
+读取中间件连接配置后，应用还需要完成对应客户端或作业的装配。[RocketMQ 指南](rocketmq.md)说明生产者、消费监听器与限流规则；[分片定时任务指南](scheduled-jobs.md)说明 ZooKeeper 注册中心与作业注册。Nacos 在这里提供配置，不负责消息投递或作业协调。
 
 ### 共享业务配置
 
@@ -179,7 +182,7 @@ sms.timeout=5s
 两个应用分别在各自的 `bootstrap.properties` 中添加下面的设置，应用名仍保留各自的值。
 
 ```properties
-wind.server.config-center.app-share-configs[0]=sms
+wind.app.config.shared-configs[0]=sms
 ```
 
 多份共享配置按列表顺序读取。需要不同环境使用不同规则时，在对应命名空间下维护同名文件。
@@ -192,7 +195,7 @@ wind.server.config-center.app-share-configs[0]=sms
 
 ### 同名属性的覆盖顺序
 
-Wind 依次读取基础设施提供方配置、中间件配置、`APP`、`APP_SHARE`、`extension-configs`，每次将新配置放到该组合属性源的最前面。在属性源名称不同的情况下，后读取的值覆盖前面同名属性，并保留前面独有的属性。`APP_SHARE` 会覆盖 `APP`，扩展配置又会覆盖前面读到的值。同 Data ID 跨分组的整份属性源替换见前文。bootstrap 的 `wind-global.properties` 单独加载，全局、JVM 参数和本地配置还按各自属性源的位置参与取值。[配置加载实现](../../wind-server/src/main/java/com/wind/server/configcenter/WindPropertySourceLoader.java)
+Wind 依次读取基础设施提供方配置、中间件配置、`APP`、`APP_SHARE`、`imports`，每次将新配置放到该组合属性源的最前面。在属性源名称不同的情况下，后读取的值覆盖前面同名属性，并保留前面独有的属性。`APP_SHARE` 会覆盖 `APP`，扩展配置又会覆盖前面读到的值。同 Data ID 跨分组的整份属性源替换见前文。bootstrap 的 `wind-global.properties` 单独加载，全局、JVM 参数和本地配置还按各自属性源的位置参与取值。[配置加载实现](../../wind-server/src/main/java/com/wind/server/configcenter/WindPropertySourceLoader.java)
 
 ## 将服务接入 Nacos
 
@@ -231,13 +234,9 @@ wind.mysql.name=inventory
 
 `spring.profiles.active` 选择 Spring profile，`spring.cloud.nacos.config.namespace` 选择 Nacos 命名空间。可以给开发、测试和生产环境分别创建命名空间，例如 `example-dev`、`example-sit`、`example-prod`。参数值填写控制台显示的命名空间 **ID**，它可能与显示名称不同。
 
-如果命名空间 ID 按环境命名，可以在 `bootstrap.properties` 中配置占位符。
+Nacos 客户端在 `bootstrap.properties` 加载前创建，地址和命名空间应通过 JVM 启动参数提前提供。仅在该文件中配置 namespace 不会改变客户端已经选定的命名空间；需要按环境拼接 ID 时，在启动脚本中完成。应用名、中间件类型等后续加载范围仍可按前文放在 `bootstrap.properties`。[启动器实现](../../wind-config-center/nacos/src/main/java/com/wind/nacos/WindNacosBootstrapRegistryInitializer.java)
 
-```properties
-spring.cloud.nacos.config.namespace=example-${spring.profiles.active}
-```
-
-命名空间使用其他 ID 时，启动参数中直接提供该 ID。假设应用已有可执行的 `wind-demo.jar`，启动命令如下。先将 `NACOS_NAMESPACE_ID` 设置为实际 ID，地址按部署位置修改。
+假设应用已有可执行的 `wind-demo.jar`，启动命令如下。先将 `NACOS_NAMESPACE_ID` 设置为实际 ID，地址按部署位置修改。
 
 ```sh
 java -Dspring.profiles.active=dev \
@@ -284,7 +283,7 @@ demo.page-size=20
 
 ### 从日志核对加载选择
 
-启动日志中的 `选择基础设施配置` 会列出应用名、提供方和分组。`选择中间件配置` 会列出应用名、计算出的公共配置名称和中间件类型。先核对这些信息，可以判断显式配置、自动探测和公共前缀是否符合预期。
+启动日志中的 `基础设施配置 application = ...` 会列出应用名、提供方和分组。`中间件配置 application = ...` 会列出应用名、计算出的公共配置名称和中间件类型。先核对这些信息，可以判断显式配置、自动探测和公共前缀是否符合预期。
 
 需要定位到具体文件时，将 `com.wind.server.configcenter.WindPropertySourceLoader` 的日志级别设为 DEBUG，查看 `加载配置 id = ..., group = ..., refreshable = ...`。默认分组和显式 `GLOBAL` 在选择日志中都可能显示为 `GLOBAL`，具体 Data ID 会分别带或不带 `wind-` 前缀，应以实际加载日志为准。Redisson 分支也会记录对应的 Data ID 和 Group。
 
@@ -303,20 +302,25 @@ demo.page-size=20
 | `wind.mysql.name` | `{公共前缀}` | `inventory` 对应 `MYSQL / inventory-mysql.properties` |
 | `wind.redis.name` | 同上 | `shared` 对应 `REDIS / shared-redis.properties`，使用 Redisson 时为 `shared-redisson.yaml` |
 | `wind.rocketmq.name` | 同上 | `shared` 对应 `ROCKETMQ / shared-rocketmq.properties` |
+| `wind.elastic-job.name` | 同上 | `shared` 对应 `ELASTIC_JOB / shared-elastic_job.properties` |
 | `wind.oss.name` | 同上 | `shared` 对应 `OSS / shared-oss.properties` |
-| `wind.server.config-center.app-share-configs` | 空列表 | 读取 `APP_SHARE` 分组中的共享业务配置，可写成 `[0]=product-rules`、`[1]=sms` |
-| `wind.server.config-center.config-file-type` | `PROPERTIES` | 声明默认文件格式。枚举包含 `PROPERTIES`、`YAML`、`JSON`、`TEXT`、`HTML`，当前实现限制见下文 |
-| `wind.server.config-center.extension-configs` | 空列表 | 显式指定额外配置的名称、分组和格式，适用于已有命名或非 Properties 配置 |
+| `wind.app.config.shared-configs` | 空列表 | 应用引用的共享配置名称，从 `APP_SHARE` 分组读取，可写成 `[0]=product-rules`、`[1]=sms` |
+| `wind.app.config.config-file-type` | `PROPERTIES` | 声明默认文件格式。枚举包含 `PROPERTIES`、`YAML`、`JSON`、`TEXT`、`HTML`，当前实现限制见下文 |
+| `wind.app.config.imports` | 空列表 | 应用导入的配置，支持指定名称、分组、标签、格式和刷新方式 |
 
-### 扩展配置和文件格式
+应用配置引用统一使用 `wind.app.config` 前缀。`shared-configs` 和 `imports` 未配置时均为空列表，也可以在 YAML 中显式设置为 `[]`。共享配置与导入配置的加载顺序保持不变。
+
+旧的 `wind.server.config-center.*` 前缀不再读取，已有配置需迁移到新前缀。其中 `app-share-configs` 改为 `shared-configs`，`extension-configs` 改为 `imports`。Java 配置对象统一使用 `get/setSharedConfigs` 和 `get/setImports`，旧访问方法已移除。
+
+### 导入配置和文件格式
 
 要读取 `APP_EXTRA / delivery-policy.yaml`，在启动配置中明确填写四项。`name` 不带扩展名，`file-type` 决定扩展名和解析格式。
 
 ```properties
-wind.server.config-center.extension-configs[0].name=delivery-policy
-wind.server.config-center.extension-configs[0].group=APP_EXTRA
-wind.server.config-center.extension-configs[0].file-type=YAML
-wind.server.config-center.extension-configs[0].refreshable=true
+wind.app.config.imports[0].name=delivery-policy
+wind.app.config.imports[0].group=APP_EXTRA
+wind.app.config.imports[0].file-type=YAML
+wind.app.config.imports[0].refreshable=true
 ```
 
 需要文件名带环境或其他标签时，可以再设置 `label`。例如 `label=dev` 会生成 `delivery-policy-dev.yaml`。`refreshable` 默认是 `false`，需要参与配置刷新时显式开启。
@@ -428,7 +432,7 @@ spring.datasource.username=@{CRE('database-account','username')}
 spring.datasource.password=@{CRE('database-account','password')}
 ```
 
-凭据名称由提供者解释。接入 KMS 时，可将名称映射到对应的托管凭据，再返回纯文本或 JSON。具体 KMS 客户端、身份和访问方式由集成模块的 `WindCredentialsProvider` 实现负责。[KMS 集成原文](https://www.yuque.com/suiyuerufeng-akjad/wind/re1g3mtumxczglfe)
+凭据名称由提供者解释。使用阿里云 KMS 时，Wind Integration 的实现按名称读取托管凭据，返回纯文本或 JSON；其初始访问身份必须由运行环境独立提供，不能依赖这次尚未读取到的凭据。认证方式、端点和默认提供者的装配见 [Integration 的 KMS 接入](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/kms.md)。使用其他凭据服务时，实现下面的提供者接口即可。
 
 <a id="credentials-provider"></a>
 
@@ -461,4 +465,4 @@ com.example.demo.config.EnvironmentCredentialsProvider
 
 提供者需要公开的无参构造方法，上面的类自带这个构造方法。加载发生在 Spring Bean 初始化之前，提供者需要自行取得凭据。使用这个本地实现时，可在启动环境中设置 `DEMO_DB_PASSWORD`，再将配置写成 `@{CRE('DEMO_DB_PASSWORD')}`。JSON 凭据同样可以存入环境变量后按字段读取。[凭据接口](../../wind-core/src/main/java/com/wind/core/WindCredentialsProvider.java)
 
-[语雀原文 · 从配置中心加载配置启动应用](https://www.yuque.com/suiyuerufeng-akjad/wind/lb2kacr9ch1l70td) · [返回文档首页](../README.md)
+[返回文档首页](../README.md)

@@ -11,7 +11,7 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 
-import static com.wind.common.WindConstants.WIND_SERVER_CONFIG_CENTER_PROPERTIES_PREFIX;
+import static com.wind.common.WindConstants.WIND_APP_CONFIG_PROPERTIES_PREFIX;
 
 /**
  * 抽象配置中心加载器
@@ -38,10 +38,10 @@ public abstract class WindAbstractPropertySourceInitializer implements Applicati
         ConfigurableBootstrapContext context = event.getBootstrapContext();
         try {
             WindConfigCenterProperties properties = new WindConfigCenterProperties();
-            Binder.get(environment).bind(WIND_SERVER_CONFIG_CENTER_PROPERTIES_PREFIX, Bindable.ofInstance(properties));
+            Binder.get(environment).bind(WIND_APP_CONFIG_PROPERTIES_PREFIX, Bindable.ofInstance(properties));
             return new WindPropertySourceLoader(context.get(ConfigRepository.class), properties);
-        } catch (IllegalStateException e) {
-            log.info("unsupported config center");
+        } catch (IllegalStateException exception) {
+            log.info("unsupported config center, message = {}", exception.getMessage(), exception);
         }
         return null;
     }

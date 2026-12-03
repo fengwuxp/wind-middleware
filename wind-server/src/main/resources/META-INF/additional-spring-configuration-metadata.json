@@ -1,6 +1,18 @@
 {
   "properties": [
     {
+      "name": "wind.app.config.shared-configs",
+      "type": "java.util.List<java.lang.String>",
+      "description": "应用引用的共享配置名称，按列表顺序从 APP_SHARE 分组读取。未配置时为空列表。共享配置覆盖应用配置中的同名属性。此列表必须在应用配置加载前可见。",
+      "sourceType": "com.wind.server.configcenter.WindConfigCenterProperties"
+    },
+    {
+      "name": "wind.app.config.imports",
+      "type": "java.util.List<com.wind.server.configcenter.SimpleConfigDescriptor>",
+      "description": "应用导入的配置列表，每项指定 name、group、file-type，可指定 label 和 refreshable。按列表顺序在应用及共享配置之后加载。未配置时为空列表。使用配置描述对象，不支持 spring.config.import 的 URI 语法。此列表必须在应用配置加载前可见。",
+      "sourceType": "com.wind.server.configcenter.WindConfigCenterProperties"
+    },
+    {
       "name": "wind.app.infrastructure.config.name",
       "type": "java.lang.String",
       "description": "应用关联的基础设施配置名称，用于中间件配置和 APP 分组的基础设施配置定位。多个应用使用相同名称可共享配置。不改变应用业务配置名称。未配置时先回退到 wind.server.middleware.share.name，再使用 spring.application.name。应在启动参数、本地启动配置或已加载的全局配置中设置。",

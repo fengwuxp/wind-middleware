@@ -101,7 +101,7 @@ public final class WindConstants {
      *
      * @deprecated 使用 {@link #WIND_APP_MIDDLEWARE_TYPES}
      */
-    @Deprecated
+    @Deprecated(forRemoval = true)
     public static final String WIND_SERVER_USED_MIDDLEWARE = "wind.server.use.middleware";
 
     /**
@@ -213,9 +213,9 @@ public final class WindConstants {
     public static final String WIND_SERVER_OBJECT_MASK_ADVICE = "wind.server.object-mask.advice";
 
     /**
-     * 配置中心支持
+     * 应用配置引用的配置前缀
      */
-    public static final String WIND_SERVER_CONFIG_CENTER_PROPERTIES_PREFIX = "wind.server.config-center";
+    public static final String WIND_APP_CONFIG_PROPERTIES_PREFIX = "wind.app.config";
 
     /**
      * index html Filter 开启表达式
@@ -262,7 +262,6 @@ public final class WindConstants {
      */
     public static final String TRACE_ID_NAME = "__traceId__";
 
-
     /**
      * spanId 变量名称
      */
@@ -274,10 +273,9 @@ public final class WindConstants {
     public static final String PARENT_SPAND_ID_NAME = "__parentSpanId__";
 
     /**
-     * 测试标记属性名，用于标记整个上下文链路的数据属于测试数据
+     * 中间件类型变量名称
      */
-    @Deprecated
-    public static final String TRACE_TEST_DATA_CLASSIFICATION_ATTRIBUTE_NAME = "TRACE_TEST_DATA_CLASSIFICATION";
+    public static final String MIDDLEWARE_MDC_VARIABLE_NAME = "__middlewareType__";
 
     /**
      * 租户标记属性名，用于标记整个上下文链路的数据归属的租户
@@ -319,10 +317,5 @@ public final class WindConstants {
      * 本机 ipv6 地址
      */
     public static final String LOCALHOST_IP_V6 = "localhostIpv6";
-
-    /**
-     * 中间件类型变量名称
-     */
-    public static final String MIDDLEWARE_MDC_VARIABLE_NAME = "__middlewareType__";
 
 }

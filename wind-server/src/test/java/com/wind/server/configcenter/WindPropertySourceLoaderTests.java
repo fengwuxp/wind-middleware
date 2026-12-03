@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static com.wind.common.WindConstants.SPRING_APPLICATION_NAME;
+import static com.wind.common.WindConstants.WIND_APP_CONFIG_PROPERTIES_PREFIX;
 import static com.wind.common.WindConstants.WIND_APP_INFRASTRUCTURE_CONFIG_NAME;
 import static com.wind.common.WindConstants.WIND_APP_MIDDLEWARE_TYPES;
 import static com.wind.common.WindConstants.WIND_INFRASTRUCTURE_PROVIDER_GROUP;
@@ -239,8 +240,8 @@ class WindPropertySourceLoaderTests {
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_NAME, "AWS,DEFAULT")
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_GROUP, "APP,GLOBAL");
         WindConfigCenterProperties properties = new WindConfigCenterProperties();
-        properties.setAppShareConfigs(List.of("shared"));
-        properties.setExtensionConfigs(List.of(SimpleConfigDescriptor.of("override", "EXTRA")));
+        properties.setSharedConfigs(List.of("shared"));
+        properties.setImports(List.of(SimpleConfigDescriptor.of("override", "EXTRA")));
         ConfigRepository repository = repositoryWithConfigs(Map.of(
                 "APP/test-app-aws.properties", Map.of("provider.group", "aws-app"),
                 "GLOBAL/aws.properties", Map.of("provider.group", "aws-global", "provider.order", "aws-global"),
@@ -267,7 +268,7 @@ class WindPropertySourceLoaderTests {
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_NAME, "AWS");
         ConfigRepository repository = repositoryWithConfigs(Map.of(
                 "GLOBAL/wind-aws.properties", Map.of(WIND_APP_INFRASTRUCTURE_CONFIG_NAME, "late-prefix",
-                        WIND_APP_MIDDLEWARE_TYPES, "MYSQL", "wind.server.config-center.app-share-configs[0]", "late-share"),
+                        WIND_APP_MIDDLEWARE_TYPES, "MYSQL", WIND_APP_CONFIG_PROPERTIES_PREFIX + ".shared-configs[0]", "late-share"),
                 "WIND/test-app-wind.properties", Map.of("framework.value", "initial"),
                 "WIND/late-prefix-wind.properties", Map.of("framework.value", "late"),
                 "MYSQL/late-prefix-mysql.properties", Map.of("unexpected.database", "loaded"),

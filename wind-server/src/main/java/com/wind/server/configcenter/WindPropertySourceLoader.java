@@ -116,13 +116,13 @@ public record WindPropertySourceLoader(ConfigRepository repository, WindConfigCe
 
         // 加载应用配置
         loadConfigs(buildDescriptor(applicationName, APP_CONFIG_GROUP), result);
-        if (!ObjectUtils.isEmpty(properties.getAppShareConfigs())) {
+        if (!ObjectUtils.isEmpty(properties.getSharedConfigs())) {
             // 加载应用间的共享配置
-            properties.getAppShareConfigs().forEach(name -> loadConfigs(buildDescriptor(name, WindConstants.APP_SHARE_CONFIG_GROUP), result));
+            properties.getSharedConfigs().forEach(name -> loadConfigs(buildDescriptor(name, WindConstants.APP_SHARE_CONFIG_GROUP), result));
         }
-        if (!ObjectUtils.isEmpty(properties.getExtensionConfigs())) {
-            // 加载额外的自定义配置
-            properties.getExtensionConfigs().forEach(descriptor -> loadConfigs(descriptor, result));
+        if (!ObjectUtils.isEmpty(properties.getImports())) {
+            // 加载应用指定导入的配置
+            properties.getImports().forEach(descriptor -> loadConfigs(descriptor, result));
         }
         return result;
     }

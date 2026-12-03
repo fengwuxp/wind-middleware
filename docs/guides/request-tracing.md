@@ -1,8 +1,8 @@
 # 请求追踪
 
-一次请求可能调用多个方法、提交后台任务，再访问其他 HTTP 服务。要把这些位置产生的日志关联起来，需要一个贯穿调用过程的 `traceId`，还需要知道每段执行与调用方的父子关系。`wind-tracer` 负责在执行范围内绑定这些标识，并把当前值映射到 SLF4J MDC。
+一次请求可能调用多个方法、提交后台任务，再访问其他 HTTP 服务。要把这些位置产生的日志关联起来，需要一个贯穿调用过程的 `traceId`，还需要知道每段执行与调用方的父子关系。`wind-tracer` 负责在执行范围内绑定这些标识和上下文变量。
 
-应用决定在哪里开始一条 trace、哪些操作属于子调用，以及跨线程时要带走哪些业务信息。Spring MVC 过滤器、任务装饰器和 HTTP 客户端拦截器分别接入请求、线程池和下游调用。日志模块读取 MDC 中的值，再输出到控制台、文件或 Kafka。
+应用决定在哪里开始一条 trace、哪些操作属于子调用，以及跨线程时要带走哪些业务信息。Spring MVC 过滤器、任务装饰器和 HTTP 客户端拦截器分别接入请求、线程池和下游调用。应用显式依赖 `wind-logging` 并使用同批 `wind-server` 时，Logback 事件读取当前 Trace、共享变量和原生 MDC 字段，再交给控制台、文件或 Kafka 输出。
 
 以下示例使用 JDK 25。先在项目中导入 Wind BOM。独立使用 Tracer 时添加 `com.wind.middleware:wind-tracer`，通过 `wind-server` 接入 HTTP 服务时会同时引入它。[Maven 依赖配置](../getting-started/existing-project.md)
 
@@ -62,9 +62,9 @@ public class TraceExample {
 
 ## Trace 上下文与日志 MDC
 
-进入作用域时，MDC 先清空已有键，再接收 `traceId`、`spanId`、`parentSpanId` 和当前上下文变量。日志 pattern 中的 `%X{traceId}` 等占位符从 MDC 读取值。作用域绑定决定 Trace API 读到什么，MDC 映射决定这一刻日志里打印什么。
+默认 ScopedValue Tracer 不再在进入或退出作用域时复制、清空原生 MDC。`wind-logging` 的 `WindMDCAdapter` 只读现有变量源，MDC 写操作保存在线程本地，`wind-server` 在 Boot 日志初始化后安装事件读取适配器，把当前业务变量和真实 Trace 身份合并到事件快照。日志 pattern 的 `%X{__traceId__}` 等占位符读取该事件快照。
 
-当前实现离开作用域时会清空整个 MDC。嵌套调用返回后，父 Trace 上下文可以从 API 中读取，但其 MDC 字段没有恢复，因此后续外层日志的 traceId 可能为空。HTTP 客户端拦截器内部也会创建作用域，同样受此行为影响。变量写入后的 MDC 同步范围见上下文变量一节。[MDC 绑定实现](../../wind-tracer/src/main/java/com/wind/trace/TraceMdcBridge.java)
+嵌套调用正常或异常退出后恢复父 Trace，随后产生的日志读取父级当前值。原生 `org.slf4j.MDC` 仍维护自己的存储，`MDC.get("__traceId__")` 不再借旧桥读取 Trace 身份，应用应调用 WindTracer。升级时须同时使用同批 BOM、logging、server、tracer 和 object-mask；只引入 Tracer 不会自动装配日志读取。[接入说明](../../wind-logging/README.md#只读日志上下文)
 
 ## 接入 Spring MVC 服务
 
@@ -102,13 +102,13 @@ curl -i -H 'Wind-Trace-Id: demo-42' http://localhost:8080/api/orders/1001
 
 ## 在日志里显示 traceId
 
-使用 Spring Boot 默认 Logback 配置时，在 `application.properties` 加入下面的控制台格式。
+先在应用显式引入 `com.wind.middleware:wind-logging`，并使用同批版本的 `wind-server` 与 `wind-tracer`，保留所需 Logback 后端。若从 `logback-kafka-appender` 迁移，应替换旧依赖，不同时引入两者。使用 Spring Boot 默认 Logback 配置时，在 `application.properties` 加入下面的控制台格式。
 
 ```properties
-logging.pattern.console=%d{HH:mm:ss.SSS} %-5level [%thread] traceId=%X{traceId} spanId=%X{spanId} %logger - %msg%n
+logging.pattern.console=%d{HH:mm:ss.SSS} %-5level [%thread] traceId=%X{__traceId__} spanId=%X{__spanId__} %logger - %msg%n
 ```
 
-已有自定义 `logback-spring.xml` 时，把 `%X{traceId}` 和 `%X{spanId}` 加到相应 appender 的输出 pattern。再次调用接口，请求处理方法输出的日志就会带上 `demo-42`。将日志发往 Kafka 的配置见 [Kafka 日志](kafka-logging.md)。
+已有自定义 `logback-spring.xml` 时，把 `%X{__traceId__}` 和 `%X{__spanId__}` 加到相应 appender 的输出 pattern。再次调用接口，请求处理方法输出的日志就会带上 `demo-42`。将日志发往 Kafka 的配置见 [Kafka 日志](kafka-logging.md)。
 
 ## 将请求上下文传给线程池
 
@@ -169,7 +169,7 @@ RestClient inventoryClient() {
 
 ## 在后台任务中使用
 
-独立批处理程序可以引入 `com.wind.middleware:wind-tracer`，并在任务入口调用 `WindTracer.TRACER.run`。需要返回值时使用 `call`。下面的代码放在任务方法内。
+独立批处理程序可以引入 `com.wind.middleware:wind-tracer`，并在任务入口调用 `WindTracer.TRACER.run`。需要返回值时使用 `call`。这只建立 Trace；非 Spring 应用的日志配置和上下文读取接入由应用提供。下面的代码放在任务方法内。
 
 ```java
 import com.wind.trace.WindTracer;
@@ -210,9 +210,9 @@ tracer.run(() -> {
 
 当前变量存储使用 `HashMap`，应用若把同一个上下文对象交给多个线程并同时修改变量，需要自行控制并发访问。创建子 span 时也只会浅拷贝变量映射。线程池包装任务时保留父对象，直到任务执行才创建子级，因此捕获父对象并不能冻结所有业务数据。需要提交时固定一份外部业务上下文，可以通过任务装饰器扩展点自行生成快照。
 
-上下文变量进入 MDC 时通过 `String.valueOf` 转成日志文本。作用域内后续调用 `putVariable` 不会立即刷新 MDC，`removeVariable` 也不会立即删除已写入的 MDC 键。需要在当前日志中展示刚设置的业务值时，可以把它作为日志参数输出。
+接入 wind-logging 后，事件读取时将共享变量转为字符串。`putVariable`、`removeVariable` 和 `writeView()` 的修改会反映到随后产生的日志；已经准备的异步事件保留原快照。普通字段由原生 MDC 的本地值覆盖同名源值，remove/clear 删除本地覆盖后重新显示源值；这些 MDC 操作不修改 Tracer。线程复用时，调用方负责清理本地 MDC。
 
-避免把业务变量命名为 `traceId`、`spanId`、`parentSpanId`，它们会覆盖 MDC 中先写入的追踪字段。[上下文变量实现](../../wind-tracer/src/main/java/com/wind/trace/WindTraceContext.java) · [MDC 绑定实现](../../wind-tracer/src/main/java/com/wind/trace/TraceMdcBridge.java)
+身份副本使用 `__traceId__`、`__spanId__`、`__parentSpanId__`；日志中这些键以真实 Trace 身份为准，业务对副本的修改不会改变 Trace 属性。[上下文变量实现](../../wind-tracer/src/main/java/com/wind/trace/WindTraceContext.java) · [日志输出接入](../../wind-server/src/main/java/com/wind/server/logging/WindTraceLogbackMdcAdapter.java)
 
 ## 扩展任务上下文传播
 
@@ -250,7 +250,8 @@ tracer.run(() -> {
 | `ScopeValueTracer` | 定义 `run`、`call` 及其指定父级、独立创建上下文的执行契约 |
 | `WindTraceContext` | 保存追踪标识和变量，提供根、子上下文工厂。类型为 `final`，附加业务信息可放进上下文变量 |
 | `DefaultScopeValueTracer` | 内置的 ScopedValue 实现，包内可见，供 `TRACER` 使用 |
-| `TraceMdcBridge` | 包内 MDC 绑定与清理实现，由 Tracer 调用 |
+| `TraceMdcBridge` | 仅供旧 ThreadLocal 实现使用的包内投影；默认 ScopedValue Tracer 不再调用 |
+| `WindMDCAdapter` | wind-logging 提供的标准 MDCAdapter，读取 ReadonlyContextVariables，MDC 写操作保存在独立 ThreadLocal |
 | `ContextPropagationTaskDecorator` | 捕获父 Trace，并为额外业务上下文提供扩展钩子 |
 | `TraceTaskDecorator` | 在任务执行时建立 Trace 作用域 |
 | `WindTaskDecorators` | 提供 `CONTEXT_PROPAGATION` 和 `TRACE_ONLY` 两个装饰器入口 |
@@ -258,4 +259,4 @@ tracer.run(() -> {
 
 当前 `WindTracer.TRACER` 固定使用 `DefaultScopeValueTracer`，应用侧通过这一入口使用 JDK 25 的实现。若要实现新的 `WindTracer` 或 `ScopeValueTracer`，需要在自己的调用入口和装饰器中明确使用新实例。内置 HTTP 集成仍引用 `WindTracer.TRACER`。[模块源码](../../wind-tracer/src/main/java/com/wind/trace/)
 
-[语雀原文 · Wind-Tracer](https://www.yuque.com/suiyuerufeng-akjad/wind/mrzvfd5pz4e8fgd3) · [返回 Wiki](../README.md)
+[返回 Wiki](../README.md)

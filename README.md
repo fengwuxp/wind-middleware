@@ -21,4 +21,4 @@ Wind Security 负责身份验证、认证状态和访问控制。Wind Integratio
 
 本分支版本为 `4.1.0-SNAPSHOT`，使用 JDK 25，基于 Spring Boot 4.1.0。接入 Spring Boot 服务前，先核对应用使用的版本。Wind 模块版本由 `wind-dependencies` BOM 统一管理。[构建配置](pom.xml) · [依赖管理](wind-dependencies/pom.xml)
 
-源码构建、测试与模板发布见[开发与维护](docs/contributing.md)。更多 Wind 项目的介绍见[语雀知识库](https://www.yuque.com/suiyuerufeng-akjad/wind/frg18n25vz07swqu)。
+源码构建、测试与模板发布见[开发与维护](docs/contributing.md)。组件选择和跨项目接入见 [Wind 项目与文档导航](docs/reference/wind-projects.md)。

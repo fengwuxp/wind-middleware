@@ -37,6 +37,10 @@
 
 微信通知的 `rawRequest` 使用原始 XML 字符串。订单金额仍从服务端已保存的支付流水读取，以人民币 `Money` 表示，插件按分校验通知金额。通知必须具有有效签名，`return_code` 与 `result_code` 均为 `SUCCESS` 时才返回 `COMPLETED`。业务按返回状态更新支付流水并提交事务后，再返回 `getWebHookResponse(true)`；处理失败时使用 `getWebHookResponse(false)` 返回渠道失败回执。通知已成功处理过时，应核对同一支付流水并返回成功，避免重复入账。
 
+查单结果的 `transactionSn` 是应用内支付流水号，`outTransactionSn` 是渠道交易号，应分别保存和传递。微信的 `buyerPayAmount` 取现金支付金额 `cash_fee`；未返回时保留空值。可选的 `settlement_total_fee` 是应结订单金额，保留在原始响应中，不能据此填充表示商户实际到账的 `receiptAmount`。
+
+支付宝退款请求分别传入内部支付流水号、渠道交易号和本次退款流水号。提交受理后返回 `WAIT_REFUND`，退款金额保留本次请求值；渠道返回的累计退款额不能作为本次退款额。退款查询只有明确返回 `REFUND_SUCCESS` 才产生退款成功状态，其余状态为 `UNKNOWN`，需继续查证。渠道未提供独立退款号时，`outTransactionRefundSn` 保留空值。
+
 ## 多商户与多场景
 
 需要按商户及场景路由时，再使用 `DefaultPaymentTransactionPluginFactory`：先注册平台与场景对应的插件类，再由 `PartnerConfigProvider` 按商户提供 JSON 配置。平台标识接口由应用实现，工厂不会自动扫描注册。[Payment Plugin 源码](https://github.com/fengwuxp/wind-payment-plugin)，公共契约位于 `core/`，渠道实现分别位于 `alipay/`、`wechat/`。接入后应在渠道测试环境验证预下单、查单、通知重复处理及金额不符时的拒绝行为。

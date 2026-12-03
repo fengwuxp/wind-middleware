@@ -99,43 +99,165 @@ Spring Boot 的 `/error` 路径由 `RestfulErrorAttributes` 把错误属性包�
 
 ## 控制器调用中的上下文与审计
 
-当控制器需要使用当前账号或其他调用上下文时，参数注入器在方法调用前填充值。方法返回后，审计记录器可以读取参数和业务结果，幂等过滤器也可以复用保存的结果。这些能力共用一次控制器拦截，应用通过接口分别提供具体实现。
+控制器需要知道“谁在操作”，审计需要留下“做了什么、结果怎样”。参数注入器把应用已建立的可信上下文写入参数，审计记录器在调用后用参数与结果生成操作记录。它们共用控制器 AOP，但身份来源和记录去向由应用提供；注解本身不认证用户，也不保存审计记录。
 
-需要在应用配置中指定切点范围，例如应用的控制器位于 `com.example.demo.web` 及其子包时，设置下面的属性。
+### 启用控制器增强
+
+在应用配置中指定切点，例如控制器位于 `com.example.demo.web` 及其子包时：
 
 ```properties
 wind.server.controller-method-aspect.expression=execution(* com.example.demo.web..*.*(..))
 ```
 
-实际切点还要求目标类有 `@Controller` 或 `@RestController`，方法带有 `@RequestMapping`、`@GetMapping`、`@PostMapping`、`@PutMapping`、`@PatchMapping` 或 `@DeleteMapping`。仅有 `controller-method-aspect.enabled=true` 时会创建拦截器，Advisor 还需要上面的 `expression`。
+实际切点还要求目标类有 `@Controller` 或 `@RestController`，方法带有 `@RequestMapping`、`@GetMapping`、`@PostMapping`、`@PutMapping`、`@PatchMapping` 或 `@DeleteMapping`。`controller-method-aspect.enabled` 默认开启拦截器，但 Advisor 还需要上面的 `expression`。保留方法参数名的编译选项 `-parameters`，让审计表达式能按 Java 参数名取值。
 
-调用顺序是先执行所有 `MethodParameterInjector`，再调用控制器，随后尝试记录审计日志并把成功结果放入当前请求属性，供 HTTP 幂等过滤器保存。发生异常时，拦截器记录异常、标记已经输出的错误日志，再把异常向上抛出。[拦截器实现](../../wind-server/src/main/java/com/wind/server/aop/WindControllerMethodInterceptor.java)
+执行顺序为：所有 `MethodParameterInjector` 注入参数 → 控制器方法 → 审计记录 → 把返回值保存到当前请求属性，供 HTTP 幂等过滤器使用。控制器异常会被记录并继续向外抛出。注入在这段异常捕获之前执行，注入失败不会调用控制器，也不会进入这里的审计逻辑。[控制器拦截器](../../wind-server/src/main/java/com/wind/server/aop/WindControllerMethodInterceptor.java)
 
-### 从应用上下文注入参数
+### 从可信上下文生成一次提交预览
 
-应用提供一个 `ContextVariableProvider` Bean，返回当前调用可用的变量。注册 `ContextAnnotationMethodParameterInjector` 后，Controller 参数或请求对象字段上的 `@ContextVariable` 才会被处理。下面的方法放在应用配置类中，包名改成实际请求对象所在包。
+下面用一个只返回预览文本的接口演示，不执行订单变更。应用已经完成认证，`HttpServletRequest.getUserPrincipal()` 返回当前主体；客户端提交的操作者字段不能替代它。已有 `ContextVariableProvider` 时，在现有提供者中补充变量，不再重复创建同类 Bean。
+
+在应用的 `src/main/java/com/example/demo/web/ControllerContextConfiguration.java` 中注册变量提供者、注入器与审计记录器。示例记录器把审计文本写到应用日志，便于观察结果；需要持久保存时，由应用用数据库或其他存储实现 `AuditLogRecorder.write(...)`。
 
 ```java
+package com.example.demo.web;
+
+import com.wind.common.exception.BaseException;
 import com.wind.context.injection.ContextAnnotationMethodParameterInjector;
 import com.wind.context.injection.ContextVariableProvider;
 import com.wind.context.injection.MethodParameterInjector;
+import com.wind.script.auditlog.AuditLogRecorder;
+import com.wind.web.util.HttpServletRequestUtils;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.util.Map;
 import java.util.Set;
 
-@Bean
-MethodParameterInjector requestParameterInjector(ContextVariableProvider provider) {
-    return new ContextAnnotationMethodParameterInjector(
-            provider, Set.of("com.example.demo"));
+@Configuration(proxyBeanMethods = false)
+public class ControllerContextConfiguration {
+    @Bean
+    ContextVariableProvider currentOperatorVariables() {
+        return () -> {
+            var principal = HttpServletRequestUtils.requireContextRequest().getUserPrincipal();
+            if (principal == null) {
+                throw BaseException.common("缺少已认证主体");
+            }
+            return Map.of("operatorName", principal.getName());
+        };
+    }
+
+    @Bean
+    MethodParameterInjector requestParameterInjector(ContextVariableProvider provider) {
+        return new ContextAnnotationMethodParameterInjector(provider, Set.of("com.example.demo.web"));
+    }
+
+    @Bean
+    AuditLogRecorder auditLogRecorder() {
+        var logger = LoggerFactory.getLogger("example.audit");
+        return (content, throwable) -> logger.info("审计 operation = {}, resourceId = {}, text = {}",
+                content.getOperation(), content.getResourceId(), content.getLog());
+    }
 }
 ```
 
-`@ContextVariable(name = "operatorId")` 从提供者返回的 Map 中取值，`expression` 可以使用表达式计算值。`override` 默认是 `true`，会覆盖原有值。设成 `false` 时只填充空值。提供者的数据来自应用选定的上下文。登录用户、租户、权限等信息由认证和业务模块建立，再通过这一接口接入。[参数注入实现](../../context-variable/injection/src/main/java/com/wind/context/injection/ContextAnnotationMethodParameterInjector.java) · [注解定义](../../context-variable/annotations/src/main/java/com/wind/context/variable/annotations/ContextVariable.java)
+同目录创建 `ContextPreviewController.java`：
 
-### 接入审计记录
+```java
+package com.example.demo.web;
 
-应用实现并注册 `AuditLogRecorder`，其 `write(AuditLogContent, Throwable)` 决定日志写到哪里。容器里有该 Bean 且没有自定义 `ScriptAuditLogRecorder` 时，Wind 会创建 `WebAuditLogRecorder`。在命中上述切点的控制器方法上添加 `@AuditLog`，`value` 填写操作描述。它还可以保存 `group`、`operation`、`resourceType`、`resourceId` 和 `remark`。
+import com.wind.context.variable.annotations.ContextVariable;
+import com.wind.script.auditlog.AuditLog;
+import com.wind.server.web.restful.RestfulApiRespFactory;
+import com.wind.server.web.supports.ApiResp;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
 
-审计表达式可以访问方法参数、返回值和请求属性。Web 记录器将 `ApiResp` 的 `data` 作为解析后的业务返回值。成功和异常路径都会尝试记录，最终持久化、失败处理以及业务操作与记录之间的事务关系由 `AuditLogRecorder` 实现决定。[审计注解](../../wind-script/src/main/java/com/wind/script/auditlog/AuditLog.java) · [Web 审计适配](../../wind-server/src/main/java/com/wind/server/logging/WebAuditLogRecorder.java)
+@RestController
+public class ContextPreviewController {
+    @PostMapping("/api/context-preview")
+    @AuditLog(value = "预览订单 {#request.orderNo}，操作者 {#request.operatorName}",
+            group = "EXAMPLE", operation = "PREVIEW", resourceType = "ORDER",
+            resourceId = "#request.orderNo", remark = "显示名称 {#request.displayName}")
+    public ApiResp<String> preview(@RequestBody PreviewRequest request) {
+        return RestfulApiRespFactory.ok(request.getOperatorName() + ":" + request.getOrderNo());
+    }
+
+    public static class PreviewRequest {
+        private String orderNo;
+        @ContextVariable(name = "operatorName")
+        private String operatorName;
+        @ContextVariable(expression = "#operatorName", override = false)
+        private String displayName;
+
+        public String getOrderNo() { return orderNo; }
+        public void setOrderNo(String orderNo) { this.orderNo = orderNo; }
+        public String getOperatorName() { return operatorName; }
+        public void setOperatorName(String operatorName) { this.operatorName = operatorName; }
+        public String getDisplayName() { return displayName; }
+        public void setDisplayName(String displayName) { this.displayName = displayName; }
+    }
+}
+```
+
+带着应用已经取得的登录凭证，向 `POST /api/context-preview` 提交以下 JSON：
+
+```json
+{"orderNo":"A-17","operatorName":"client-value","displayName":"页面显示名"}
+```
+
+假设已认证主体名称为 `alice`，返回的 `data` 为 `alice:A-17`。审计正文为“预览订单 A-17，操作者 alice”，资源标识为 `A-17`；备注使用原有的“页面显示名”。省略 `displayName` 时，表达式会用 `alice` 补齐。它是显示字段，不能用保留下来的客户端值决定操作者身份。
+
+本例在 Spring MVC 完成参数绑定后进入 AOP。需要注入的字段不能依赖此前的 `@Valid` 或 `@Validated` 先验证出可信值；认证和上下文缺失由提供者处理，注入后的业务约束在实际使用处检查。
+
+### 注解与可注入范围
+
+注解也可以直接放在简单类型的方法参数上，不必先创建 DTO。将下面的方法放进前面的 Controller，并导入 `org.springframework.web.bind.annotation.RequestParam`。Spring 先接收可选请求参数，随后注入器用已认证主体覆盖它。
+
+```java
+@PostMapping("/api/operator-preview")
+public ApiResp<String> operatorPreview(
+        @RequestParam(name = "operatorName", required = false)
+        @ContextVariable(name = "operatorName") String operatorName) {
+    return RestfulApiRespFactory.ok(operatorName);
+}
+```
+
+| 声明 | 取值与默认行为 |
+| --- | --- |
+| `@ContextVariable(name="operatorName")` | 从提供者 Map 按名称读取；同时设置 name 与 expression 时优先 name |
+| `@ContextVariable(expression="#age > 22")` | 执行表达式，结果类型须与目标字段一致；这里需要 Boolean/boolean |
+| `override=true` | 默认覆盖原值；来源没有该变量时也可能写入 null |
+| `override=false` | 只有原值为 null 才写入，空字符串或已有默认值都会保留 |
+| `@ContextUserId`、`@ContextTenantId`、`@ContextUserNme` | 分别使用 `ContextVariableNames.USER_ID`、`TENANT_ID`、`USER_NAME`，默认覆盖；用户名注解当前拼写为 `ContextUserNme` |
+| `@ContextRequestIp` | 使用 `ContextVariableNames.REQUEST_IP`，默认 `override=false`；来源 IP 仍须经过可信代理处理 |
+
+组合注解只是预先指定 Map 键和覆盖方式，提供者仍需放入对应常量键的值。普通 DTO 参数按配置的类名前缀匹配，直接注入其带注解的成员字段；支持简单类型参数、对象数组和带具体元素类型的 Collection 参数，但不递归填充任意嵌套对象。数组和集合元素当前没有经过同样的包前缀判断，不能把这个匹配器当作所有输入的隔离边界。
+
+注入器不自动创建 null 的 DTO 或集合元素，也不做字符串到数字等类型转换。使用可写字段和匹配类型的值，避免对未初始化对象或不可变数据结构期待自动补齐。字段赋值仍由反射执行，失败会终止本次调用。[注解与注入实现](../../context-variable/injection/src/main/java/com/wind/context/injection/ContextAnnotationMethodParameterInjector.java)
+
+### 审计记录如何形成和保存
+
+审计用于追查操作轨迹；可检索的历史、管理界面和数据恢复能力还需要应用自己的存储及业务实现。容器中有 `AuditLogRecorder` Bean、且没有自定义 `ScriptAuditLogRecorder` 时，Wind 创建 `WebAuditLogRecorder`，处理命中切点的方法上的 `@AuditLog`。
+
+| 注解项 | 内容与表达式方式 |
+| --- | --- |
+| `value` | 操作正文，不能为空；模板片段写为 `{#request.orderNo}` |
+| `remark` | 同样使用模板语法；留空时取上下文的 `AUDIT_LOG_REMARK` |
+| `group` | 分组，默认 `default` |
+| `operation` | 操作名称，如 `CREATE` 或 `PREVIEW` |
+| `resourceType` | 资源种类，如 `ORDER`；当前生成器写入 `AuditLogContent.type`，`resourceType` 字段没有填入，存储端应按实际字段读取 |
+| `resourceId` | 直接 SpEL，如 `#request.orderNo` 或 `#resolveResult.id`，不加模板大括号；结果需实际具有对应字段 |
+
+模板可读取方法参数名、`#args` 参数数组、`#result` 原始返回值、`#resolveResult` 解析后的业务结果，以及请求属性。对于 `ApiResp<T>`，`#result` 是包装对象，`#resolveResult` 是它的 `data`；返回 `ApiResp<Void>` 时不能读取不存在的业务 ID。Web 记录器复制请求属性并加入 `User-Agent`，不会自动合并全部 Trace 变量；也不要据此假定 `AuditLogContent.getRequestUserAgent()` 一定有值，它读取的键是 `userAgent`。
+
+当前无参数方法不会加入 `args/result/resolveResult` 这些表达式变量；返回 null 时不加入结果变量。方法参数名与请求属性重名时，参数值覆盖请求属性。按参数名引用参数需要 `-parameters`；本例的 `#request` 因此与编译选项有关。
+
+成功路径的模板求值失败会记录错误并得到空正文；资源 ID 求值失败得到 null。异常路径的正文及显式备注使用异常消息，缺少消息时为 `Unknown Error`，不会继续按成功模板解释。
+
+`AuditLogRecorder.write` 在当前线程同步调用。存储抛错可能发生在业务方法已经完成之后，使调用转入异常路径并再次尝试记录；它不保证与业务事务一起提交。记录器需要明确自己的事务和失败处理，若自行异步化，还要处理参数与结果对象的引用和生命周期，当前内容对象不提供深拷贝快照。[审计内容生成](../../wind-script/src/main/java/com/wind/script/auditlog/ScriptAuditLogRecorder.java) · [Web 审计适配](../../wind-server/src/main/java/com/wind/server/logging/WebAuditLogRecorder.java)
 
 ## 在业务执行前控制请求
 
@@ -149,13 +271,105 @@ MethodParameterInjector requestParameterInjector(ContextVariableProvider provide
 | `RequestSignFilter` | 由应用手工创建并注册 | 按请求头验签，从应用提供者加载密钥账户 |
 | `IpAccessControlFilter` | 由应用手工创建并注册 | 按应用提供的白名单、黑名单和来源 IP 决定是否放行 |
 
-表中的开关都位于 `wind.server.filter` 前缀下。幂等过滤器当前确实使用 `havingValue=false`，配置 `true` 或省略该项都不会触发这条注册逻辑。它还依赖已经初始化的 `WindIdempotentKeyStorage`，以及控制器拦截器保存的响应结果。[过滤器装配与顺序](../../wind-server/src/main/java/com/wind/server/configuration/WebFilterConfiguration.java) · [幂等过滤器](../../wind-server/src/main/java/com/wind/server/web/filters/HttpRequestIdempotentFilter.java)
+### 重试请求与已完成结果的复用
 
-幂等过滤器直接用请求头值加固定前缀作为存储键，未区分用户、接口和请求内容；命中后会跳过后续过滤链。接入时，应先完成身份认证和本次访问权限校验，再由受信入口按主体、接口生成隔离的键，并检查同键请求的内容是否一致。当前自动注册不会完成这些步骤，未满足条件时应保持未注册状态，避免跨用户或接口回放结果。
+重复提交、消息重复投递和超时重试都可能再次触发同一项业务操作。`wind-idempotent` 提供“查执行记录 → 未完成则执行 → 保存结果；已完成则返回历史结果”的通用包装。它可以在业务方法中使用，HTTP 过滤器只是其中一个调用入口。
 
-执行过程为“检查记录 → 执行业务 → 保存结果”，自身没有原子占用，并发同键请求可能同时进入业务。下单、支付等操作仍需用业务唯一约束、条件更新和事务保护状态；结果存储还需按应用要求处理有效期、故障和多实例共享。[幂等执行实现](../../wind-idempotent/src/main/java/com/wind/middleware/idempotent/WindIdempotentExecuteUtils.java)
+独立使用时添加 `com.wind.middleware:wind-idempotent`。应用先实现 `WindIdempotentKeyStorage`，再在启动阶段调用 `WindIdempotentExecuteUtils.configureStorage(storage)`。Web 应用的启动监听器会查找这个存储 Bean 并配置工具；未找到时不会初始化存储，直接调用工具会报 `WindIdempotentKeyStorage uninitialized`。
 
-验签过滤器的 `ApiSecretAccountProvider` 根据 accessId 和 secretVersion 返回密钥账户，过滤器使用其中的算法和密钥校验请求。默认时间戳窗口为五分钟，OPTIONS 请求和显式配置的忽略路径直接放行。应用通过 `FilterRegistrationBean` 或自己的 Spring Security 过滤器链注册实例时，应确定 URL 范围和顺序。`wind.server.api-signature` 中的属性不会自行创建这个过滤器。[验签过滤器](../../wind-server/src/main/java/com/wind/server/web/security/RequestSignFilter.java)
+| 存储操作 | 需要保证的语义 |
+| --- | --- |
+| `save(key, value)` | 保存已完成标记及结果；void 操作也需要保存，结果可以为 null |
+| `checkExistsAndGetValue(key)` | 尚未完成时返回 null；已经完成时返回 `WindIdempotentValueWrapper`，即使包装中的结果为 null |
+| `exists(key)` | 表示该操作已经完成，供 Runnable 路径判断 |
+
+`WindIdempotentValueWrapper.empty()` 可表示已经完成但没有返回值。需要序列化结果时，可选 `KryoWindIdempotentValueWrapper.asText()` 与 `of(...)`，由存储实现负责保存和恢复；它们不提供过期、跨节点共享或事务控制。内存 Map 适合本地说明调用过程，不能作为重启、多实例或并发完成的证明。
+
+下面是可独立运行的完整示例，保存为 `src/test/java/com/example/demo/web/IdempotentExample.java`。本地 Map 仅演示单进程中的顺序调用，不用于并发、进程重启或多实例。Web 应用已有存储 Bean 和启动初始化时，不要再照此例替换全局存储。
+
+```java
+package com.example.demo.web;
+
+import com.wind.middleware.idempotent.KryoWindIdempotentValueWrapper;
+import com.wind.middleware.idempotent.WindIdempotentExecuteUtils;
+import com.wind.middleware.idempotent.WindIdempotentKeyStorage;
+import com.wind.middleware.idempotent.WindIdempotentMethodInvoker;
+import com.wind.middleware.idempotent.WindIdempotentValueWrapper;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
+
+public class IdempotentExample {
+    public static void main(String[] args) {
+        var storage = new LocalStorage();
+        WindIdempotentExecuteUtils.configureStorage(storage);
+        int[] calls = new int[2];
+        Supplier<String> operation = () -> "result-" + ++calls[0];
+        String first = WindIdempotentExecuteUtils.execute("preview:alice:A-17", operation);
+        String repeated = WindIdempotentExecuteUtils.execute("preview:alice:A-17", operation);
+
+        Runnable action = () -> { calls[1]++; };
+        WindIdempotentExecuteUtils.execute("notice:alice:A-17", action);
+        WindIdempotentExecuteUtils.execute("notice:alice:A-17", action);
+        var completedVoid = storage.checkExistsAndGetValue("notice:alice:A-17");
+
+        WindIdempotentMethodInvoker.Idempotent1Invoker<String, String> normalize = String::strip;
+        var wrapped = WindIdempotentMethodInvoker.key(() -> "label:alice:A-17").wrapper(normalize);
+        String label = wrapped.invoke(" ready ");
+        String repeatedLabel = wrapped.invoke(" changed ");
+
+        if (calls[0] != 1 || calls[1] != 1 || !first.equals(repeated)
+                || completedVoid == null || completedVoid.getValue() != null
+                || !label.equals(repeatedLabel)) {
+            throw new AssertionError("顺序重试没有复用执行结果");
+        }
+        System.out.println("result=" + repeated + ", supplierCalls=" + calls[0] + ", runnableCalls=" + calls[1]);
+        System.out.println("completedNull=true, repeatedLabel=" + repeatedLabel);
+    }
+
+    private static class LocalStorage implements WindIdempotentKeyStorage {
+        private final Map<String, WindIdempotentValueWrapper> values = new HashMap<>();
+
+        @Override
+        public void save(String key, Object value) {
+            values.put(key, value == null ? WindIdempotentValueWrapper.empty() : new KryoWindIdempotentValueWrapper(value));
+        }
+
+        @Override
+        public WindIdempotentValueWrapper checkExistsAndGetValue(String key) {
+            return values.get(key);
+        }
+
+        @Override
+        public boolean exists(String key) {
+            return values.containsKey(key);
+        }
+    }
+}
+```
+
+预期输出 `result=result-1, supplierCalls=1, runnableCalls=1` 和 `completedNull=true, repeatedLabel=ready`。两个不同业务操作使用各自的键；第二次 Supplier 返回历史结果，第二次 Runnable 不再执行，完成的 void 操作仍能查到非空包装。
+
+示例也展示了已有方法引用的包装：同一个 `wrapped` 用不同参数再次调用，仍复用同一键的结果。`WindIdempotentMethodInvoker` 支持一至六个参数的返回值或 void 方法；重载不明确时，先用对应函数接口声明方法引用。需要受检异常或命中回调时，使用 `executeWithThrows` 的相应重载。
+
+同一操作的重试复用同一个键；新的业务操作使用新键。键还要包含操作类型、业务身份及必要的主体范围，不能用每次生成的随机值来识别同一重试，也不能让不同用户或接口共用含义不明的键。包装器不比较两次调用的参数，方法包装器也不会自动把参数编码进键。
+
+执行和保存之间没有原子占用，并发同键调用可能同时执行业务；业务已完成而保存失败时，调用方会收到异常，后续重试也可能再次执行。Supplier 路径会包装执行或保存异常，Runnable 路径在执行后保存，存储异常仍可能直接传播。数据库唯一约束、条件更新、事务和外部操作确认等业务不变量仍由应用维护。[通用幂等执行](../../wind-idempotent/src/main/java/com/wind/middleware/idempotent/WindIdempotentExecuteUtils.java)
+
+### HTTP 幂等过滤器的接入条件
+
+请求使用 `Wind-Idempotent-Key` 携带键。上表中的过滤器开关位于 `wind.server.filter` 前缀下；当前幂等注册条件确实是 `request-idempotent-filter.enabled=false` 且存在存储 Bean，设置 true 或省略都不会注册。过滤器还依赖初始化后的存储和控制器拦截器捕获的结果，不能只加请求头就视为接通。[过滤器装配](../../wind-server/src/main/java/com/wind/server/configuration/WebFilterConfiguration.java)
+
+过滤器把固定前缀和头值直接组成存储键，未区分用户、接口和请求内容；命中后跳过后续过滤链。应用必须先完成身份认证和本次访问权限校验，由受信入口隔离键并核对同键内容一致性。当前自动注册不完成这些步骤，未满足条件时保持不注册，避免跨用户或接口回放结果。
+
+当前保存的是控制器返回对象，不是完整 HTTP 状态、头与响应字节。若下游将错误转换为响应但没有写入捕获属性，过滤链正常返回后仍可能保存 null；再次请求会把这个 null 回放成成功响应。没有命中控制器切点、返回文件或使用自行写响应的接口，都不能直接套用这种结果捕获方式。
+
+启用前至少核验：同键第二次是否跳过业务且返回相同的业务结果，失败是否被错误保存，HTTP 状态与必要响应头是否保持，以及存储失败、并发和服务重启后的行为。该过滤器不能代替业务状态上的幂等保证。[HTTP 回放实现](../../wind-server/src/main/java/com/wind/server/web/filters/HttpRequestIdempotentFilter.java)
+
+### 验签与来源 IP 检查
+
+验签过滤器的 `ApiSecretAccountProvider` 根据 accessId 和 secretVersion 返回密钥账户，过滤器使用其中的算法和密钥校验请求。默认时间戳窗口为五分钟，OPTIONS 请求和显式配置的忽略路径直接放行。应用通过 `FilterRegistrationBean` 或自己的 Spring Security 过滤器链注册实例时，应确定 URL 范围和顺序。`wind.server.api-signature` 中的属性不会自行创建这个过滤器。两端接线、签名文本以及编码和重放限制见[请求加签与验签](request-signing.md)。
 
 IP 过滤器读取前置过滤器写入的 `requestSourceIp` 请求属性，可以接收固定配置或按请求返回配置的函数。默认非严格模式下，来源 IP 缺失时放行。严格模式会拒绝缺失或非法的 IP，但不校验地址来源是否可信。注册时应排在来源 IP 写入之后。当前实现配置了名单后会检查黑名单，再要求匹配白名单。[IP 访问控制实现](../../wind-server/src/main/java/com/wind/server/web/security/IpAccessControlFilter.java)
 
@@ -236,7 +450,7 @@ class CustomerView {
 
 ### 查询实际运行的构件
 
-需要排查某个服务实际部署了哪版 Wind 构件时，加载 `JarGitInfosEndpoint`。已有应用可以在配置类上加 `@Import(JarGitInfosEndpoint.class)`，类型的全名为 `com.wind.server.endpoint.JarGitInfosEndpoint`。然后把 `gitinfos` 加到现有 Actuator Web 暴露列表中，例如 `management.endpoints.web.exposure.include=health,info,gitinfos`。
+需要排查某个服务实际部署了哪版 Wind 构件时，加载 `JarGitInfosEndpoint`。已有应用可以在配置类上加 `@Import(JarGitInfosEndpoint.class)`，类型的全名为 `com.wind.server.endpoint.JarGitInfosEndpoint`。然后把 `gitinfos` 加到现有 Actuator Web 暴露列表中，例如 `management.endpoints.web.exposure.include=health,info,gitinfos`。若已限制端点 access，还需允许该端点的读取操作，完整条件见[运行监控指南](../operations/observability.md#核对正在运行的构件)。
 
 使用默认 Actuator 路径时，请求 `/actuator/gitinfos/wind-server` 会读取 classpath 中的 `META-INF/wind-server/git.properties`。响应包含构建时写入的 Git 分支、提交和版本属性。Wind 的 `发布版本` Maven profile 会生成这些文件。用其他方式构建的 JAR，需要确认包内实际包含该资源。端点的访问权限由应用的管理端口和 Security 配置控制。[构建信息端点](../../wind-server/src/main/java/com/wind/server/endpoint/JarGitInfosEndpoint.java) · [构建 profile](../../pom.xml)
 
@@ -274,4 +488,4 @@ management.endpoint.health.group.readiness.include=readinessState,gracefulShutdo
 
 `WindServerProperties` 还定义了 `wind.server.api-signature` 属性组。创建该组后，`header-prefix` 默认是 `Wind`，`ignore-patterns` 是空的 String 集合，`access-id`、`secret-key`、`secret-version` 和 `signer` 均没有默认值。其中 `signer` 的 Java 类型是 `ApiSignAlgorithm`。这些值供应用装配签名组件时使用。[属性定义](../../wind-server/src/main/java/com/wind/server/configuration/WindServerProperties.java)
 
-配置中心、国际化和日志各自的完整设置见 [Nacos](nacos-config.md)、[接口国际化](i18n.md)、[请求追踪](request-tracing.md)和 [Kafka 日志](kafka-logging.md)。框架介绍见语雀 [Wind 一个企业级开发框架](https://www.yuque.com/suiyuerufeng-akjad/wind/uo9kf5s1277vi3cg)与 [Features](https://www.yuque.com/suiyuerufeng-akjad/wind/frg18n25vz07swqu)。
+配置中心、国际化和日志各自的完整设置见 [Nacos](nacos-config.md)、[接口国际化](i18n.md)、[请求追踪](request-tracing.md)和 [Kafka 日志](kafka-logging.md)。框架概念与能力关系见[设计与应用组成](../overview.md)，跨项目正文入口见[项目分工](../reference/wind-projects.md)。

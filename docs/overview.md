@@ -25,7 +25,7 @@ Wind 中的抽象围绕调用方需要的结果建立。配置需要能够按名
 
 以配置为例，配置描述包含名称、分组、格式等信息，配置仓库完成读取和订阅，加载器将结果加入 Spring 的属性源。Nacos 是仓库的一种实现。业务代码通过 Spring 属性使用配置，配置值如何取得被封装在加载过程内。[配置模型与加载流程](guides/nacos-config.md)
 
-序号生成则把“生成出来的编号”和“计数值从哪里来”分开。数字生成器可以组合计数来源和位数规则，JDBC、Redis 等实现负责各自的存储操作。持久性、并发和重启行为取决于所选实现，应用据此选择适合编号用途的组件。[序号模块](reference/modules.md)
+序号生成则把“生成出来的编号”和“计数值从哪里来”分开。数字生成器可以组合计数来源和位数规则，JDBC、Redis 等实现负责各自的存储操作。持久性、并发和重启行为取决于所选实现，应用据此选择适合编号用途的组件。[生成业务序号](guides/sequence-generation.md)
 
 这类边界使实现变化能够局部发生。接入新的配置中心时实现配置仓库，切换消息渠道时替换发送器，接入业务权限时提供访问判断的依据。组件内部仍承担其范围内的流程和规则，例如验证码管理器负责有效期与验证次数，消息发送器负责目标渠道的调用。
 
@@ -72,5 +72,3 @@ Wind 用默认值和约定减少重复配置，例如 Nacos 的 Group/Data ID �
 - 使用 Wind 工程结构创建服务，先看 [应用模板](getting-started/quickstart.md)。
 - 按服务运行过程学习，依次阅读 [配置加载](guides/nacos-config.md)、[HTTP 处理](guides/web-server.md)、[请求追踪](guides/request-tracing.md)和[日志输出](guides/kafka-logging.md)。
 - 认证、验证码、云资源、指标等能力的所属项目和入口，见 [Wind 项目分工](reference/wind-projects.md)。
-
-整体定位参照语雀 [Wind 一个企业级开发框架](https://www.yuque.com/suiyuerufeng-akjad/wind/uo9kf5s1277vi3cg)，本文的能力关系按当前三个项目的接口与装配方式整理。

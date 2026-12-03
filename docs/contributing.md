@@ -2,6 +2,10 @@
 
 修改 Wind 源码、在本地安装构件，或更新工程模板时，使用本页中的命令。运行前通过 `mvn -version` 确认 Maven 使用 JDK 25。以下路径均相对于 Wind Middleware 仓库根目录。
 
+模块、命名、接口和数据库变更按[Java 与项目开发规范](development/conventions.md)核对；选择测试范围、装配上下文和检查执行结果时，参见[测试指南](development/testing.md)。
+
+编写日志时参见[日志规范](development/logging.md)；组织提交、评审和发布记录时参见 [Git 协作流程](development/git-workflow.md)。
+
 <a id="local-install"></a>
 
 ## 安装本地构件
@@ -61,7 +65,11 @@ mvn install
 
 ## 镜像与 Kubernetes 示例
 
-仓库的 `k8s/` 保存 [Dockerfile](../k8s/docker/Dockerfile)、[Deployment](../k8s/app.yaml) 和 [Service](../k8s/service.yaml) 模板。部署前需要替换应用名、镜像、命名空间和资源配置，并在基础镜像中提供启动及停机脚本。当前 Dockerfile 仍引用 `wind-java:21-jdk`，使用本分支 JDK 25 构件时应选用匹配的运行镜像。[语雀镜像化部署资料](https://www.yuque.com/suiyuerufeng-akjad/wind/gws9ob2crzlk5tw3)
+仓库的 `k8s/` 保存 [Dockerfile](../k8s/docker/Dockerfile)、[Deployment](../k8s/app.yaml) 和 [Service](../k8s/service.yaml) 模板。部署前需要替换应用名、镜像、命名空间和资源配置，并在基础镜像中提供启动及停机脚本。当前 Dockerfile 仍引用 `wind-java:21-jdk`，使用本分支 JDK 25 构件时应选用匹配的运行镜像。这些文件是需要按部署环境调整的模板，不能直接视为可上线的部署配置。
+
+从可执行 JAR 到容器运行的步骤见[应用镜像指南](operations/container-images.md)；需要调整 JDK、运行用户、工具或网络出口时，参见[维护 Java 基础镜像](operations/java-base-images.md)。发布、探针与停机的配合见[滚动发布与优雅下线](operations/kubernetes.md)。
+
+使用阿里云云效 Flow 的团队，可按[云效构建与部署指南](operations/aliyun-devops.md)配置流水线；其他 CI/CD 平台沿用前述构建和部署条件。
 
 ## 文档目录与命名
 
@@ -72,6 +80,8 @@ mvn install
 | `docs/overview.md` | 设计思想、核心概念、能力关系及应用职责 |
 | `docs/getting-started/` | 依赖接入和工程创建 |
 | `docs/guides/` | 按模块主题解释概念、设计、流程、接入和扩展 |
+| `docs/operations/` | 按运行任务说明部署、监控、诊断和恢复条件 |
+| `docs/development/` | 开发约定、测试与团队协作实践 |
 | `docs/reference/` | 模块坐标等供查询的信息 |
 | `docs/faq.md` | 按故障现象查找原因及处理方式 |
 
@@ -81,7 +91,9 @@ mvn install
 
 ### 正文归属
 
-项目根 README 介绍项目并链接 Wiki，`docs/README.md` 作为 Wiki 首页。模块的概念、流程、参数、使用说明和来源信息统一放在 `docs/` 中，模块目录通过源码、POM 和 Wiki 的模块参考相互关联。
+项目根 README 介绍项目并链接 Wiki，`docs/README.md` 作为 Wiki 首页。模块的概念、流程、参数和使用说明统一放在 `docs/` 中，模块目录通过源码、POM 和 Wiki 的模块参考相互关联。
+
+规范、最佳实践和通用工程经验统一在本项目维护；Security、Integration 的能力专属说明放在各自 Wiki，本项目提供入口。混合主题将通用原则与模块细节分别归位并互相引用。阅读完整内容后仍无法判断归属的主题，先向项目维护者确认。
 
 迁移已有说明时，先承接独有的构建、兼容、许可或来源信息，再更新引用并移除旧文件。一个主题维护一份正文，其他页面链接到对应章节。
 
@@ -113,26 +125,13 @@ mvn install
 
 这些资料用于参考文档组织。Wind 的配置、行为和版本要求依据自己的源码核对。概念篇中的例子应解释关系，教程示例应交代可执行的前提和结果，参数参考应写明默认值、生效条件和使用限制。外部项目的具体版本、协议和实现保证应在采用时单独核实。
 
-## 整理语雀资料
+## 维护可独立使用的文档
 
-先按原文主题确定所属项目，再核对当前源码。正文应保留概念、配置默认值、命名规则和使用示例；版本差异写在受影响的步骤旁。语雀代码块会延迟加载，读取时逐段展开，确认代码、表格和示例都已显示。
+迁入已有说明时，先完整读取正文、代码、表格和图示，再核对当前源码。概念、前提、默认值、命名规则、步骤、示例及限制都应在 Wiki 中有明确位置；图中的流程和配置需要转为本地文字、代码或图表。不要用外部原文链接代替这些内容。
 
-跨项目的接入场景在使用入口说明组合关系，参数和实现细节由所属项目维护。项目分工和语雀主题对应位置见 [Wind 项目与文档导航](reference/wind-projects.md)。
+同一主题已有正文时，补入缺失的信息并更新导航。旧示例与当前实现不一致的地方，在受影响的步骤旁说明适用版本或替代方式。教程应让开发者仅凭本 Wiki 完成任务；源码和外部标准链接用于进一步查证，不承担省略的操作步骤。
 
-<a id="source-materials"></a>
-
-## 语雀资料与当前手册
-
-| 语雀资料 | 当前文档中的位置 |
-| --- | --- |
-| [Wind 一个企业级开发框架](https://www.yuque.com/suiyuerufeng-akjad/wind/uo9kf5s1277vi3cg) | [项目分工](reference/wind-projects.md)、[模块参考](reference/modules.md)、[服务端接入](guides/web-server.md)，认证和外部服务主题分别归 Security、Integration |
-| [Features](https://www.yuque.com/suiyuerufeng-akjad/wind/frg18n25vz07swqu) | [模块参考](reference/modules.md)与[服务端接入](guides/web-server.md)，使用当前源码中的模块名和类型名 |
-| [Quick Start](https://www.yuque.com/suiyuerufeng-akjad/wind/wua5a6g571qpmk9m) | [创建应用](getting-started/quickstart.md)、[Nacos 配置](guides/nacos-config.md)、[Kafka 日志](guides/kafka-logging.md)，认证接入归 Security |
-| [从配置中心加载配置启动应用](https://www.yuque.com/suiyuerufeng-akjad/wind/lb2kacr9ch1l70td) | [Nacos 配置](guides/nacos-config.md)，包含分组、命名、参数默认值、共享、Sentinel 规则与凭据表达式 |
-| [Wind-Tracer](https://www.yuque.com/suiyuerufeng-akjad/wind/mrzvfd5pz4e8fgd3) | [请求追踪](guides/request-tracing.md)，包含父子作用域、API、变量和异步传播 |
-| [SpringBoot 国际化支持](https://www.yuque.com/suiyuerufeng-akjad/wind/vzoygfi6ehphzhvh) | [国际化](guides/i18n.md)，包含资源包、中文原句、占位符、异常与字段翻译 |
-
-语雀的早期页面包含旧仓库名、依赖坐标和类名。当前文档按本分支的 POM、配置类和实现整理。使用其他版本时，应打开对应源码版本的文档。
+跨项目场景在入口说明组合关系，参数和实现细节由所属项目维护，入口直接链接相应指南。项目分工见 [Wind 项目与文档导航](reference/wind-projects.md)，使用其他版本时，应打开对应源码版本的文档。
 
 ## 上游来源
 

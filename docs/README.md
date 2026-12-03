@@ -12,14 +12,51 @@
 | 功能 | 内容 |
 | --- | --- |
 | [服务端接入](guides/web-server.md) | 一次 HTTP 请求的处理流程、响应契约、控制器增强与扩展职责 |
+| [控制器参数与审计](guides/web-server.md#控制器调用中的上下文与审计) | 从可信身份注入参数，生成操作记录，接入审计存储 |
+| [业务幂等](guides/web-server.md#重试请求与已完成结果的复用) | 确定业务键、保存与复用完成结果，区分通用调用和 HTTP 回放 |
+| [调用下游 HTTP 服务](guides/http-clients.md) | 声明式接口、客户端组装配、查询参数、响应解包与失败处理 |
+| [请求加签与验签](guides/request-signing.md) | 两端账号与密钥、HMAC／RSA 协议、客户端与过滤器接线、失败排查 |
+| [分页查询与游标翻页](guides/pagination-and-cursors.md) | 选择页码或游标、组织查询条件、前后翻页及总数与空结果 |
 | [从配置中心加载配置启动应用](guides/nacos-config.md) | 配置模型、提供方选择、命名与共享、加载顺序、订阅与凭据 |
 | [请求追踪](guides/request-tracing.md) | HTTP 请求头、日志中的 traceId、线程池传播与下游调用 |
+| [异步任务与执行限制](guides/async-tasks.md) | 任务提交与排队、并发和速率限制、超限结果，以及可选的动态线程池配置 |
+| [发送与消费 RocketMQ 消息](guides/rocketmq.md) | 消息与消费组、环境隔离、发送结果、重试和消费限流 |
+| [注册与执行分片定时任务](guides/scheduled-jobs.md) | 注册中心、作业启停、分片参数，以及失败和重复执行的处理 |
+| [生成业务序号](guides/sequence-generation.md) | 编号格式、内存与 JDBC 计数、周期和事务边界，以及 Redis 接入入口 |
+| [读取、导入与导出 Excel](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/excel.md) | Integration 的文件读写、批量导入导出、动态列与多 Sheet 渲染 |
+| [接入即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | Integration 的 Socket.IO 连接、会话、消息与跨节点路由，以及应用需要提供的业务能力 |
 | [国际化](guides/i18n.md) | 按请求语言查找消息，使用本地资源包或 Nacos 译文 |
 | [Kafka 日志](guides/kafka-logging.md) | 配置 Logback，将日志写入文件和 Kafka topic |
 | [支付渠道接入](guides/payment-plugin.md) | 组合 Payment Plugin，选择商户与场景，接通支付请求和结果处理 |
 
+## 运行与排查
+
+- [构建与运行应用镜像](operations/container-images.md) — 可执行 JAR、构建上下文、启动参数与内存配置。
+- [维护 Java 基础镜像](operations/java-base-images.md) — Temurin 与 GraalVM、运行用户、工具和网络出口。
+- [滚动发布与优雅下线](operations/kubernetes.md) — 模板渲染、健康探针、流量摘除和关闭过程。
+- [使用云效构建与部署](operations/aliyun-devops.md) — 配置构建、镜像推送与部署任务，传递文件、镜像和环境变量。
+- [启动阶段与预热](operations/startup-warmup.md) — 区分启动等待、就绪条件和实际预热，安排执行时机并验证效果。
+- [监控应用状态与运行指标](operations/observability.md) — 管理端点、健康探针、Prometheus、构件信息和日志级别。
+- [用 Arthas 缩小运行时问题范围](operations/troubleshooting.md) — 确认目标 JVM，观察线程和方法，结束诊断并清理增强。
+
+## 前端工程实践
+
+这些实践面向配合 Wind 服务的独立前端应用，具体构建与运行由前端工程负责。
+
+- [前端开发规范](frontend/conventions.md) — 组件与样式、类型、文件命名、检查及代码审阅。
+- [为不同品牌组织主题与页面](frontend/theming.md) — Umi 构建选择、浏览器配置、页面定制与服务端品牌信息。
+- [发布前端资源并保留旧页面可用](frontend/deployment.md) — 新旧资源共存、云效与 OSS 实施、Nginx 缓存及发布回退。
+- [Service Worker 缓存与更新](frontend/service-worker.md) — 生成与注册、缓存策略、版本接管、退出与排查。
+
 ## 查询与维护
 
+- [Java 与项目开发规范](development/conventions.md) — 模块与接口、命名、模型、数据访问、数据库兼容和 IDE 约定。
+- [服务职责与分层](development/service-design.md) — 基础服务、领域读写和场景编排的边界，以及何时需要拆分。
+- [内网 API 分级与接入](development/internal-apis.md) — 路径等级、服务身份、验签与授权的职责和接线检查。
+- [编写能验证业务结果的测试](development/testing.md) — 测试范围、上下文、H2 自定义函数、JaCoCo 覆盖率与结果核对。
+- [日志编写与排障信息](development/logging.md) — 级别、消息格式、异常、敏感信息及追踪关联。
+- [Git 协作与发布记录](development/git-workflow.md) — 分支分工、提交与评审、发布标签、冲突及回退。
+- [Git 仓库体积与历史清理](development/git-history-maintenance.md) — 区分对象维护与历史改写，核查旧清理脚本的文件选择、备份及恢复条件。
 - [常见问题](faq.md) — 启动失败、配置未加载、追踪头缺失及译文异常的排查。
 - [模块参考](reference/modules.md) — 按用途查找 Maven 依赖和源码。
 - [开发与维护](contributing.md) — 从源码构建、运行测试、发布模板和维护文档。

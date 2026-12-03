@@ -1,6 +1,6 @@
 # Wind 项目与文档导航
 
-Wind 为后端服务提供工程约定、公共组件和基础设施接入能力。语雀知识库按功能介绍这些内容，源码分布在 Middleware、Security 和 Integration 三个项目。选用组件时，根据它承担的问题和结果责任确定所属项目，再查看模型、执行过程及接入方式。[共同设计与应用组成](../overview.md)
+Wind 为后端服务提供工程约定、公共组件和基础设施接入能力，分别由 Middleware、Security 和 Integration 三个项目维护。选用组件时，根据它承担的问题和结果责任确定所属项目，再查看模型、执行过程及接入方式。[共同设计与应用组成](../overview.md)
 
 ## 三个项目的职责
 
@@ -29,7 +29,7 @@ Middleware 的文档入口是本仓库的 [Wiki](../README.md)。Security 和 In
 | 邮件、钉钉等消息发送 | Integration 的消息接口与供应商适配文档 | 业务应用决定内容和收件人，发送器负责调用目标渠道 |
 | MyBatis-Flex 查询扩展与数据隔离 | Integration 的 MyBatis-Flex 文档 | 业务和安全层提供可信的访问范围，持久层按配置应用查询约束 |
 | 指标、金额、工作流和即时消息 | Integration 的模块参考 | 按具体模块的 API 和装配要求接入，选择入口见 Integration 仓库的 `docs/reference/modules.md` |
-| API 签名校验 | Middleware 的签名接口与 HTTP 过滤器 | 应用负责访问标识和密钥来源，登录身份和角色授权继续由安全组件处理 |
+| API 签名校验 | Middleware 的[请求加签与验签](../guides/request-signing.md) | 应用负责访问标识和密钥来源，登录身份和角色授权继续由安全组件处理 |
 | 通用加解密 | Middleware 的 `wind-crypto` | 调用云 KMS 管理的密钥时使用 Integration 的 KMS 接口与实现 |
 
 ## 组合使用时的配置归属
@@ -46,4 +46,4 @@ Middleware 的文档入口是本仓库的 [Wiki](../README.md)。Security 和 In
 
 角色、权限和访问判断查看 Security 的接口契约。查询条件和隔离字段如何作用于 SQL，查看 Integration 的持久层扩展。接入应用需要明确访问范围的来源，并把可信范围传给执行层。具体授权语义以业务资源所属域的规则为准。
 
-语雀资料与当前文档的对应关系见[资料整理说明](../contributing.md#source-materials)。
+服务开发的各主题入口见 [Wiki 首页](../README.md)。规范、最佳实践和通用工程经验在本项目维护，Security、Integration 的专属能力由各自 Wiki 维护。

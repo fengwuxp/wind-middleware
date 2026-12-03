@@ -209,4 +209,4 @@ Kafka 地址与 topic 需要在日志初始化时可用，放入 JVM 启动参�
 
 依赖、商户字段、通知参数和处理顺序见[支付渠道接入](../guides/payment-plugin.md)。
 
-[语雀原文 · Quick Start](https://www.yuque.com/suiyuerufeng-akjad/wind/wua5a6g571qpmk9m) · [返回 Wiki](../README.md)
+[返回 Wiki](../README.md)

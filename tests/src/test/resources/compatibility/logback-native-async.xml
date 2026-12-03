@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <include resource="com/wind/logging/logback/wind.xml"/>
+    <include resource="com/wind/logging/logback/async-appender.xml"/>
+    <include resource="com/wind/logging/logback/logback-safety.xml"/>
+    <root level="INFO">
+        <appender-ref ref="ASYNC_CONSOLE"/>
+        <appender-ref ref="ASYNC_APP"/>
+        <appender-ref ref="ASYNC_APP_ERROR"/>
+    </root>
+</configuration>

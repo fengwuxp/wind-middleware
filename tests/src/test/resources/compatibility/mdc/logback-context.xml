@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <appender name="CAPTURE" class="ch.qos.logback.core.read.ListAppender"/>
+    <root level="INFO">
+        <appender-ref ref="CAPTURE"/>
+    </root>
+</configuration>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 仅用于验证调用方自行配置的非 Spring 应用，不随生产 JAR 发布。 -->
+<configuration>
+    <conversionRule conversionWord="msg" class="com.wind.logging.logback.mask.MaskingMessageConverter"/>
+    <turboFilter class="com.wind.logging.logback.middleware.MiddlewareTagTurboFilter"/>
+    <property name="TEST_PATTERN" value="%X{__traceId__} %X{__middlewareType__} %msg%n%ex"/>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${TEST_PATTERN}</pattern>
+        </encoder>
+    </appender>
+    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+        <file>${TEST_LOG_DIRECTORY}/application.log</file>
+        <encoder>
+            <pattern>${TEST_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+    <appender name="KAFKA" class="com.wind.logging.logback.kafka.KafkaAppender">
+        <topic>user-configured-logs</topic>
+        <producerConfig>bootstrap.servers=127.0.0.1:1</producerConfig>
+        <producerConfig>retries=7</producerConfig>
+        <encoder>
+            <pattern>${TEST_PATTERN}</pattern>
+        </encoder>
+    </appender>
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+        <appender-ref ref="KAFKA"/>
+    </root>
+</configuration>

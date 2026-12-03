@@ -192,6 +192,24 @@ class ObjectMaskPrinterTests {
     }
 
     @Test
+    void testMapFieldMaskingDoesNotModifySource() {
+        Map<String, Object> sensitiveMaps = buildSensitiveMaps();
+        Map<?, ?> data = (Map<?, ?>) sensitiveMaps.get("data");
+        List<?> values = (List<?>) data.get("values");
+        Map<?, ?> item = (Map<?, ?>) values.getFirst();
+        example.setSensitiveMaps(sensitiveMaps);
+
+        String result = printer.mask(example);
+
+        Assertions.assertTrue(result.contains("sensitiveMaps={data={values=[{ak=******}]}}"));
+        Assertions.assertSame(sensitiveMaps, example.getSensitiveMaps());
+        Assertions.assertSame(data, sensitiveMaps.get("data"));
+        Assertions.assertSame(values, data.get("values"));
+        Assertions.assertSame(item, values.getFirst());
+        Assertions.assertEquals("0001", item.get("ak"));
+    }
+
+    @Test
     void testJsonString() {
         example.setSensitiveText(WindJson.toJsonString(buildSensitiveMaps()));
         String val = printer.mask(example);

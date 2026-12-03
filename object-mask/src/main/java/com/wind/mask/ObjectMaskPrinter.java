@@ -2,7 +2,9 @@ package com.wind.mask;
 
 import com.wind.common.WindConstants;
 import com.wind.common.annotations.VisibleForTesting;
+import com.wind.common.util.WindDeepCopyUtils;
 import com.wind.common.util.WindReflectUtils;
+import com.wind.mask.masker.json.MapObjectMasker;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.util.ClassUtils;
@@ -112,6 +114,16 @@ public record ObjectMaskPrinter(MaskRuleRegistry rueRegistry) implements ObjectM
     }
 
     /**
+     * 判断容器是否只输出超限标记，供调用方跳过不会被打印的成员处理。
+     *
+     * @param size 容器成员数量
+     * @return 是否超过打印数量限制
+     */
+    public static boolean isOverPrintSize(int size) {
+        return size > IdentityLimitPrinter.MAX_COLLECTION_SIZE;
+    }
+
+    /**
      * 添加忽略计算循环引用的类类型
      *
      * @param classes 类类型
@@ -123,7 +135,7 @@ public record ObjectMaskPrinter(MaskRuleRegistry rueRegistry) implements ObjectM
 
     /**
      * 打印时通过 {@link #references} 检查对象是否存在循环引用的 ObjectSanitizer 实现
-     * 通过 {@link #isOverPrintSize(int)} 限制打印数组的长度
+     * 通过 {@link ObjectMaskPrinter#isOverPrintSize(int)} 限制打印数组的长度
      * 通过 {@link #maxPrintDepth} {@link #depthCounter} 限制递归打印对象的深度，避免超大对于 toString 占用过多的内存
      */
     @VisibleForTesting
@@ -216,7 +228,17 @@ public record ObjectMaskPrinter(MaskRuleRegistry rueRegistry) implements ObjectM
             if (isCycleRef(value)) {
                 return printCycleRefClassHashCode(value);
             }
-            Object result = (masker instanceof ObjectMasker om) ? om.mask(value, fieldRule.keys()) : masker.mask(value);
+            Object result;
+            if (masker instanceof ObjectMasker om) {
+                Object input = value;
+                if (om instanceof MapObjectMasker) {
+                    // 内置 Map 脱敏器会原地修改数据，打印时隔离其副作用。
+                    input = WindDeepCopyUtils.copy(value);
+                }
+                result = om.mask(input, fieldRule.keys());
+            } else {
+                result = masker.mask(value);
+            }
             return String.valueOf(result);
         }
 
@@ -387,10 +409,6 @@ public record ObjectMaskPrinter(MaskRuleRegistry rueRegistry) implements ObjectM
 
         private boolean isLambdaExpression(Class<?> clazz) {
             return clazz.getName().contains("$Lambda$");
-        }
-
-        private boolean isOverPrintSize(int size) {
-            return size > MAX_COLLECTION_SIZE;
         }
 
         private String toOverMaxSizeString(Class<?> clazz) {

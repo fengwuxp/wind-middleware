@@ -39,7 +39,14 @@ public class MaskRuleRegistry {
      * @return true 需要
      */
     public boolean requireMask(Class<?> clazz) {
-        return hasRule(clazz) || (clazz.isAnnotationPresent(Sensitive.class) && WindReflectUtils.findFields(clazz, Sensitive.class).length > 0);
+        if (hasRule(clazz)) {
+            return true;
+        }
+        Sensitive annotation = clazz.getAnnotation(Sensitive.class);
+        if (annotation != null && annotation.names().length > 0) {
+            return true;
+        }
+        return WindReflectUtils.findFields(clazz, Sensitive.class).length > 0;
     }
 
     @NotNull

@@ -44,6 +44,9 @@ public final class WindTraceContext implements ReadonlyContextVariables {
         this.spanId = spanId;
         this.parentSpanId = parentSpanId;
         this.contextVariables = new ScopedWritableView(contextVariables == null ? new HashMap<>() : new HashMap<>(contextVariables));
+        this.contextVariables.putVariable(WindConstants.TRACE_ID_NAME, traceId);
+        this.contextVariables.putVariable(WindConstants.SPAND_ID_NAME, spanId);
+        this.contextVariables.putVariable(WindConstants.PARENT_SPAND_ID_NAME, parentSpanId);
     }
 
     /**

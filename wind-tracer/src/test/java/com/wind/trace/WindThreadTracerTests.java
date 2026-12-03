@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -38,12 +39,28 @@ class WindThreadTracerTests {
     }
 
     @Test
+    @SuppressWarnings("removal")
     void testSpandId() {
-        WindTracer.TRACER.run(() -> {
-            String spanId = WindTracer.TRACER.requireContext().spanId();
-            Assertions.assertEquals(spanId, MDC.get(WindConstants.SPAND_ID_NAME));
-            Assertions.assertNull(MDC.get(WindConstants.PARENT_SPAND_ID_NAME));
-        });
+        Map<String, String> previousMdc = MDC.getCopyOfContextMap();
+        Map<String, String> nativeMdc = Map.of(WindConstants.TRACE_ID_NAME, "native-trace",
+                WindConstants.SPAND_ID_NAME, "native-span", WindConstants.PARENT_SPAND_ID_NAME, "native-parent", "native-field", "keep");
+        try {
+            MDC.setContextMap(nativeMdc);
+            for (WindTracer tracer : List.of(WindTracer.TRACER, new WindThreadTracer())) {
+                tracer.run(() -> {
+                    WindTraceContext context = tracer.requireContext();
+                    Assertions.assertEquals(context.traceId(), tracer.getContextVariable(WindConstants.TRACE_ID_NAME));
+                    Assertions.assertEquals(context.spanId(), tracer.getContextVariable(WindConstants.SPAND_ID_NAME));
+                    Assertions.assertFalse(tracer.getContextVariables().containsKey(WindConstants.PARENT_SPAND_ID_NAME));
+                    tracer.putVariable("business-only", "shared-value");
+                    Assertions.assertEquals(nativeMdc, MDC.getCopyOfContextMap());
+                });
+                Assertions.assertTrue(tracer.currentContext().isEmpty());
+                Assertions.assertEquals(nativeMdc, MDC.getCopyOfContextMap());
+            }
+        } finally {
+            MDC.setContextMap(previousMdc);
+        }
     }
 
     @Test

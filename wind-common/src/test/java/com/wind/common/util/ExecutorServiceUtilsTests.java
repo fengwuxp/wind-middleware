@@ -5,7 +5,6 @@ import com.wind.trace.WindTracer;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
-import org.slf4j.MDC;
 
 import java.util.Arrays;
 import java.util.concurrent.Callable;
@@ -26,11 +25,10 @@ class ExecutorServiceUtilsTests {
     void testVirtual() throws Exception {
         try (ExecutorService executor = ExecutorServiceUtils.virtual("example")) {
             Future<?> future = executor.submit((Callable<Object>) () -> {
-                Assertions.assertEquals("example-0",MDC.get(VIRTUAL_THREAD_MDC_KEY));
+                Assertions.assertEquals("example-0", WindTracer.TRACER.getContextVariable(VIRTUAL_THREAD_MDC_KEY));
                 return 1;
             });
             Assertions.assertEquals(1, future.get());
-            Assertions.assertNull(MDC.get(VIRTUAL_THREAD_MDC_KEY));
         }
     }
 

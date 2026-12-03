@@ -260,18 +260,18 @@ public final class WindConstants {
     /**
      * traceId 变量名称
      */
-    public static final String TRACE_ID_NAME = "traceId";
+    public static final String TRACE_ID_NAME = "__traceId__";
 
 
     /**
      * spanId 变量名称
      */
-    public static final String SPAND_ID_NAME = "spanId";
+    public static final String SPAND_ID_NAME = "__spanId__";
 
     /**
      * parentSpanId 变量名称
      */
-    public static final String PARENT_SPAND_ID_NAME = "parentSpanId";
+    public static final String PARENT_SPAND_ID_NAME = "__parentSpanId__";
 
     /**
      * 测试标记属性名，用于标记整个上下文链路的数据属于测试数据
@@ -323,6 +323,6 @@ public final class WindConstants {
     /**
      * 中间件类型变量名称
      */
-    public static final String MIDDLEWARE_MDC_VARIABLE_NAME = "middlewareType";
+    public static final String MIDDLEWARE_MDC_VARIABLE_NAME = "__middlewareType__";
 
 }

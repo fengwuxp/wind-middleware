@@ -6,7 +6,6 @@ import com.wind.common.exception.BaseException;
 import com.wind.common.exception.DefaultExceptionCode;
 import com.wind.core.WritableContextVariables;
 import org.jspecify.annotations.NonNull;
-import org.slf4j.MDC;
 
 import java.util.Map;
 import java.util.Optional;
@@ -107,14 +106,12 @@ final class WindThreadTracer implements WindTracer {
 
     private static void bindContext(WindTraceContext context) {
         TRACE_CONTEXT.set(context);
-        TraceMdcBridge.rebind(context);
     }
 
     private void restore(WindTraceContext previous) {
         if (previous == null) {
             // clear trace context
             TRACE_CONTEXT.remove();
-            TraceMdcBridge.clear();
             return;
         }
         bindContext(previous);
@@ -132,10 +129,6 @@ final class WindThreadTracer implements WindTracer {
         AssertUtils.hasText(name, "argument name must not empty");
         if (val != null) {
             writeView().putVariable(name, val);
-            if (val instanceof String str) {
-                // 字符传类型变量同步到 MDC 中
-                MDC.put(name, str);
-            }
         }
         return this;
     }

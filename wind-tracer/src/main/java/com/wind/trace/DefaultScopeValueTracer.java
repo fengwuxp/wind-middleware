@@ -40,7 +40,7 @@ final class DefaultScopeValueTracer implements WindTracer {
     @Override
     public void runWithContext(@NonNull WindTraceContext context, @NonNull Runnable runnable) {
         try {
-            ScopedValue.where(TRACE_CONTEXT, WindTraceContext.child(context)).run(warpMdcBridge(runnable));
+            ScopedValue.where(TRACE_CONTEXT, WindTraceContext.child(context)).run(runnable);
         } catch (Exception e) {
             throw buildThrowsException(e);
         }
@@ -49,7 +49,7 @@ final class DefaultScopeValueTracer implements WindTracer {
     @Override
     public void runWithNewContext(@NonNull Runnable runnable) {
         try {
-            ScopedValue.where(TRACE_CONTEXT, WindTraceContext.root()).run(warpMdcBridge(runnable));
+            ScopedValue.where(TRACE_CONTEXT, WindTraceContext.root()).run(runnable);
         } catch (Exception e) {
             throw buildThrowsException(e);
         }
@@ -69,7 +69,7 @@ final class DefaultScopeValueTracer implements WindTracer {
     @Override
     public @Nullable <T> T callWithContext(@NonNull WindTraceContext context, @NonNull Callable<T> callable) {
         try {
-            return ScopedValue.where(TRACE_CONTEXT, WindTraceContext.child(context)).call(warpMdcBridge(callable));
+            return ScopedValue.where(TRACE_CONTEXT, WindTraceContext.child(context)).call(callable::call);
         } catch (Exception e) {
             throw buildThrowsException(e);
         }
@@ -78,7 +78,7 @@ final class DefaultScopeValueTracer implements WindTracer {
     @Override
     public <T> T callWithNewContext(@NonNull Callable<T> callable) {
         try {
-            return ScopedValue.where(TRACE_CONTEXT, WindTraceContext.root()).call(warpMdcBridge(callable));
+            return ScopedValue.where(TRACE_CONTEXT, WindTraceContext.root()).call(callable::call);
         } catch (Exception e) {
             throw buildThrowsException(e);
         }
@@ -107,6 +107,11 @@ final class DefaultScopeValueTracer implements WindTracer {
         return requireContext().writeView().removeVariable(name);
     }
 
+    @Override
+    public @NonNull Map<String, Object> getContextVariables() {
+        return requireContext().getContextVariables();
+    }
+
     private static @NonNull RuntimeException buildThrowsException(Exception e) {
         if (e instanceof RuntimeException exception) {
             return exception;
@@ -114,30 +119,5 @@ final class DefaultScopeValueTracer implements WindTracer {
         return new BaseException(DefaultExceptionCode.COMMON_ERROR, StringUtils.hasText(e.getMessage()) ? e.getMessage() : "wrap trace run func exception", e);
     }
 
-    @Override
-    public @NonNull Map<String, Object> getContextVariables() {
-        return requireContext().getContextVariables();
-    }
 
-    private Runnable warpMdcBridge(Runnable runnable) {
-        return () -> {
-            try {
-                TraceMdcBridge.rebind(requireContext());
-                runnable.run();
-            } finally {
-                TraceMdcBridge.clear();
-            }
-        };
-    }
-
-    private <T> ScopedValue.CallableOp<T, Exception> warpMdcBridge(Callable<T> callable) {
-        return () -> {
-            try {
-                TraceMdcBridge.rebind(requireContext());
-                return callable.call();
-            } finally {
-                TraceMdcBridge.clear();
-            }
-        };
-    }
 }

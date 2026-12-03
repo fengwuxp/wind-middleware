@@ -18,7 +18,7 @@ import java.util.logging.SimpleFormatter;
 import java.util.stream.Collectors;
 
 /**
- * 配置表达式和解密失败日志仅保留诊断摘要，不输出配置或异常中的敏感内容。
+ * 表达式失败记录异常消息并保留原配置；解密失败仍只记录异常类型。
  */
 class ConfigFunctionLoggingTests {
 
@@ -61,7 +61,7 @@ class ConfigFunctionLoggingTests {
     }
 
     @Test
-    void testEvalFailureKeepsContentWithoutLoggingSecrets() {
+    void testEvalFailureLogsMessageAndKeepsContent() {
         String configSecret = "fake-config-secret";
         String expressionSecret = "fake-expression-secret";
         String content = "password=" + configSecret + "\nbroken=@{'" + expressionSecret + "' + }";
@@ -72,9 +72,9 @@ class ConfigFunctionLoggingTests {
         Assertions.assertEquals(content, result);
         String logs = formattedLogs();
         Assertions.assertTrue(logs.contains("configName = shared-infrastructure.properties"));
-        Assertions.assertTrue(logs.contains("errorType = "));
+        Assertions.assertTrue(logs.contains("error message = "));
         Assertions.assertFalse(logs.contains(configSecret));
-        Assertions.assertFalse(logs.contains(expressionSecret));
+        Assertions.assertTrue(logs.contains(expressionSecret));
         Assertions.assertTrue(records.stream().allMatch(record -> record.getThrown() == null));
     }
 

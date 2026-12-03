@@ -51,9 +51,9 @@ public record ConfigFunctionEvaluator(Object rootObject) {
         try {
             return EVALUATOR.eval(content, new StandardEvaluationContext(rootObject));
         } catch (Exception exception) {
-            // 配置正文和表达式异常消息可能包含凭据，仅记录定位信息与异常类型。
-            LOGGER.log(Level.WARNING, "配置表达式处理失败 configName = {0}, errorType = {1}",
-                    new Object[]{name, exception.getClass().getSimpleName()});
+            // 记录配置名称和求值异常消息，失败时保留原配置内容。
+            LOGGER.log(Level.WARNING, "配置表达式处理失败 configName = {0}, error message = {1}",
+                    new Object[]{name, exception.getMessage()});
             return content;
         }
     }

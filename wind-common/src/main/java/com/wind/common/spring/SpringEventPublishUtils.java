@@ -91,6 +91,11 @@ public final class SpringEventPublishUtils {
      * @param event 事件对象
      */
     public static void publishWithTransactionCommitOrImmediately(@NonNull Object event) {
+        if (event instanceof PersistentEvent) {
+            // 持久化事件自行安排提交后投递，必须先在当前事务内保存，避免在 afterCommit 中再次注册回调。
+            publishEvent(event);
+            return;
+        }
         if (TransactionSynchronizationManager.isSynchronizationActive() && TransactionSynchronizationManager.isActualTransactionActive()) {
             // 在事务中，通过注册回调的方式发送消息
             if (event instanceof SpringTransactionEvent ev) {

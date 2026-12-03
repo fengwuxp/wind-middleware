@@ -212,7 +212,7 @@ tracer.run(() -> {
 
 接入 wind-logging 后，事件读取时将共享变量转为字符串。`putVariable`、`removeVariable` 和 `writeView()` 的修改会反映到随后产生的日志；已经准备的异步事件保留原快照。普通字段由原生 MDC 的本地值覆盖同名源值，remove/clear 删除本地覆盖后重新显示源值；这些 MDC 操作不修改 Tracer。线程复用时，调用方负责清理本地 MDC。
 
-身份副本使用 `__traceId__`、`__spanId__`、`__parentSpanId__`；日志中这些键以真实 Trace 身份为准，业务对副本的修改不会改变 Trace 属性。[上下文变量实现](../../wind-tracer/src/main/java/com/wind/trace/WindTraceContext.java) · [日志输出接入](../../wind-server/src/main/java/com/wind/server/logging/WindTraceLogbackMdcAdapter.java)
+身份副本使用 `__traceId__`、`__spanId__`、`__parentSpanId__`；日志按普通字段规则合并，原生 MDC 同名值优先。修改或删除副本会改变日志字段，但不会改变 Trace 属性，接入层不再自动校正身份。[上下文变量实现](../../wind-tracer/src/main/java/com/wind/trace/WindTraceContext.java) · [日志输出接入](../../wind-server/src/main/java/com/wind/server/logging/WindTraceLogbackMdcAdapter.java)
 
 ## 扩展任务上下文传播
 

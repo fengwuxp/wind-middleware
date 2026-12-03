@@ -7,8 +7,6 @@ import ch.qos.logback.core.status.WarnStatus;
 import ch.qos.logback.core.util.ReentryGuard;
 import ch.qos.logback.core.util.ReentryGuardFactory;
 import ch.qos.logback.core.util.SimpleTimeBasedGuard;
-import com.wind.common.WindConstants;
-import com.wind.trace.WindTraceContext;
 import com.wind.trace.WindTracer;
 import org.slf4j.spi.MDCAdapter;
 
@@ -16,14 +14,13 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 /**
- * 通过 Logback 的事件读取点合并只读 Trace 与原生 MDC，本地普通字段优先，身份以当前 Trace 为准。
+ * 通过 Logback 的事件读取点合并只读上下文与原生 MDC，所有字段均以本地值优先。
  * 标准 MDC 方法全部委托原适配器；只有 getPropertyMap 为日志事件生成合并快照。
  * 必须覆写此 Logback 专用方法，LoggingEvent 对 LogbackMDCAdapter 不调用 getCopyOfContextMap。
- * 单字段格式化失败使用占位并报告限频状态；重入只读取原生字段和 Trace 身份。
+ * 单字段格式化失败使用占位并报告限频状态；重入仅保留 String/null 值，不再次格式化业务对象。
  */
 final class WindTraceLogbackMdcAdapter extends LogbackMDCAdapter {
 
@@ -53,29 +50,28 @@ final class WindTraceLogbackMdcAdapter extends LogbackMDCAdapter {
         if (nativeVariables != null) {
             snapshot.putAll(nativeVariables);
         }
-        Optional<WindTraceContext> current = tracer.currentContext();
-        if (current.isEmpty()) {
+        if (tracer.currentContext().isEmpty()) {
             return Collections.unmodifiableMap(snapshot);
         }
-        WindTraceContext trace = current.get();
-        snapshot.put(WindConstants.TRACE_ID_NAME, trace.traceId());
-        snapshot.put(WindConstants.SPAND_ID_NAME, trace.spanId());
-        if (trace.parentSpanId() == null) {
-            snapshot.remove(WindConstants.PARENT_SPAND_ID_NAME);
-        } else {
-            snapshot.put(WindConstants.PARENT_SPAND_ID_NAME, trace.parentSpanId());
-        }
-        if (!snapshotGuard.isLocked()) {
+        boolean reentrant = snapshotGuard.isLocked();
+        if (!reentrant) {
             snapshotGuard.lock();
-            try {
-                // 先选定最终字段，再格式化；重入事件只读取原生字段和真实身份。
-                Map<String, Object> variables = new HashMap<>(tracer.getContextVariables());
-                variables.putAll(snapshot);
-                if (trace.parentSpanId() == null) {
-                    variables.remove(WindConstants.PARENT_SPAND_ID_NAME);
+        }
+        try {
+            // 先固定本次选中的字段，重入时读取已有文本，不触发新的 toString 或诊断。
+            Map<String, Object> variables = new HashMap<>(tracer.getContextVariables());
+            variables.putAll(snapshot);
+            variables.forEach((key, value) -> {
+                if (reentrant) {
+                    if (value == null || value instanceof String) {
+                        snapshot.put(key, (String) value);
+                    }
+                } else {
+                    snapshot.put(key, value == null ? null : formatValue(value));
                 }
-                variables.forEach((key, value) -> snapshot.put(key, value == null ? null : formatValue(value)));
-            } finally {
+            });
+        } finally {
+            if (!reentrant) {
                 snapshotGuard.unlock();
             }
         }

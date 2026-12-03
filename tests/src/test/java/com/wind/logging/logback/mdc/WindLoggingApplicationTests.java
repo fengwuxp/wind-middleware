@@ -84,7 +84,7 @@ class WindLoggingApplicationTests {
     }
 
     @Test
-    void testAutomaticListenerProjectsTraceAcrossTwoApplicationStarts() throws Exception {
+    void testAutomaticListenerMergesContextAcrossTwoApplicationStarts() throws Exception {
         Map<String, String> nativeValues = Map.of("nativeOnly", "preserved", WindConstants.TRACE_ID_NAME, "native-trace", "orderId", "native-order");
         MDC.setContextMap(nativeValues);
         MDCAdapter installed = null;
@@ -117,13 +117,13 @@ class WindLoggingApplicationTests {
                 Assertions.assertTrue(WindTracer.TRACER.currentContext().isEmpty());
                 Assertions.assertEquals(1, capture.list.size());
                 ILoggingEvent event = capture.list.getFirst();
-                Assertions.assertEquals(traced.get().traceId(), event.getMDCPropertyMap().get(WindConstants.TRACE_ID_NAME));
+                Assertions.assertEquals("native-trace", event.getMDCPropertyMap().get(WindConstants.TRACE_ID_NAME));
                 Assertions.assertEquals(traced.get().spanId(), event.getMDCPropertyMap().get(WindConstants.SPAND_ID_NAME));
                 Assertions.assertFalse(event.getMDCPropertyMap().containsKey(WindConstants.PARENT_SPAND_ID_NAME));
                 Assertions.assertEquals("native-order", event.getMDCPropertyMap().get("orderId"));
                 Assertions.assertEquals(orderId, event.getMDCPropertyMap().get("scopeOnly"));
                 Assertions.assertEquals("preserved", event.getMDCPropertyMap().get("nativeOnly"));
-                assertPatternAndJson(event, traced.get().traceId(), orderId);
+                assertPatternAndJson(event, "native-trace", orderId);
                 Assertions.assertEquals(nativeValues, MDC.getCopyOfContextMap());
             }
             Assertions.assertEquals(nativeValues, MDC.getCopyOfContextMap());

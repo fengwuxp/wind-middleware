@@ -151,9 +151,9 @@ class WindTraceLoggingTests {
     }
 
     @Test
-    void testNativeVariablesOverrideSourceButKeepMiddlewareAndRealIdentity() {
+    void testNativeVariablesOverrideAllSourceFieldsWithoutChangingTraceAccessors() {
         Map<String, String> nativeValues = Map.of("nativeOnly", "kept", "shared", "native",
-                WindConstants.TRACE_ID_NAME, "native-trace", WindConstants.SPAND_ID_NAME, "native-span", WindConstants.PARENT_SPAND_ID_NAME, "stale");
+                WindConstants.TRACE_ID_NAME, "native-trace", WindConstants.SPAND_ID_NAME, "native-span", WindConstants.PARENT_SPAND_ID_NAME, "native-parent");
         MDC.setContextMap(nativeValues);
         MiddlewareTagTurboFilter filter = new MiddlewareTagTurboFilter();
         filter.setContext(context);
@@ -164,34 +164,57 @@ class WindTraceLoggingTests {
 
         WindTracer.TRACER.runWithNewContext(() -> {
             WindTraceContext trace = WindTracer.TRACER.requireContext();
+            String traceId = trace.traceId();
+            String spanId = trace.spanId();
             WindTracer.TRACER.putVariable("shared", "scope");
             WindTracer.TRACER.putVariable("scopeOnly", "visible");
-            WindTracer.TRACER.putVariable(WindConstants.TRACE_ID_NAME, "forged-trace");
-            WindTracer.TRACER.putVariable(WindConstants.SPAND_ID_NAME, "forged-span");
-            WindTracer.TRACER.putVariable(WindConstants.PARENT_SPAND_ID_NAME, "forged-parent");
-            WindTracer.TRACER.putVariable(WindConstants.MIDDLEWARE_MDC_VARIABLE_NAME, "forged-middleware");
-            logger.info("范围日志");
+            WindTracer.TRACER.putVariable(WindConstants.TRACE_ID_NAME, "source-trace");
+            WindTracer.TRACER.putVariable(WindConstants.SPAND_ID_NAME, "source-span");
+            WindTracer.TRACER.putVariable(WindConstants.PARENT_SPAND_ID_NAME, "source-parent");
+            WindTracer.TRACER.putVariable(WindConstants.MIDDLEWARE_MDC_VARIABLE_NAME, "source-middleware");
+            logger.info("本地覆盖日志");
 
-            Captured record = capture.records.getFirst();
+            Captured record = capture.records.getLast();
             Assertions.assertEquals("native", record.mdc().get("shared"));
             Assertions.assertEquals("scope", WindTracer.TRACER.getContextVariable("shared"));
             Assertions.assertEquals("visible", record.mdc().get("scopeOnly"));
             Assertions.assertEquals("kept", record.mdc().get("nativeOnly"));
             Assertions.assertEquals("redisson", record.mdc().get(WindConstants.MIDDLEWARE_MDC_VARIABLE_NAME));
-            Assertions.assertEquals(trace.traceId(), record.mdc().get(WindConstants.TRACE_ID_NAME));
-            Assertions.assertEquals(trace.spanId(), record.mdc().get(WindConstants.SPAND_ID_NAME));
-            Assertions.assertFalse(record.mdc().containsKey(WindConstants.PARENT_SPAND_ID_NAME));
-            Assertions.assertEquals(trace.traceId() + "|" + trace.spanId() + "||redisson|范围日志", record.text());
-            Assertions.assertEquals(trace.traceId(), record.json().path("A-TraceId").asText());
+            Assertions.assertEquals("native-trace", record.mdc().get(WindConstants.TRACE_ID_NAME));
+            Assertions.assertEquals("native-span", record.mdc().get(WindConstants.SPAND_ID_NAME));
+            Assertions.assertEquals("native-parent", record.mdc().get(WindConstants.PARENT_SPAND_ID_NAME));
+            Assertions.assertEquals("native-trace|native-span|native-parent|redisson|本地覆盖日志", record.text());
+            Assertions.assertEquals("native-trace", record.json().path("A-TraceId").asText());
             Assertions.assertEquals("redisson", record.json().path("middlewareType").asText());
-            Assertions.assertEquals("native-trace", MDC.get(WindConstants.TRACE_ID_NAME));
-            Assertions.assertEquals("native", MDC.get("shared"));
+
+            MDC.remove(WindConstants.TRACE_ID_NAME);
+            MDC.remove(WindConstants.SPAND_ID_NAME);
+            MDC.remove(WindConstants.PARENT_SPAND_ID_NAME);
+            logger.info("恢复源副本日志");
+            Map<String, String> sourceFields = capture.records.getLast().mdc();
+            Assertions.assertEquals("source-trace", sourceFields.get(WindConstants.TRACE_ID_NAME));
+            Assertions.assertEquals("source-span", sourceFields.get(WindConstants.SPAND_ID_NAME));
+            Assertions.assertEquals("source-parent", sourceFields.get(WindConstants.PARENT_SPAND_ID_NAME));
+
+            WindTracer.TRACER.removeVariable(WindConstants.TRACE_ID_NAME);
+            WindTracer.TRACER.removeVariable(WindConstants.SPAND_ID_NAME);
+            WindTracer.TRACER.removeVariable(WindConstants.PARENT_SPAND_ID_NAME);
+            logger.info("删除源身份副本日志");
+            Map<String, String> removedFields = capture.records.getLast().mdc();
+            Assertions.assertFalse(removedFields.containsKey(WindConstants.TRACE_ID_NAME));
+            Assertions.assertFalse(removedFields.containsKey(WindConstants.SPAND_ID_NAME));
+            Assertions.assertFalse(removedFields.containsKey(WindConstants.PARENT_SPAND_ID_NAME));
+            Assertions.assertEquals("", capture.records.getLast().json().path("A-TraceId").asText());
+            Assertions.assertEquals(traceId, trace.traceId());
+            Assertions.assertEquals(spanId, trace.spanId());
+            Assertions.assertNull(trace.parentSpanId());
         });
 
-        Assertions.assertEquals("native-trace", MDC.get(WindConstants.TRACE_ID_NAME));
-        Assertions.assertEquals("stale", MDC.get(WindConstants.PARENT_SPAND_ID_NAME));
+        Assertions.assertEquals(3, capture.records.size());
+        Assertions.assertNull(MDC.get(WindConstants.TRACE_ID_NAME));
+        Assertions.assertNull(MDC.get(WindConstants.SPAND_ID_NAME));
+        Assertions.assertNull(MDC.get(WindConstants.PARENT_SPAND_ID_NAME));
         Assertions.assertEquals("kept", MDC.get("nativeOnly"));
-        Assertions.assertEquals("native-span", MDC.get(WindConstants.SPAND_ID_NAME));
     }
 
     @Test

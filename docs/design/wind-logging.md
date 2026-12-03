@@ -324,7 +324,7 @@ MiddlewareTagTurboFilter 的分类初衷可实现，但 mapping 只改变标签�
 
 所有字段合并时，本地值覆盖来源值；remove/clear 只删除本地覆盖，随后重新显示源值。setContextMap 复制并验证输入后只替换本地 Map，null 等价于清空。本地写操作与栈操作不访问源；读操作保留源的未绑定异常，不能将任意源异常当作“无 Trace”。
 
-WindTraceContext 在构造时将真实身份写入同一变量 Map，键为 `__traceId__ / __spanId__ / __parentSpanId__`。创建 child/nextSpan 会更新继承的身份副本，root 的 null parent 会移除旧父身份。副本仍可通过普通业务接口改删，不反向改变身份属性；通用 MDC 适配器对这三个键也采用本地覆盖规则，身份校正统一由 Server 日志接入负责。
+WindTraceContext 在构造时将真实身份写入同一变量 Map，键为 `__traceId__ / __spanId__ / __parentSpanId__`。创建 child/nextSpan 会更新继承的身份副本，root 的 null parent 会移除旧父身份。副本仍可通过普通业务接口改删，不反向改变身份属性；通用 MDC 适配器对这三个键也采用本地覆盖规则，Server 也采用统一字段合并，不再调用身份属性校正结果。
 
 getCopyOfContextMap 仅创建一个 Map：先浅复制源的键和值引用、合并本地值，再以 replaceAll 原地转换为字符串。副本在转换完成前不向外暴露，被覆盖的源值不执行格式化。Function<Object, String> 构造参数保留统一的文本转换策略，不引入新接口。默认转换错误和源访问错误继续传播。
 
@@ -332,13 +332,13 @@ getCopyOfContextMap 仅创建一个 Map：先浅复制源的键和值引用、�
 
 TraceMdcBridge 已删除，默认 ScopedValue 与已有 ThreadLocal Tracer 均只维护自身上下文，不再投影或清空原生 MDC。未新增模式参数、桥接开关或原生 SLF4J Provider 替换。
 
-wind-server 仍通过 LoggerContext.setMDCAdapter 安装 WindTraceLogbackMdcAdapter。它继承 LogbackMDCAdapter，在事件读取的 getPropertyMap 中合并只读来源与原生 MDC：普通原生字段优先，最后用当前 Trace 的身份属性校正三个内部身份键，root 移除旧 parent。标准 MDC 方法委托原生 Adapter，因此 org.slf4j.MDC.put 不修改 Tracer。无绑定 Trace 时直接使用原生 MDC，不隐式创建上下文。
+wind-server 仍通过 LoggerContext.setMDCAdapter 安装 WindTraceLogbackMdcAdapter。它继承 LogbackMDCAdapter，在事件读取的 getPropertyMap 中合并只读来源与原生 MDC：所有原生字段优先，不再单独补写身份或清理 parent。WindTraceContext 构造时处理初始身份，后续对副本的改删按普通字段语义反映到日志。标准 MDC 方法委托原生 Adapter，因此 org.slf4j.MDC.put 不修改 Tracer。无绑定 Trace 时直接使用原生 MDC，不隐式创建上下文。
 
 内置 Console/File/Kafka 模板统一读取新的 __ 身份键，JSON 外层字段仍为 A-TraceId/spanId/parentSpanId；不做旧键别名。RocketMQ 发送与消费仍引用同一 WindConstants 字段，消息属性随本次改名统一，不另设兼容协议。
 
 Boot 监听器在日志初始化后安装事件适配器，wind-server 对 wind-logging 的 optional 依赖不变。非 Spring 应用自行装配配置与事件读取入口；仅将身份存入 Map 不会替换原生 MDC Provider。
 
-Server 保留单字段 RuntimeException 格式化容错、限频诊断及重入保护。事件仍须在第一个异步交接点之前准备独立快照；直接输出、AsyncAppender、Disruptor 和 HTTP 到 Kafka JSON 均以真实日志链路验证。线程传播与事件快照是两个独立边界，不能用本地格式化成功代替线上传播验证。
+Server 保留单字段 RuntimeException 格式化容错、限频诊断及重入保护。重入时仅合并源中的 String/null 值与原生 MDC，不调用业务对象 toString；不再专门读取 Trace 身份属性。事件仍须在第一个异步交接点之前准备独立快照；直接输出、AsyncAppender、Disruptor 和 HTTP 到 Kafka JSON 均以真实日志链路验证。线程传播与事件快照是两个独立边界，不能用本地格式化成功代替线上传播验证。
 
 ### 5.3 缺陷修复与兼容迁移分开
 

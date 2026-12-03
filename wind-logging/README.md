@@ -75,18 +75,18 @@ WindTracer.TRACER.run(() -> {
 导入 `org.slf4j.spi.MDCAdapter`、`com.wind.logging.mdc.WindMDCAdapter` 和 `com.wind.trace.WindTracer`。也可以传入应用已有的 `ReadonlyContextVariables`。适配器持有稳定的源引用，不缓存某次请求的 `writeView()`；源的存储与作用域由源负责。
 
 - `put/remove/clear/setContextMap` 只清改当前线程的本地字段；所有字段本地优先，删除本地值后重新显示源值。null 是明确的本地覆盖；`setContextMap(null)` 清空本地 Map。
-- 通用适配器不识别身份键，`__traceId__ / __spanId__ / __parentSpanId__` 同样允许本地覆盖。身份校正由 Server 日志接入负责，日志事件最终以 Trace 身份属性为准。
+- 通用适配器不识别身份键，`__traceId__ / __spanId__ / __parentSpanId__` 同样允许本地覆盖。Server 同样直接合并这些字段，不再根据 Trace 属性纠正身份副本；删除或覆盖副本会反映到日志。
 - 栈委托 SLF4J 的 `ThreadLocalMapOfStacks`，不再向源写入 `.deques` 内部项。Map 与同名栈独立，分别由 `clear` 和 `clearDequeByKey` 清理。
 - 本地 Map 和栈不跨线程继承，也不随 Tracer 作用域退出自动清除。复用线程时由调用方清理；Tracer 上下文仍须通过现有任务装饰器显式传播。
 - `get/getCopyOfContextMap` 保留源的无绑定异常；本地写入、清理和栈操作不访问源。快照先浅复制并合并，再格式化选中的值，不深复制业务对象。
 
-`wind-server` 在 Boot 日志初始化后安装事件读取适配器，应用须依赖 `wind-logging`。原生 `org.slf4j.MDC` 继续使用原 Provider：`MDC.put` 写入其线程本地字段，日志事件读取时与只读 Tracer 合并，普通本地字段优先、Trace 身份优先。直接创建的 WindMDCAdapter 是独立实例，不会自动替换原生 MDC Provider。
+`wind-server` 在 Boot 日志初始化后安装事件读取适配器，应用须依赖 `wind-logging`。原生 `org.slf4j.MDC` 继续使用原 Provider：`MDC.put` 写入其线程本地字段，日志事件读取时与只读 Tracer 合并，所有本地字段优先，包括身份字段。直接创建的 WindMDCAdapter 是独立实例，不会自动替换原生 MDC Provider。
 
 TraceMdcBridge 已移除，Tracer 不再写入或清空原生 MDC。内置模板使用 `%X{__traceId__:-}`、`%X{__spanId__:-}`、`%X{__parentSpanId__:-}`；Kafka JSON 的输出字段仍为 `A-TraceId`、`spanId`、`parentSpanId`。不提供旧 MDC 键别名，自定义模板须同步调整。
 
 直接输出、AsyncAppender 和 Disruptor 复用事件准备过程，在异步交接前固定快照。自定义异步 Appender 同样必须准备事件，不能到输出线程再读取调用方上下文。普通线程池不会自动传播 Tracer，ScopedValue 绑定也不保证其内部可变变量的并发写隔离。
 
-构造器可接收 `Function<Object, String>` 统一指定文本表示；默认转换与源访问错误继续传播。Server 的输出策略仅隔离单字段格式化的 RuntimeException，使用 `[MDC_VALUE_UNAVAILABLE]` 并报告限频状态，不记录字段值或异常原文；源错误和 Error 继续传播。重入日志只读原生字段及真实身份，不再次格式化业务对象。
+构造器可接收 `Function<Object, String>` 统一指定文本表示；默认转换与源访问错误继续传播。Server 的输出策略仅隔离单字段格式化的 RuntimeException，使用 `[MDC_VALUE_UNAVAILABLE]` 并报告限频状态，不记录字段值或异常原文；源错误和 Error 继续传播。重入日志合并原生 MDC 与上下文中的 String/null 字段，跳过其他对象，不再触发业务对象格式化；通常身份副本是 String，因此仍可进入重入日志。
 
 ### 排查 userAgent 为空
 

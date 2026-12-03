@@ -9,8 +9,8 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.Appender;
 import ch.qos.logback.core.OutputStreamAppender;
 import ch.qos.logback.core.status.Status;
-import com.wind.server.logging.WindLoggingApplicationListener;
 import com.wind.common.WindConstants;
+import com.wind.server.logging.WindLoggingApplicationListener;
 import com.wind.trace.WindTraceContext;
 import com.wind.trace.WindTracer;
 import net.logstash.logback.appender.LoggingEventAsyncDisruptorAppender;
@@ -36,6 +36,8 @@ import org.springframework.core.env.StandardEnvironment;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -144,7 +146,7 @@ class WindTraceLoggingFailureTests {
     }
 
     /**
-     * 本地业务值和真实 Trace 身份已替代源值，根 parent 也已删除；这些隐藏对象不能触发格式化副作用。
+     * 原生 MDC 覆盖源中的同名值，包括身份副本；被覆盖对象不能触发格式化副作用。
      */
     @Test
     void testOverriddenSourceValuesAreNotFormatted() {
@@ -159,11 +161,13 @@ class WindTraceLoggingFailureTests {
             }
         };
         Map<String, String> nativeValues = Map.of("bad", "safe", "native", "kept", WindConstants.TRACE_ID_NAME, "native-trace",
-                WindConstants.SPAND_ID_NAME, "native-span", WindConstants.PARENT_SPAND_ID_NAME, "stale-parent");
+                WindConstants.SPAND_ID_NAME, "native-span", WindConstants.PARENT_SPAND_ID_NAME, "native-parent");
         MDC.setContextMap(nativeValues);
 
         WindTracer.TRACER.runWithNewContext(() -> {
             WindTraceContext trace = WindTracer.TRACER.requireContext();
+            String traceId = trace.traceId();
+            String spanId = trace.spanId();
             WindTracer.TRACER.putVariable("bad", hidden);
             WindTracer.TRACER.putVariable(WindConstants.TRACE_ID_NAME, hidden);
             WindTracer.TRACER.putVariable(WindConstants.SPAND_ID_NAME, hidden);
@@ -173,9 +177,11 @@ class WindTraceLoggingFailureTests {
 
             Assertions.assertEquals(0, calls.get());
             Assertions.assertEquals(1, output.events.size());
-            Assertions.assertEquals(Map.of("bad", "safe", "native", "kept", WindConstants.TRACE_ID_NAME, trace.traceId(),
-                    WindConstants.SPAND_ID_NAME, trace.spanId()), output.events.getFirst().getMDCPropertyMap());
-            Assertions.assertEquals(trace.traceId() + "|" + trace.spanId() + "|kept||safe|only-selected-values" + System.lineSeparator(), output.text());
+            Assertions.assertEquals(nativeValues, output.events.getFirst().getMDCPropertyMap());
+            Assertions.assertEquals("native-trace|native-span|kept||safe|only-selected-values" + System.lineSeparator(), output.text());
+            Assertions.assertEquals(traceId, trace.traceId());
+            Assertions.assertEquals(spanId, trace.spanId());
+            Assertions.assertNull(trace.parentSpanId());
             Assertions.assertSame(hidden, WindTracer.TRACER.getContextVariable("bad"));
             Assertions.assertSame(hidden, WindTracer.TRACER.getContextVariable(WindConstants.PARENT_SPAND_ID_NAME));
         });
@@ -184,14 +190,25 @@ class WindTraceLoggingFailureTests {
     }
 
     @Test
-    void testValueLoggingDegradesOnlyReentrantEventAndFormatsOnce() {
+    void testValueLoggingKeepsStringAndNullSourceFieldsDuringReentry() {
         MDC.put("native", "native-value");
         ObservedOutput output = output(Dispatch.DIRECT, 2);
         Logger logger = logger(output, Dispatch.DIRECT);
         AtomicInteger calls = new AtomicInteger();
-        WindTracer.TRACER.runWithNewContext(() -> {
+        AtomicInteger objectCalls = new AtomicInteger();
+        Object businessObject = new Object() {
+            @Override
+            public String toString() {
+                objectCalls.incrementAndGet();
+                return "business-value";
+            }
+        };
+        WindTraceContext parent = WindTraceContext.root(Collections.singletonMap("nullable", null));
+        WindTracer.TRACER.runWithContext(parent, () -> {
             WindTraceContext trace = WindTracer.TRACER.requireContext();
             WindTracer.TRACER.putVariable("good", "outer-good");
+            WindTracer.TRACER.putVariable("number", 42);
+            WindTracer.TRACER.putVariable("object", businessObject);
             Object value = new Object() {
                 @Override
                 public String toString() {
@@ -207,17 +224,25 @@ class WindTraceLoggingFailureTests {
             logger.info("outer-business-message");
 
             Assertions.assertEquals(1, calls.get());
+            Assertions.assertEquals(1, objectCalls.get());
             Assertions.assertEquals(2, output.events.size());
             ILoggingEvent nested = output.events.get(0);
             ILoggingEvent outer = output.events.get(1);
+            Map<String, String> expected = new HashMap<>(Map.of("native", "native-value", "good", "outer-good",
+                    WindConstants.TRACE_ID_NAME, trace.traceId(), WindConstants.SPAND_ID_NAME, trace.spanId(),
+                    WindConstants.PARENT_SPAND_ID_NAME, parent.spanId()));
+            expected.put("nullable", null);
             Assertions.assertEquals("nested-diagnostic", nested.getFormattedMessage());
-            Assertions.assertEquals(trace.traceId(), nested.getMDCPropertyMap().get(WindConstants.TRACE_ID_NAME));
-            Assertions.assertEquals(trace.spanId(), nested.getMDCPropertyMap().get(WindConstants.SPAND_ID_NAME));
-            Assertions.assertEquals("native-value", nested.getMDCPropertyMap().get("native"));
-            Assertions.assertFalse(nested.getMDCPropertyMap().containsKey("good"));
+            Assertions.assertEquals(expected, nested.getMDCPropertyMap());
+            Assertions.assertFalse(nested.getMDCPropertyMap().containsKey("number"));
+            Assertions.assertFalse(nested.getMDCPropertyMap().containsKey("object"));
             Assertions.assertFalse(nested.getMDCPropertyMap().containsKey("bad"));
             Assertions.assertEquals("outer-good", outer.getMDCPropertyMap().get("good"));
+            Assertions.assertEquals("42", outer.getMDCPropertyMap().get("number"));
+            Assertions.assertEquals("business-value", outer.getMDCPropertyMap().get("object"));
             Assertions.assertEquals("rendered-value", outer.getMDCPropertyMap().get("bad"));
+            Assertions.assertTrue(outer.getMDCPropertyMap().containsKey("nullable"));
+            Assertions.assertNull(outer.getMDCPropertyMap().get("nullable"));
             Assertions.assertSame(value, WindTracer.TRACER.getContextVariable("bad"));
         });
     }
@@ -265,10 +290,12 @@ class WindTraceLoggingFailureTests {
             }
         });
         ThrowingValue value = new ThrowingValue();
-        WindTracer.TRACER.runWithNewContext(() -> {
+        WindTraceContext parent = WindTraceContext.root(Collections.singletonMap("nullable", null));
+        WindTracer.TRACER.runWithContext(parent, () -> {
             WindTraceContext trace = WindTracer.TRACER.requireContext();
             WindTracer.TRACER.putVariable("good", "outer-good");
             WindTracer.TRACER.putVariable("bad", value);
+            WindTracer.TRACER.putVariable("number", 42);
 
             logger.info("outer-with-unavailable-value");
 
@@ -279,8 +306,13 @@ class WindTraceLoggingFailureTests {
             ILoggingEvent diagnostic = output.events.get(0);
             ILoggingEvent outer = output.events.get(1);
             Assertions.assertEquals("status-listener-diagnostic", diagnostic.getMessage());
-            Assertions.assertEquals(Map.of("native", "native-value", WindConstants.TRACE_ID_NAME, trace.traceId(), WindConstants.SPAND_ID_NAME, trace.spanId()),
-                    diagnostic.getMDCPropertyMap());
+            Map<String, String> expected = new HashMap<>(Map.of("native", "native-value", "good", "outer-good",
+                    WindConstants.TRACE_ID_NAME, trace.traceId(), WindConstants.SPAND_ID_NAME, trace.spanId(),
+                    WindConstants.PARENT_SPAND_ID_NAME, parent.spanId()));
+            expected.put("nullable", null);
+            Assertions.assertEquals(expected, diagnostic.getMDCPropertyMap());
+            Assertions.assertFalse(diagnostic.getMDCPropertyMap().containsKey("bad"));
+            Assertions.assertFalse(diagnostic.getMDCPropertyMap().containsKey("number"));
             Assertions.assertEquals("outer-with-unavailable-value", outer.getMessage());
             Assertions.assertEquals("outer-good", outer.getMDCPropertyMap().get("good"));
             Assertions.assertEquals("[MDC_VALUE_UNAVAILABLE]", outer.getMDCPropertyMap().get("bad"));

@@ -118,11 +118,7 @@ Wind 的日志组件将日志发送到 Kafka，由日志平台消费并写入 El
 ```xml
 <dependency>
     <groupId>com.wind.middleware</groupId>
-    <artifactId>logback-kafka-appender</artifactId>
-</dependency>
-<dependency>
-    <groupId>net.logstash.logback</groupId>
-    <artifactId>logstash-logback-encoder</artifactId>
+    <artifactId>wind-logging</artifactId>
 </dependency>
 ```
 

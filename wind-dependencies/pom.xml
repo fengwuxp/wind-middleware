@@ -16,11 +16,6 @@
         <dependencies>
             <dependency>
                 <groupId>com.wind.tools</groupId>
-                <artifactId>wind-mybatis-flex-processor</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.wind.tools</groupId>
                 <artifactId>mybatis-flex-codegen</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -37,11 +32,6 @@
             <dependency>
                 <groupId>com.wind.middleware</groupId>
                 <artifactId>wind-logging</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.wind.middleware</groupId>
-                <artifactId>logback-kafka-appender</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

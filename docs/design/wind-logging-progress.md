@@ -2,10 +2,12 @@
 
 当前阶段：2026-12-02 已完成 encoder依赖归属、文件属性覆盖与归档冲突修复，并对齐HTTP userAgent到Kafka JSON链路，最新定向回归209项通过。本轮未修改Kafka提交/丢弃/关闭策略，也未连接ELK。下文旧阶段的历史能力与验证不能覆盖当前保证；日志测试位于 tests，logback-classic 保持 provided，不提供内置 standalone 配置。
 
+2026-12-04 更新：已删除旧 `logback-kafka-appender` 模块及构建、依赖管理声明，当前日志模块为 `wind-logging`。下文旧阶段的构建命令、源码保护和对照结果仅为历史记录。
+
 ## 目标与授权边界
 
 - 新建单个 wind-logging，原公开类名、扩展、配置和资源继续可用，按包分职责，业务使用 SLF4J。
-- 用户最新决定：旧 logback-kafka-appender 源码、测试与 POM 原样保留，不改为转接制品；应用后续自行替换依赖，新旧实现不能同时进入同一运行 classpath。
+- 当前决定：删除旧 logback-kafka-appender 模块，应用使用 wind-logging；升级时排除传递引入的旧 JAR，不建立坐标转接制品。
 - WindMDCAdapter 放 wind-logging，依赖标准 MDCAdapter 与既有 WritableContextVariables；Spring 接入装配放 wind-server，不新增启动 API、后端 SPI 或第二套 MDC 存储。
 - 原有 Wiki/README 等工作区修改保留，不混入本轮修复。
 

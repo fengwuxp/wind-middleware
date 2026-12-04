@@ -217,11 +217,11 @@ spring.datasource.hikari.pool-name=ps${spring.application.name}
 | `minimum-idle` | 10：尽量维持的最小空闲连接数；未显式指定时，HikariCP 使用与最大池大小相同的值 |
 | `pool-name` | `ps${spring.application.name}`：用应用名区分日志和指标中的连接池；应用名为 `orders` 时得到 `psorders`，它不创建跨应用共享池或数据库隔离 |
 
-当前依赖中的 HikariCP 7.0.2 默认借连接等待时间、空闲时间、最长寿命和最大池大小分别为上述 30 秒、10 分钟、30 分钟和 10。示例又将最小空闲数设为 10，等于最大池大小，因此**不能期待闲置十分钟后池会缩小**。这里统一使用连字符属性名，旧写法 `connectionTimeOut`、`idleTimeout` 等仍需按实际绑定方式核对。
+当前依赖中的 HikariCP 7.0.2 默认借连接等待时间、空闲时间、最长寿命和最大池大小分别为上述 30 秒、10 分钟、30 分钟和 10。示例又将最小空闲数设为 10，等于最大池大小，因此**不能期待闲置十分钟后池会缩小**。当前 Spring Boot 的宽松绑定也识别原来的 `connectionTimeOut`、`idleTimeout` 等写法，本节统一使用连字符命名。
 
 连接数按每个实例、每个数据源分别计算。例如三个实例各一个上限为 10 的池，对同一数据库的连接上限预算就达到 30；滚动发布临时增加的实例和其他服务也要计入。共享一份 Nacos 配置不等于共享一个池。应结合数据库连接预算、实际 SQL 耗时及等待情况决定大小，增加连接数不保证吞吐量提高。
 
-`max-lifetime` 应结合数据库或网络设施施加的连接寿命上限设置，并留出余量；空闲断开限制还要单独考虑，不能用一个参数代替所有网络与数据库超时。调小 `connection-timeout` 只是更早报告等待失败，不会解决连接被长事务占用的问题。[HikariCP 参数说明](https://github.com/brettwooldridge/HikariCP#configuration-knobs-baby)
+`max-lifetime` 应结合数据库或网络设施施加的连接寿命上限设置，并留出余量；空闲断开限制还要单独考虑，不能用一个参数代替所有网络与数据库超时。调小 `connection-timeout` 只是更早报告等待失败，不会解决连接被长事务占用的问题。[HikariCP 参数说明](https://github.com/brettwooldridge/HikariCP/blob/HikariCP-7.0.2/README.md#frequently-used)
 
 本节按启动配置说明。修改 Nacos 配置后，还应核对正在运行的数据源参数、实际池名称及连接使用／等待情况；属性已发布或进入 Environment，不代表已创建的连接池自动重新绑定。如何更新或重建池取决于应用已有机制，见[配置变化的传递](#配置变化如何传到使用方)。
 

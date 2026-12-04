@@ -23,8 +23,7 @@
 | `wind-config-center-core` | 配置读取、监听及配置表达式的接口与公共实现 | [配置中心接口](../../wind-config-center/core/) |
 | `wind-nacos-spring-cloud-config-starter` | 在启动阶段连接 Nacos，读取和订阅配置 | [Nacos 配置](../guides/nacos-config.md) |
 | `wind-tracer` | 维护 Trace 身份、上下文变量及 ScopedValue 作用域 | [请求追踪](../guides/request-tracing.md) |
-| `wind-logging` | 承接文件、Kafka、分类与脱敏日志能力，提供共享变量的 MDCAdapter；由 wind-server 装配事件读取 | [接入与迁移](../../wind-logging/README.md) |
-| `logback-kafka-appender` | 保留的旧日志坐标，应用可按配套依赖要求替换为 wind-logging | [原 Kafka 配置](../guides/kafka-logging.md) |
+| `wind-logging` | 承接文件、Kafka、分类与脱敏日志能力，提供共享变量的 MDCAdapter；由 wind-server 装配事件读取 | [接入与迁移](../guides/kafka-logging.md) |
 | `wind-rocketmq-spring-boot-starter` | RocketMQ 的 Spring Boot 集成、发送追踪属性及消费限流 | [消息发送与消费](../guides/rocketmq.md) · [源码](../../wind-rocketmq/) |
 | `wind-elasticjob` | ElasticJob 作业注册、分片上下文和执行扩展 | [分片定时任务](../guides/scheduled-jobs.md) · [源码](../../wind-elasticjob/) |
 | `wind-sentinel` | Sentinel 资源定义、规则数据源及指标扩展 | [流量控制与规则更新](../guides/flow-control.md) · [源码](../../wind-sentinel/) |
@@ -51,7 +50,6 @@
 
 | 构件 | 用途 | 文档或源码 |
 | --- | --- | --- |
-| `wind-mybatis-flex-processor` | MyBatis-Flex 编译期代码生成扩展 | [注解处理器](../../tools/mybatis-flex-processor/) |
 | `mybatis-flex-codegen` | MyBatis-Flex 代码生成工具 | [代码生成器](../../tools/mybatis-flex-codegen/) |
 | `wind-codegen-sources-supports` | 为代码生成读取和解析 Java 源码 | [源码加载说明](../contributing.md#source-code-loading) |
 | `h2-functions-for-mysql` | 在 H2 测试环境中提供部分 MySQL 函数 | [函数实现](../../tools/h2-functions-for-mysql/) |

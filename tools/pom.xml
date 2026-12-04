@@ -17,7 +17,6 @@
     <modules>
         <module>h2-functions-for-mysql</module>
         <module>mybatis-flex-codegen</module>
-        <module>mybatis-flex-processor</module>
         <module>codegen-sources-supports</module>
     </modules>
 

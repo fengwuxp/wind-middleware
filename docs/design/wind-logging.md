@@ -6,6 +6,8 @@
 
 本文的设计顺序是：现有能力与用法 → 配置和扩展契约 → 新模块承接位置 → 验证。新 `wind-logging` 必须直接支持现有用法，不能仅以“旧库还能继续使用”代替新模块的兼容性。用户已授权团队实施与阶段审查；不自动提交或发布。
 
+2026-12-04 更新：旧 `logback-kafka-appender` 模块及父 POM/BOM 坐标已移除，当前日志制品统一使用 `wind-logging`。下文基线文件数量、摘要和历史验证保留用于追溯，不代表旧模块仍在仓库。
+
 ## 一、需求背景
 
 ### 1.1 目标来源与当前事实
@@ -22,12 +24,12 @@
 
 | 依据 | 内容 |
 | --- | --- |
-| [模块 POM](../../logback-kafka-appender/pom.xml) | 坐标、直接依赖及 provided 范围 |
-| [KafkaAppenderConfig](../../logback-kafka-appender/src/main/java/com/wind/logging/logback/kafka/KafkaAppenderConfig.java)、[KafkaAppender](../../logback-kafka-appender/src/main/java/com/wind/logging/logback/kafka/KafkaAppender.java) | 公共/protected 契约、配置、发送和生命周期 |
-| [主资源目录](../../logback-kafka-appender/src/main/resources/com/wind/logging/logback) | 全部 XML 与属性、路由、格式 |
+| [模块 POM](../../wind-logging/pom.xml) | 坐标、直接依赖及 provided 范围 |
+| [KafkaAppenderConfig](../../wind-logging/src/main/java/com/wind/logging/logback/kafka/KafkaAppenderConfig.java)、[KafkaAppender](../../wind-logging/src/main/java/com/wind/logging/logback/kafka/KafkaAppender.java) | 公共/protected 契约、配置、发送和生命周期 |
+| [主资源目录](../../wind-logging/src/main/resources/com/wind/logging/logback) | 全部 XML 与属性、路由、格式 |
 | [当前日志使用指南](../guides/kafka-logging.md) | 依赖、两个 include、JVM 配置与规则注册用法；结论同时核对源码 |
 | [脚手架配置](../../wind-archetype/bootstrap/src/main/resources/logback-spring.xml)、[聚合测试 POM](../../tests/pom.xml)、[BOM](../../wind-dependencies/pom.xml) | 仓库内真实消费者 |
-| [WindTracer](../../wind-tracer/src/main/java/com/wind/trace/WindTracer.java)、[TraceMdcBridge](../../wind-tracer/src/main/java/com/wind/trace/TraceMdcBridge.java) | 当前 Scope 与 MDC 的责任和限制 |
+| [WindTracer](../../wind-tracer/src/main/java/com/wind/trace/WindTracer.java)、[日志读取适配器](../../wind-server/src/main/java/com/wind/server/logging/WindTraceLogbackMdcAdapter.java) | 当前 Scope 与 MDC 的责任和限制 |
 | 本地 Boot 4.1.0、Logback 1.5.34、logstash encoder 8.1 源码/资源 | 原 XML 依赖的默认转换器、字符集及异步行为 |
 
 ## 二、目标与边界
@@ -36,7 +38,7 @@
 
 同一个原应用，将直接依赖从 `logback-kafka-appender` 换成 `wind-logging`，保留 logback-spring.xml、include、JVM 参数和策略扩展，继续使用原日志输出能力。采用本次 ScopedValue 接入时，BOM、logging、server、tracer、object-mask 必须来自同一批构建，不能将相同 SNAPSHOT 版本号视为内容配套。原生 MDC 读取 Trace 的已确认变化见 5.2。新 JAR 必须单独验证，不能补回含旧实现的 JAR。
 
-旧 logback-kafka-appender 按用户最新决定保持源码与 POM 原样，独立保留。应用后续显式用 wind-logging 替换旧依赖；两者提供相同 FQCN/资源，不能同时进入同一个运行 classpath，也不建立旧坐标转接关系。
+旧 `logback-kafka-appender` 模块已删除，不再构建或由 BOM 管理。应用显式使用 `wind-logging`，并排除传递引入的旧版本 JAR，避免相同 FQCN/资源冲突；不建立旧坐标转接关系。
 
 ### 2.2 范围与非目标
 
@@ -53,7 +55,7 @@
 | 对象 | 迁移后归属 | 必须保持 |
 | --- | --- | --- |
 | 新 `com.wind.middleware:wind-logging` | 独立的新日志 JAR | 完整承接旧 13 个生产类型、10 个 XML，保留 FQCN 与资源路径，再在新模块内重构 |
-| 旧 `com.wind.middleware:logback-kafka-appender` | 原模块原样保留 | 不改 POM、不搬走源码、不转接新制品，消费者自行选择替换时机 |
+| 旧 `com.wind.middleware:logback-kafka-appender` | 已移除 | 消费者改用 `wind-logging`，不提供旧坐标转接 |
 | `com.wind.logging.logback.kafka` 及 delivery/keying | wind-logging 中保持原包名 | 原泛型、继承、可见性、无参构造、字段、方法及实际扩展调用 |
 | `com.wind.logging.logback.mask`、`.middleware` | wind-logging 中保持原包名 | 原 converter、Filter、静态注册方式 |
 | 必要内部重构 | 在 wind-logging 内按原职责归位 | 以资源所有权、消息格式和分类规则为依据调整，不因迁入更名公开类，不预建 Sender/Sink 框架 |

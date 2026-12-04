@@ -53,7 +53,7 @@ Producer 创建失败后直接调用 addError。如果同步 StatusListener 抛 
 
 ### F3 · P2 · 目标与交付承诺不符：实际仍带入 Logback 和 Spring
 
-位置：[wind-logging POM](../../wind-logging/pom.xml#L19)、[wind-tracer POM](../../wind-tracer/pom.xml#L19)、[README 的后端声明](../../wind-logging/README.md#L18)。
+位置：[wind-logging POM](../../wind-logging/pom.xml#L19)、[wind-tracer POM](../../wind-tracer/pom.xml#L19)、[日志后端与依赖](../guides/kafka-logging.md#日志后端与依赖)。
 
 仅依赖 wind-logging 的隔离消费者，使用当前 reactor POM 执行 runtime dependency:tree，确认存在：
 

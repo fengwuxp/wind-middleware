@@ -2,7 +2,7 @@
 
 日期：2026-12-01。对应当日的 WindMDCAdapter、WindTraceLogbackMdcAdapter、DefaultScopeValueTracer；本轮没有为性能指标修改上下文实现。用户确认暂无生产量化预算，因此只做相对评估，不判定生产 QPS 或延迟 SLO 是否达标。
 
-2026-12-02：适配器已调整为只读来源与独立 ThreadLocal，本文保留调整前的历史基线，不代表新实现的性能结果。当前读写与清理契约见 [日志上下文](../../wind-logging/README.md#只读日志上下文)，本次未重新执行性能测试。
+2026-12-02：适配器已调整为只读来源与独立 ThreadLocal，本文保留调整前的历史基线，不代表新实现的性能结果。当前读写与清理契约见 [日志上下文](../guides/kafka-logging.md#只读日志上下文)，本次未重新执行性能测试。
 
 ## 目标与验收边界
 

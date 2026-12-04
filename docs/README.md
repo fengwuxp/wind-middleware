@@ -28,7 +28,7 @@
 | [读取、导入与导出 Excel](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/excel.md) | Integration 的文件读写、批量导入导出、动态列与多 Sheet 渲染 |
 | [接入即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | Integration 的 Socket.IO 连接、会话、消息与跨节点路由，以及应用需要提供的业务能力 |
 | [国际化](guides/i18n.md) | 按请求语言查找消息，使用本地资源包或 Nacos 译文 |
-| [Kafka 日志](guides/kafka-logging.md) | 配置 Logback，将日志写入文件和 Kafka topic |
+| [应用日志与 Kafka 输出](guides/kafka-logging.md) | 日志接入、文件与 Kafka 配置、MDC 适配、脱敏及失败诊断 |
 | [支付渠道接入](guides/payment-plugin.md) | 组合 Payment Plugin，选择商户与场景，接通支付请求和结果处理 |
 
 ## 运行与排查

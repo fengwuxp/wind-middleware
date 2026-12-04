@@ -26,7 +26,6 @@
         <module>wind-tracer</module>
         <module>context-variable</module>
         <module>wind-logging</module>
-        <module>logback-kafka-appender</module>
         <module>wind-elasticjob</module>
         <module>wind-dependencies</module>
         <module>wind-sentinel</module>
@@ -197,11 +196,6 @@
             </dependency>
             <dependency>
                 <groupId>com.wind.tools</groupId>
-                <artifactId>wind-mybatis-flex-processor</artifactId>
-                <version>${revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.wind.tools</groupId>
                 <artifactId>mybatis-flex-codegen</artifactId>
                 <version>${revision}</version>
             </dependency>
@@ -218,11 +212,6 @@
             <dependency>
                 <groupId>com.wind.middleware</groupId>
                 <artifactId>wind-logging</artifactId>
-                <version>${revision}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.wind.middleware</groupId>
-                <artifactId>logback-kafka-appender</artifactId>
                 <version>${revision}</version>
             </dependency>
             <dependency>

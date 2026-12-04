@@ -62,9 +62,9 @@ public class TraceExample {
 
 ## Trace 上下文与日志 MDC
 
-默认 ScopedValue Tracer 不再在进入或退出作用域时复制、清空原生 MDC。`wind-logging` 的 `WindMDCAdapter` 只读现有变量源，MDC 写操作保存在线程本地，`wind-server` 在 Boot 日志初始化后安装事件读取适配器，把当前业务变量和真实 Trace 身份合并到事件快照。日志 pattern 的 `%X{__traceId__}` 等占位符读取该事件快照。
+默认 ScopedValue Tracer 不再在进入或退出作用域时复制、清空原生 MDC。`wind-logging` 的 `WindMDCAdapter` 只读现有变量源，MDC 写操作保存在线程本地，`wind-server` 在 Boot 日志初始化后安装事件读取适配器，把当前上下文变量与原生 MDC 字段合并到事件快照。日志 pattern 的 `%X{__traceId__}` 等占位符读取该事件快照。
 
-嵌套调用正常或异常退出后恢复父 Trace，随后产生的日志读取父级当前值。原生 `org.slf4j.MDC` 仍维护自己的存储，`MDC.get("__traceId__")` 不再借旧桥读取 Trace 身份，应用应调用 WindTracer。升级时须同时使用同批 BOM、logging、server、tracer 和 object-mask；只引入 Tracer 不会自动装配日志读取。[接入说明](../../wind-logging/README.md#只读日志上下文)
+嵌套调用正常或异常退出后恢复父 Trace，随后产生的日志读取父级当前值。原生 `org.slf4j.MDC` 仍维护自己的存储，`MDC.get("__traceId__")` 不再借旧桥读取 Trace 身份，应用应调用 WindTracer。升级时须同时使用同批 BOM、logging、server、tracer 和 object-mask；只引入 Tracer 不会自动装配日志读取。[接入说明](kafka-logging.md#只读日志上下文)
 
 ## 接入 Spring MVC 服务
 

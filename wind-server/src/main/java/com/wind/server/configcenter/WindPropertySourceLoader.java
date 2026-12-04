@@ -32,9 +32,7 @@ import static com.wind.common.WindConstants.WIND_APP_INFRASTRUCTURE_CONFIG_NAME;
 import static com.wind.common.WindConstants.WIND_APP_MIDDLEWARE_TYPES;
 import static com.wind.common.WindConstants.WIND_INFRASTRUCTURE_PROVIDER_GROUP;
 import static com.wind.common.WindConstants.WIND_INFRASTRUCTURE_PROVIDER_NAME;
-import static com.wind.common.WindConstants.WIND_MIDDLEWARE_SHARE_NAME;
 import static com.wind.common.WindConstants.WIND_REDISSON_PROPERTY_SOURCE_NAME;
-import static com.wind.common.WindConstants.WIND_SERVER_USED_MIDDLEWARE;
 
 /**
  * 配置中心配置加载器
@@ -74,7 +72,7 @@ public record WindPropertySourceLoader(ConfigRepository repository, WindConfigCe
         String applicationName = environment.getProperty(SPRING_APPLICATION_NAME);
         AssertUtils.hasText(applicationName, () -> String.format("%s must not empty", SPRING_APPLICATION_NAME));
         // 应用关联的基础设施配置名称
-        String appInfrastructureName = environment.getProperty(WIND_APP_INFRASTRUCTURE_CONFIG_NAME, environment.getProperty(WIND_MIDDLEWARE_SHARE_NAME, applicationName));
+        String appInfrastructureName = environment.getProperty(WIND_APP_INFRASTRUCTURE_CONFIG_NAME, applicationName);
 
         // 加载基础设施相关配置
         Set<String> providers = getInfrastructureProviders(environment);
@@ -140,9 +138,6 @@ public record WindPropertySourceLoader(ConfigRepository repository, WindConfigCe
 
     private static List<WindMiddlewareType> getUsedMiddlewareTypes(Environment environment) {
         String config = environment.getProperty(WIND_APP_MIDDLEWARE_TYPES);
-        if (config == null) {
-            config = environment.getProperty(WIND_SERVER_USED_MIDDLEWARE);
-        }
         List<WindMiddlewareType> result = new ArrayList<>(WindInfrastructureDetector.getDependenciesMiddlewareTypes());
         if (StringUtils.hasText(config)) {
             Set<WindMiddlewareType> middlewareTypes = StringJoinSplitUtils.splitAsEnums(config, WindMiddlewareType.class);

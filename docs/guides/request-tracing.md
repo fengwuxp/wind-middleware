@@ -225,7 +225,7 @@ tracer.run(() -> {
 
 默认装饰器的额外业务快照为空。应用已有的任意 ThreadLocal 需要通过这些钩子显式传递。`runWithSnapshot` 应把上下文绑定限定在任务执行范围内，并在正常返回和异常退出时恢复旧状态。使用 `ScopedValue` 时可把 `action` 传给相应的 `ScopedValue.where(...).run(action)`。使用 `ThreadLocal` 时用 `try/finally` 保存并恢复工作线程此前的值。[扩展钩子](../../wind-tracer/src/main/java/com/wind/trace/task/ContextPropagationTaskDecorator.java) · [上下文恢复示例](../../wind-tracer/src/test/java/com/wind/trace/task/ContextPropagationTaskDecoratorTests.java)
 
-新扩展优先实现 `runWithSnapshot`。旧的 `restoreContextVariables`、`clearContextVariables` 钩子已标记为待移除。自定义装饰器准备好后，在创建应用线程池时用 `setTaskDecorator` 注册它。
+扩展通过 `runWithSnapshot` 管理任务作用域。旧的 `restoreContextVariables`、`clearContextVariables` 钩子已移除，原实现需要把恢复与清理合并到 `runWithSnapshot` 中。自定义装饰器准备好后，在创建应用线程池时用 `setTaskDecorator` 注册它。
 
 ## 执行与读取 API 参考
 
@@ -250,12 +250,10 @@ tracer.run(() -> {
 | `ScopeValueTracer` | 定义 `run`、`call` 及其指定父级、独立创建上下文的执行契约 |
 | `WindTraceContext` | 保存追踪标识和变量，提供根、子上下文工厂。类型为 `final`，附加业务信息可放进上下文变量 |
 | `DefaultScopeValueTracer` | 内置的 ScopedValue 实现，包内可见，供 `TRACER` 使用 |
-| `TraceMdcBridge` | 仅供旧 ThreadLocal 实现使用的包内投影；默认 ScopedValue Tracer 不再调用 |
 | `WindMDCAdapter` | wind-logging 提供的标准 MDCAdapter，读取 ReadonlyContextVariables，MDC 写操作保存在独立 ThreadLocal |
 | `ContextPropagationTaskDecorator` | 捕获父 Trace，并为额外业务上下文提供扩展钩子 |
 | `TraceTaskDecorator` | 在任务执行时建立 Trace 作用域 |
 | `WindTaskDecorators` | 提供 `CONTEXT_PROPAGATION` 和 `TRACE_ONLY` 两个装饰器入口 |
-| `WindThreadTracer` | 包内保留的 ThreadLocal 旧实现，已标记为待移除 |
 
 当前 `WindTracer.TRACER` 固定使用 `DefaultScopeValueTracer`，应用侧通过这一入口使用 JDK 25 的实现。若要实现新的 `WindTracer` 或 `ScopeValueTracer`，需要在自己的调用入口和装饰器中明确使用新实例。内置 HTTP 集成仍引用 `WindTracer.TRACER`。[模块源码](../../wind-tracer/src/main/java/com/wind/trace/)
 

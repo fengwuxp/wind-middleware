@@ -97,20 +97,6 @@ public final class WindConstants {
     public static final String WIND_APP_MIDDLEWARE_TYPES = "wind.app.middleware.types";
 
     /**
-     * 旧版应用中间件类型配置，仅在新配置未设置时使用。
-     *
-     * @deprecated 使用 {@link #WIND_APP_MIDDLEWARE_TYPES}
-     */
-    @Deprecated(forRemoval = true)
-    public static final String WIND_SERVER_USED_MIDDLEWARE = "wind.server.use.middleware";
-
-    /**
-     * 中间件在多个应用下共享时，统一配置的配置名称
-     */
-    @Deprecated(forRemoval = true)
-    public static final String WIND_MIDDLEWARE_SHARE_NAME = "wind.server.middleware.share.name";
-
-    /**
      * 应用关联的基础设施配置名称，用于中间件配置及 APP 分组的基础设施配置定位。
      * 未配置时使用 spring.application.name；多个应用配置相同值时共享对应配置。
      */

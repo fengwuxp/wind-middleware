@@ -27,7 +27,7 @@
 | `logback-kafka-appender` | 保留的旧日志坐标，应用可按配套依赖要求替换为 wind-logging | [原 Kafka 配置](../guides/kafka-logging.md) |
 | `wind-rocketmq-spring-boot-starter` | RocketMQ 的 Spring Boot 集成、发送追踪属性及消费限流 | [消息发送与消费](../guides/rocketmq.md) · [源码](../../wind-rocketmq/) |
 | `wind-elasticjob` | ElasticJob 作业注册、分片上下文和执行扩展 | [分片定时任务](../guides/scheduled-jobs.md) · [源码](../../wind-elasticjob/) |
-| `wind-sentinel` | Sentinel 资源定义及从配置中心加载规则 | [Sentinel 源码](../../wind-sentinel/) |
+| `wind-sentinel` | Sentinel 资源定义、规则数据源及指标扩展 | [流量控制与规则更新](../guides/flow-control.md) · [源码](../../wind-sentinel/) |
 
 ## 通用库
 

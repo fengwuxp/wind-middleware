@@ -15,7 +15,7 @@
     {
       "name": "wind.app.infrastructure.config.name",
       "type": "java.lang.String",
-      "description": "应用关联的基础设施配置名称，用于中间件配置和 APP 分组的基础设施配置定位。多个应用使用相同名称可共享配置。不改变应用业务配置名称。未配置时先回退到 wind.server.middleware.share.name，再使用 spring.application.name。应在启动参数、本地启动配置或已加载的全局配置中设置。",
+      "description": "应用关联的基础设施配置名称，用于中间件配置和 APP 分组的基础设施配置定位。多个应用使用相同名称可共享配置。不改变应用业务配置名称。未配置时使用 spring.application.name。应在启动参数、本地启动配置或已加载的全局配置中设置。",
       "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
     },
     {
@@ -33,30 +33,8 @@
     {
       "name": "wind.app.middleware.types",
       "type": "java.lang.String",
-      "description": "应用使用的中间件类型，用于选择需要加载的中间件配置。使用枚举大写名称，多个值以英文逗号分隔且不添加空格，例如 MYSQL,REDIS,OSS。框架会同时识别常见中间件依赖。此配置未设置时兼容读取 wind.server.use.middleware；新旧同时设置时以此配置为准，包括空字符串或空白值。配置必须在中间件配置加载前可见。",
+      "description": "应用使用的中间件类型，用于选择需要加载的中间件配置。使用枚举大写名称，多个值以英文逗号分隔且不添加空格，例如 MYSQL,REDIS,OSS。框架会同时识别常见中间件依赖。未配置或为空字符串、空白值时保留自动探测结果。配置必须在中间件配置加载前可见。",
       "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader"
-    },
-    {
-      "name": "wind.server.use.middleware",
-      "type": "java.lang.String",
-      "description": "旧版应用中间件类型配置，仅在 wind.app.middleware.types 未设置时使用。多个枚举名称以英文逗号分隔且不添加空格。",
-      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader",
-      "deprecation": {
-        "level": "warning",
-        "reason": "配置名称已统一为应用使用的中间件类型。",
-        "replacement": "wind.app.middleware.types"
-      }
-    },
-    {
-      "name": "wind.server.middleware.share.name",
-      "type": "java.lang.String",
-      "description": "旧版中间件共享配置名称，仅在 wind.app.infrastructure.config.name 未配置时作为兼容回退；两者都未配置时使用 spring.application.name。",
-      "sourceType": "com.wind.server.configcenter.WindPropertySourceLoader",
-      "deprecation": {
-        "level": "warning",
-        "reason": "共享名称已统一覆盖中间件和 APP 分组的基础设施配置。",
-        "replacement": "wind.app.infrastructure.config.name"
-      }
     },
     {
       "name": "wind.mysql.name",
@@ -125,20 +103,6 @@
     },
     {
       "name": "wind.app.middleware.types",
-      "values": [
-        { "value": "WIND", "description": "Wind 框架。" },
-        { "value": "MYSQL", "description": "MySQL 数据库。" },
-        { "value": "REDIS", "description": "Redis 缓存。" },
-        { "value": "ROCKETMQ", "description": "RocketMQ 消息队列。" },
-        { "value": "SENTINEL", "description": "Sentinel 流量控制。" },
-        { "value": "ELASTIC_JOB", "description": "ElasticJob 定时任务。" },
-        { "value": "OSS", "description": "对象存储。" },
-        { "value": "DYNAMIC_TP", "description": "动态线程池。" }
-      ],
-      "providers": [ { "name": "any" } ]
-    },
-    {
-      "name": "wind.server.use.middleware",
       "values": [
         { "value": "WIND", "description": "Wind 框架。" },
         { "value": "MYSQL", "description": "MySQL 数据库。" },

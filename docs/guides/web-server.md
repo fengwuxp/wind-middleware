@@ -406,6 +406,8 @@ class OrderFlowConfiguration implements WebMvcConfigurer {
 
 拦截器在请求前创建 Sentinel Entry，请求结束后退出 Entry 和 Context。被规则阻断时，默认返回 HTTP 429 和 `ApiResp` 结构。可通过 `SentinelBlockExceptionHandler` 自定义响应。上例将 `/api/orders/**` 下的请求计入 `orders-api`，规则中的 `resource` 必须使用同一名称。按[配置中心的限流示例](nacos-config.md#sentinel-规则的存放和加载)发布规则并注册数据源后，阈值才会参与判断。[HTTP 拦截器](../../wind-server/src/main/java/com/wind/server/flow/SentinelWebInterceptor.java) · [规则订阅](../../wind-sentinel/src/main/java/com/wind/sentinel/ConfigCenterSentinelDataSource.java)
 
+需要按路由区分资源、从数据库刷新规则或观察流控指标时，参见[流量控制与规则更新](flow-control.md)。其中也说明了来源与认证身份的区别，以及当前异常统计和异步请求的适用限制。
+
 ## 响应写出前处理敏感字段
 
 需要在返回给客户端前隐藏部分字段时，加载 `ObjectMaskingResponseBodyAdvice`，并注册相应的脱敏规则。它处理 `ApiResp.data`，也可以处理已注册规则的直接返回对象。下面的示例规则将手机号的第 4 到第 7 位替换为星号。

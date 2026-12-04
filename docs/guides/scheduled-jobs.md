@@ -27,7 +27,7 @@
 </dependency>
 ```
 
-该模块已通过 `elasticjob-lite-core` 引入 ZooKeeper Curator 注册中心实现。下面使用显式 Bean 接线，不再加入 `elasticjob-lite-spring-boot-starter`。已有项目采用该 starter 时，应核对其实际 Spring Boot 版本、配置绑定和作业登记方式，选择一条注册路径。当前模块内保留的旧 JDBC 自动配置类名兼容占位，不构成旧 starter 在 Boot 4 下完整可用的证明。
+该模块已通过 `elasticjob-lite-core` 引入 ZooKeeper Curator 注册中心实现。下面使用显式 Bean 接线，不再加入 `elasticjob-lite-spring-boot-starter`。旧 JDBC 自动配置类名的兼容占位已移除；ElasticJob 3.0.4 starter 仍引用旧版 Spring Boot JDBC 类型，不能直接用于当前 Boot 4 环境。已有项目可移除该 starter，按下文显式装配注册中心和 `WindElasticJobRegistrar`；若还依赖 starter 的 tracing、dump 或 YAML 作业配置，需要分别迁移并验证。
 
 在启动模块的 `application.properties` 或已加载的外部配置中设置以下六项。地址替换为应用可访问的 ZooKeeper；本例不创建 ZooKeeper 服务。
 
@@ -231,7 +231,7 @@ public class JobParameterExample {
 
 ## 外部配置与接入验证
 
-使用 Wind Nacos 配置加载链时，classpath 中的 ElasticJob API 会被识别为 `ELASTIC_JOB`。默认读取 `ELASTIC_JOB` 分组下的 `{公共前缀}-elastic_job.properties`；公共前缀依次取 `wind.app.infrastructure.config.name`、兼容旧键 `wind.server.middleware.share.name`、`spring.application.name`，也可用 `wind.elastic-job.name` 指定该中间件的文件名前缀。前面的六个注册中心属性可以放在此处，加载规则见[配置中心指南](nacos-config.md)。
+使用 Wind Nacos 配置加载链时，classpath 中的 ElasticJob API 会被识别为 `ELASTIC_JOB`。默认读取 `ELASTIC_JOB` 分组下的 `{公共前缀}-elastic_job.properties`；公共前缀取 `wind.app.infrastructure.config.name`，未设置时取 `spring.application.name`，也可用 `wind.elastic-job.name` 指定该中间件的文件名前缀。前面的六个注册中心属性可以放在此处，加载规则见[配置中心指南](nacos-config.md)。
 
 读到属性不代表运行中的作业或注册中心连接已重建。本例 Bean 在创建时读取配置，cron 由作业方法提供；后续修改 Nacos 文件不会自行重新登记这个作业。注册中心配置管理、应用重启覆盖及业务实际执行要分别确认。
 

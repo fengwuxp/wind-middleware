@@ -28,8 +28,6 @@ import static com.wind.common.WindConstants.WIND_APP_INFRASTRUCTURE_CONFIG_NAME;
 import static com.wind.common.WindConstants.WIND_APP_MIDDLEWARE_TYPES;
 import static com.wind.common.WindConstants.WIND_INFRASTRUCTURE_PROVIDER_GROUP;
 import static com.wind.common.WindConstants.WIND_INFRASTRUCTURE_PROVIDER_NAME;
-import static com.wind.common.WindConstants.WIND_MIDDLEWARE_SHARE_NAME;
-import static com.wind.common.WindConstants.WIND_SERVER_USED_MIDDLEWARE;
 
 /**
  * 基础设施配置的显式选择、自动识别及加载优先级测试。
@@ -196,24 +194,19 @@ class WindPropertySourceLoaderTests {
 
     @ParameterizedTest
     @CsvSource(value = {
-            "new-prefix|old-prefix|new-prefix",
-            "''|old-prefix|''",
-            "UNSET|old-prefix|old-prefix",
-            "UNSET|UNSET|test-app"
+            "shared-prefix|shared-prefix",
+            "''|''",
+            "UNSET|test-app"
     }, delimiter = '|', nullValues = "UNSET")
-    @SuppressWarnings("removal")
-    void testInfrastructurePrefixPrecedenceKeepsApplicationAndMiddlewareNames(String currentName, String legacyName, String expectedName) {
+    void testInfrastructurePrefixKeepsApplicationAndMiddlewareNames(String configuredName, String expectedName) {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty(SPRING_APPLICATION_NAME, "test-app")
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_NAME, "AWS")
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_GROUP, "APP")
                 .withProperty(WIND_APP_MIDDLEWARE_TYPES, "MYSQL")
                 .withProperty("wind.mysql.name", "database");
-        if (currentName != null) {
-            environment.setProperty(WIND_APP_INFRASTRUCTURE_CONFIG_NAME, currentName);
-        }
-        if (legacyName != null) {
-            environment.setProperty(WIND_MIDDLEWARE_SHARE_NAME, legacyName);
+        if (configuredName != null) {
+            environment.setProperty(WIND_APP_INFRASTRUCTURE_CONFIG_NAME, configuredName);
         }
         ConfigRepository repository = repositoryWithConfigs(Map.of(
                 "APP/" + expectedName + "-aws.properties", Map.of("provider.value", "selected"),
@@ -285,28 +278,23 @@ class WindPropertySourceLoaderTests {
     }
 
     /**
-     * 新键存在时完整覆盖旧键，空值也不回退；依赖自动探测的配置始终保留。
+     * 显式中间件类型与依赖探测结果合并，未配置或空白时保留自动探测结果。
      */
     @ParameterizedTest
     @CsvSource(value = {
-            "MYSQL|UNSET|true|false",
-            "UNSET|OSS|false|true",
-            "MYSQL|OSS|true|false",
-            "MYSQL|${unresolved.legacy.middleware}|true|false",
-            "''|OSS|false|false",
-            "' '|OSS|false|false",
-            "UNSET|UNSET|false|false"
+            "MYSQL|true|false",
+            "OSS|false|true",
+            "MYSQL,OSS|true|true",
+            "''|false|false",
+            "' '|false|false",
+            "UNSET|false|false"
     }, delimiter = '|', nullValues = "UNSET")
-    @SuppressWarnings("deprecation")
-    void testMiddlewareTypesPreferNewKeyAndPreserveDetection(String currentTypes, String legacyTypes, boolean mysqlLoaded, boolean ossLoaded) {
+    void testConfiguredMiddlewareTypesPreserveDetection(String configuredTypes, boolean mysqlLoaded, boolean ossLoaded) {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty(SPRING_APPLICATION_NAME, "test-app")
                 .withProperty(WIND_INFRASTRUCTURE_PROVIDER_NAME, "DEFAULT");
-        if (currentTypes != null) {
-            environment.setProperty(WIND_APP_MIDDLEWARE_TYPES, currentTypes);
-        }
-        if (legacyTypes != null) {
-            environment.setProperty(WIND_SERVER_USED_MIDDLEWARE, legacyTypes);
+        if (configuredTypes != null) {
+            environment.setProperty(WIND_APP_MIDDLEWARE_TYPES, configuredTypes);
         }
         ConfigRepository repository = repositoryWithConfigs(Map.of(
                 "WIND/test-app-wind.properties", Map.of("middleware.wind", "loaded"),

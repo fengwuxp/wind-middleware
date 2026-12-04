@@ -18,8 +18,10 @@
 | [请求加签与验签](guides/request-signing.md) | 两端账号与密钥、HMAC／RSA 协议、客户端与过滤器接线、失败排查 |
 | [分页查询与游标翻页](guides/pagination-and-cursors.md) | 选择页码或游标、组织查询条件、前后翻页及总数与空结果 |
 | [从配置中心加载配置启动应用](guides/nacos-config.md) | 配置模型、提供方选择、命名与共享、加载顺序、订阅与凭据 |
+| [配置数据库连接池](guides/nacos-config.md#配置-hikaricp-连接池) | HikariCP 的等待、空闲回收、连接寿命与多实例连接数 |
 | [请求追踪](guides/request-tracing.md) | HTTP 请求头、日志中的 traceId、线程池传播与下游调用 |
 | [异步任务与执行限制](guides/async-tasks.md) | 任务提交与排队、并发和速率限制、超限结果，以及可选的动态线程池配置 |
+| [流量控制与规则更新](guides/flow-control.md) | Sentinel 资源、规则来源、存储刷新、阻断处理与指标观察 |
 | [发送与消费 RocketMQ 消息](guides/rocketmq.md) | 消息与消费组、环境隔离、发送结果、重试和消费限流 |
 | [注册与执行分片定时任务](guides/scheduled-jobs.md) | 注册中心、作业启停、分片参数，以及失败和重复执行的处理 |
 | [生成业务序号](guides/sequence-generation.md) | 编号格式、内存与 JDBC 计数、周期和事务边界，以及 Redis 接入入口 |

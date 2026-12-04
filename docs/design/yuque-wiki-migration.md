@@ -78,9 +78,9 @@
 | 基础与入门 | [Features](https://www.yuque.com/suiyuerufeng-akjad/wind/frg18n25vz07swqu) | Middleware | `reference/modules.md`；合并复核 |
 | 配置与中间件 | [从配置中心加载配置启动应用](https://www.yuque.com/suiyuerufeng-akjad/wind/lb2kacr9ch1l70td) | Middleware | `guides/nacos-config.md`；复核并补充 |
 | 配置与中间件 | [Mybatis-Flex-Extends](https://www.yuque.com/suiyuerufeng-akjad/wind/bluiaqx0oy14krfn) | Integration | `guides/mybatis-flex.md、guides/data-isolation.md`；合并复核 |
-| 配置与中间件 | [数据库相关](https://www.yuque.com/suiyuerufeng-akjad/wind/az5bsbqop0r6g3gd) | 待正文核对 | `持久层或工程参考`；确认适用内容 |
+| 配置与中间件 | [数据库相关](https://www.yuque.com/suiyuerufeng-akjad/wind/az5bsbqop0r6g3gd) | Middleware（连接池配置） | 全文仅六项 HikariCP 属性，已并入 `guides/nacos-config.md` 的连接池小节；见 5-J 记录 |
 | 异步与任务 | [Dynamic Thread Pool 集成](https://www.yuque.com/suiyuerufeng-akjad/wind/is2iu6bhpfgp0liq) | Middleware | 已并入 `guides/async-tasks.md` 的可选 DTP、配置发现与兼容条件；见 3-A 记录 |
-| 异步与任务 | [Sentinel 集成 & 扩展](https://www.yuque.com/suiyuerufeng-akjad/wind/rzhymfyxz14v6x8g) | Middleware | 已有 HTTP 资源拦截和 Nacos 规则加载章节；下一步按原文核扩展能力与遗漏，不重复搭建基础接入说明 |
+| 异步与任务 | [Sentinel 集成 & 扩展](https://www.yuque.com/suiyuerufeng-akjad/wind/rzhymfyxz14v6x8g) | Middleware | 九个代码／输出块已完整读取，新增 `guides/flow-control.md` 承接资源、存储轮询及指标；保留 HTTP／Nacos／MQ 使用入口，见 5-I 记录 |
 | 异步与任务 | [RocketMq 集成](https://www.yuque.com/suiyuerufeng-akjad/wind/bc0n3009718yipp7) | Middleware | 已并入 `guides/rocketmq.md`，含命名、环境、发送消费与流控；见 3-B 记录 |
 | 异步与任务 | [Elasticjob 集成](https://www.yuque.com/suiyuerufeng-akjad/wind/naysf7lkyxzy9h6e) | Middleware | 已并入 `guides/scheduled-jobs.md`，含注册、分片、参数及执行职责；见 3-B 记录 |
 | 跨项目组件 | [对象存储 （OSS）集成](https://www.yuque.com/suiyuerufeng-akjad/wind/pc1gu9ukxahqwqe1) | Integration | 公共契约由 `guides/common-apis.md` 承接，阿里云实现归 `guides/alibabacloud/oss.md`；先核原文范围 |
@@ -174,6 +174,8 @@
 | 5-F：前端发布与浏览器缓存 | 三篇来源的可见内容合入发布指南与 Service Worker 指南，保留模板参数、资源目录、流水线和缓存策略 | 技术与独立读者审阅通过，Shell／JS 静态检查及四组纯夹具验证通过；加密 Secret 未读取，未运行真实发布、Nginx 或浏览器缓存 |
 | 5-G：查询构建器（已取消） | 用户明确忽略该篇，已删除迁入正文和公开导航 | 已从迁移范围排除，不再作为已交付页面或待补项 |
 | 5-H：覆盖率与 H2 函数 | 两篇原文完整承接至现有测试指南，补覆盖率流程、注册与扩展方式 | 三组隔离 Maven 采集条件、真实 H2 及文档代码验证通过；技术与读者审阅完成；未改 POM／实现，未运行全仓或 MySQL |
+| 5-I：Sentinel 规则与观测 | 完整承接九个块，补资源概念、存储轮询、规则生命周期和实际指标名称，连接既有接线页 | 五个真实数据源场景、文档配置类编译及实际指标对象验证通过；未连接 Nacos／数据库、运行 HTTP／MQ 或修改实现 |
+| 5-J：HikariCP 连接池 | 将“数据库相关”原文六项配置合入现有 MySQL 共享配置说明，并补本地配置入口与参数因果 | 当前库绑定与默认值核对、读者审阅及导航检查；不新建数据库架构页，不验证数据库连接或负载 |
 
 HTTP 首批保留原文声明式接口和客户端组配置的主线，以当前 API 模块处理分页泛型，去掉原例中返回 null 的签名提供者和私有项目包名；可选签名、日志的前提另行说明。未进行真实下游、TLS、完整应用扫描或可选组件组合验证。
 
@@ -484,3 +486,27 @@ H2 章节说明默认 FIND_IN_SET 的 1 基位置、0、null 与 Java split 行�
 证据在 `/private/tmp/wind-testing-guide-migration/`：`source-notes.md`、`jacoco-facts.md`、`jacoco-verification.json`、`jacoco-review.md`、`h2-facts.md`、`h2-verification.json`、`h2-technical-review.md` 和 `independent-review.md`。读者最后仅补回 Jupiter 扩展自动发现参数名和值，未改变已验证代码。三项目 66 个公开页面、765 个本地链接及锚点、34 个 XML 和九个 JSON 代码块检查通过，公开页脱敏和空白检查通过。
 
 本轮只修改测试指南、首页介绍与本台账，未修改源码／POM、暂存、提交或推送。用户另要求参考 GitHub 文档存放方式，已核官方说明：源码仓库 docs 与独立的项目名.wiki.git 是不同载体；本轮没有移动目录、创建 Wiki 仓库或发布站点。下一批仍按已确认范围处理 Sentinel 来源差异。
+
+### 2026-12-03：5-I Sentinel 规则来源与指标
+
+完整展开并读取“Sentinel 集成 & 扩展”的九个块：依赖 XML、七份 Java 实现／配置和一份指标输出，没有独立图表。原文推荐配置中心，同时包含存储轮询、资源属性、HTTP 阻断处理和 Micrometer 扩展；这些内容不全属于 Nacos，因此新增按任务组织的 `guides/flow-control.md`，保留现有 HTTP、Nacos 和 RocketMQ 接入步骤并互链。
+
+新页说明资源名、上下文、来源、IN／OUT、资源类型、参数与标签分别表达什么；保留按方法与 MVC 匹配路径命名的方式，原登录用户标签和业务统计拦截器不成为通用依赖。存储来源说明 Supplier 返回完整 JSON、构造时加载、默认五分钟／可调毫秒刷新、五类工厂和关闭行为。原旧类型名与源码全文转为当前用法和职责，不按类名拆页或复制实现。
+
+规则中心数据源以同一实例汇总多文件，按顺序拼接而非覆盖；同类多个源会接管监听。五个隔离场景使用当前重新编译的数据源、WindJson 和真实 Sentinel 1.8.9 验证：多文件合并、空数组清空、刷新失败保留、第二源初次失败接管并清空、关闭仅退订。仓库接口用本地替身，无真实 Nacos 或数据库。存储 Bean 代码从文档逐字提取编译，未等待真实周期轮询或启动 Spring 应用。
+
+指标章节保留原五类名称与完整示例快照，并明确当前 HTTP 收集器的 `http_api_` 前缀、异常计数、默认关闭开关和注册／暴露条件。真实当前 collector 与 Prometheus registry 验证确认：1000 毫秒输入被按微秒记录成 0.001 秒，线程 Gauge 的读取会改变值。正文明确这两项不能直接用于延迟／并发告警，未修实现。全局扩展不按前缀筛选资源、重复注册可能重复计数、无参 exit 的完成回调不会自动保留入口标签、success 不是业务成功等结论按精确源码说明，没有把对象探针当 HTTP／MQ 运行验收。
+
+证据在 `/private/tmp/wind-sentinel-wiki-review/`：`source-notes.md`、`source-facts.md`、`consumer-facts.md`、`metrics-facts.md`、`datasource-verification.json`、`datasource-review.md`、`metrics/direct-verification.log`、`metrics/direct-prometheus.txt` 和独立审阅记录。新页最终 SHA256 为 `d37b744b2b520674739b7acbccef66c2cd57465bbb160109c2713bf65490e9e4`；来源、消费者与指标的技术核对和开发者读者审阅分别完成。
+
+三项目 67 个公开页面无语雀引用，782 个本地链接及锚点、35 个 XML 和九个 JSON 代码块检查通过；脱敏和空白检查通过。只修改新指南、Nacos／HTTP 的必要说明及互链、首页、模块参考与本台账；未修改实现／POM、安装依赖、暂存、提交或推送。下一入口是“数据库相关”来源的范围与归属核对，再复核国际化等已有正文；明确忽略的查询构建器与升级教程不再同步。
+
+### 2026-12-04：5-J HikariCP 连接池配置
+
+完整读取“数据库相关”：只有 HikariCP 标题、两条外部阅读链接和一个 12 行 Properties 块，正文无图表，图片是链接图标。实际内容为六项连接池属性，不涉及表设计、MyBatis 扩展或新数据库架构。因此合入本仓 `guides/nacos-config.md` 的共享 MySQL 配置之后，并在首页增加直达入口，不新建页面或修改 Integration。
+
+保留三个毫秒值 30000／600000／1800000、最大池大小 10、最小空闲数 10，以及 `ps${spring.application.name}` 命名；用规范连字符属性名展示。说明连接等待不等于 SQL 超时、最小空闲等于最大池大小时不按 idle-timeout 缩池、连接寿命不会强行中断借出连接、各实例与各数据源需要分别计入数据库连接预算。名称只用于识别，配置共享不等于连接池共享。
+
+首段明确实际 Hikari 数据源与 Spring Boot 绑定前提，同时支持本地 application.properties 和 Nacos MYSQL 配置来源。末段说明启动参数、配置发布、已建连接池更新分别由谁负责，未新增刷新能力、连接池监控系统或调优流程。原文的外部文章不递归迁入，必要参数语义由官方 HikariCP 文档及当前依赖核对。
+
+本轮重新读取的项目父版本为 Boot 4.1.3，管理 HikariCP 7.0.2，未沿用上轮 Boot 4.1.0 的缓存判断；未因此展开已排除的升级教程。技术核对仅使用现有依赖的 Binder 和 HikariConfig，不构造 HikariDataSource、不启动连接池或访问数据库。取证入口为 `/private/tmp/wind-hikari-wiki-review/` 的 `source-notes.md`、`technical-facts.md` 和 `binding-verification.json`。

@@ -5,11 +5,13 @@ import com.wind.trace.WindTracer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Collections;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -22,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * 验证默认任务执行、新作用域扩展和旧租户钩子的兼容行为。
+ * 验证默认任务执行、快照上下文传播和作用域退出后的恢复行为。
  *
  * @author wuxp
  * @since 2026-11-04
@@ -48,38 +50,51 @@ class ContextPropagationTaskDecoratorTests {
     }
 
     /**
-     * 模拟 Capte 的旧子类只覆写三个钩子，租户可为空，执行后线程可继续复用。
+     * 提交方租户可为空，任务在工作线程中读取快照，结束后恢复该线程原有的租户。
      */
     @ParameterizedTest
-    @NullSource
-    @ValueSource(longs = 42L)
-    void testLegacyHooksPropagateTenantAcrossThreads(Long tenantId) throws Exception {
+    @CsvSource(value = {"null,null", "42,null", "null,99", "42,99"}, nullValues = "null")
+    void testSnapshotPropagatesTenantAcrossThreads(Long tenantId, Long workerTenantId) throws Exception {
         TENANT_ID.set(tenantId);
         AtomicInteger executions = new AtomicInteger();
-        Runnable task = new LegacyTenantDecorator().decorate(() -> {
+        Runnable task = new SnapshotTenantDecorator().decorate(() -> {
             assertEquals(tenantId, TENANT_ID.get());
+            assertTrue(WindTracer.TRACER.currentContext().isPresent());
             executions.incrementAndGet();
         });
 
         try (var executor = Executors.newSingleThreadExecutor()) {
+            executor.submit(() -> TENANT_ID.set(workerTenantId)).get(5, TimeUnit.SECONDS);
             executor.submit(task).get(5, TimeUnit.SECONDS);
-            assertNull(executor.submit(TENANT_ID::get).get(5, TimeUnit.SECONDS));
+            assertEquals(workerTenantId, executor.submit(TENANT_ID::get).get(5, TimeUnit.SECONDS));
+            assertFalse(executor.submit(() -> WindTracer.TRACER.currentContext().isPresent()).get(5, TimeUnit.SECONDS));
         }
         assertEquals(1, executions.get());
         assertEquals(tenantId, TENANT_ID.get());
     }
 
-    @Test
-    void testLegacyHooksClearTenantAfterTaskFailure() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(longs = 99L)
+    void testSnapshotRestoresWorkerContextAfterTaskFailure(Long workerTenantId) throws Exception {
         TENANT_ID.set(42L);
         IllegalStateException failure = new IllegalStateException("任务执行失败");
-        Runnable task = new LegacyTenantDecorator().decorate(() -> {
+        Runnable task = new SnapshotTenantDecorator().decorate(() -> {
             assertEquals(42L, TENANT_ID.get());
+            assertTrue(WindTracer.TRACER.currentContext().isPresent());
             throw failure;
         });
         TENANT_ID.remove();
 
-        assertSame(failure, assertThrows(IllegalStateException.class, task::run));
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            executor.submit(() -> TENANT_ID.set(workerTenantId)).get(5, TimeUnit.SECONDS);
+
+            ExecutionException thrown = assertThrows(ExecutionException.class, () -> executor.submit(task).get(5, TimeUnit.SECONDS));
+
+            assertSame(failure, thrown.getCause());
+            assertEquals(workerTenantId, executor.submit(TENANT_ID::get).get(5, TimeUnit.SECONDS));
+            assertFalse(executor.submit(() -> WindTracer.TRACER.currentContext().isPresent()).get(5, TimeUnit.SECONDS));
+        }
         assertNull(TENANT_ID.get());
         assertTrue(WindTracer.TRACER.currentContext().isEmpty());
     }
@@ -137,8 +152,7 @@ class ContextPropagationTaskDecoratorTests {
         assertTrue(WindTracer.TRACER.currentContext().isEmpty());
     }
 
-    @SuppressWarnings("removal")
-    private static final class LegacyTenantDecorator extends ContextPropagationTaskDecorator {
+    private static final class SnapshotTenantDecorator extends ContextPropagationTaskDecorator {
 
         @Override
         protected Map<String, Object> snapshotContextVariables() {
@@ -146,16 +160,18 @@ class ContextPropagationTaskDecoratorTests {
         }
 
         @Override
-        protected void restoreContextVariables(Map<String, Object> contextVariables) {
-            Long tenantId = (Long) contextVariables.get("tenantId");
-            if (tenantId != null) {
-                TENANT_ID.set(tenantId);
+        protected void runWithSnapshot(Map<String, Object> snapshotContext, Runnable action) {
+            Long previous = TENANT_ID.get();
+            try {
+                TENANT_ID.set((Long) snapshotContext.get("tenantId"));
+                action.run();
+            } finally {
+                if (previous == null) {
+                    TENANT_ID.remove();
+                } else {
+                    TENANT_ID.set(previous);
+                }
             }
-        }
-
-        @Override
-        protected void clearContextVariables() {
-            TENANT_ID.remove();
         }
     }
 }

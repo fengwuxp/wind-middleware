@@ -86,7 +86,7 @@ wind.infrastructure.provider.group=GLOBAL,APP
 | `APP` | `{公共前缀}-{提供方小写}.properties`，公共前缀默认取应用名 | `APP / wind-demo-alibaba_cloud.properties` |
 | 其他分组，例如 `TRADE` | `{提供方小写}.properties` | `TRADE / alibaba_cloud.properties` |
 
-只有精确的大写 `APP` 使用应用关联的基础设施配置名称作为文件名前缀。这个公共前缀依次取 `wind.app.infrastructure.config.name`、旧的 `wind.server.middleware.share.name`、`spring.application.name`，前一项未设置时才使用后一项。例如新属性为 `shared` 时，APP 分支读取 `shared-alibaba_cloud.properties`。其余显式分组保留配置中的分组名，文件名使用提供方小写名称。公共前缀只在属性未设置时回退，填写空串或空白会直接参与文件名拼接，需要默认值时省略该属性。
+只有精确的大写 `APP` 使用应用关联的基础设施配置名称作为文件名前缀。这个公共前缀取 `wind.app.infrastructure.config.name`，未设置时取 `spring.application.name`。例如属性为 `shared` 时，APP 分支读取 `shared-alibaba_cloud.properties`。其余显式分组保留配置中的分组名，文件名使用提供方小写名称。公共前缀只在属性未设置时回退，填写空串或空白会直接参与文件名拼接，需要默认值时省略该属性。
 
 默认分组分支与显式 `group=GLOBAL` 采用不同文件名，切换时需要同步调整 Data ID。提供方配置所在的 `GLOBAL` 是分组名，这些文件仍在应用环境阶段读取。bootstrap 阶段读取的全局文件是单独的 `wind-global.properties`。
 
@@ -151,7 +151,7 @@ Nacos 用命名空间隔离环境，用 Group 区分用途，用 Data ID 标识�
 | ElasticJob 注册中心连接配置 | `ELASTIC_JOB` | `{名称}-elastic_job.properties` | `shared-elastic_job.properties` |
 | 多个应用共用的业务配置 | `APP_SHARE` | `{共享配置名}.properties` | `product-rules.properties` |
 
-应用名取自 `spring.application.name`。中间件配置默认使用公共前缀，优先读取 `wind.app.infrastructure.config.name`，未设置时兼容旧属性 `wind.server.middleware.share.name`，两者都未设置时取应用名。`wind.mysql.name` 等单个中间件的专用名称优先于公共前缀。普通 `APP / {应用名}.properties` 始终使用应用名。
+应用名取自 `spring.application.name`。中间件配置默认使用公共前缀，读取 `wind.app.infrastructure.config.name`，未设置时取应用名。`wind.mysql.name` 等单个中间件的专用名称优先于公共前缀。普通 `APP / {应用名}.properties` 始终使用应用名。
 
 例如应用名是 `wind-demo`，要与其他应用共享基础设施配置，同时单独选择 MySQL 配置，可以在 `bootstrap.properties` 中设置下面的值。
 
@@ -192,6 +192,38 @@ wind.app.config.shared-configs[0]=sms
 例如两个服务共用 MySQL，在各自的 `bootstrap.properties` 中设置 `wind.app.middleware.types=MYSQL` 和 `wind.mysql.name=inventory`，再在 `MYSQL / inventory-mysql.properties` 中维护实际的数据源属性。两个应用各自的业务参数继续分别放在 `APP / wind-demo.properties`、`APP / orders.properties`。
 
 同一份配置里只有一组数据源属性时，读取它的两个应用会得到相同值。需要不同连接信息时，为服务设置不同的 `wind.mysql.name`。
+
+### 配置 HikariCP 连接池
+
+应用实际使用 HikariCP、并由 Spring Boot 绑定数据源配置时，可以在上述 `MYSQL / inventory-mysql.properties` 中加入以下属性；不使用 Nacos 的服务也可将相同属性放在本地 `application.properties`。连接池参数与 JDBC 地址、账号等连接信息共同使用，不能只配这些参数就建立数据源。自行创建或使用多个 DataSource 的应用，还需确认各个 Bean 实际绑定的配置前缀。
+
+```properties
+spring.datasource.hikari.connection-timeout=30000
+spring.datasource.hikari.idle-timeout=600000
+spring.datasource.hikari.max-lifetime=1800000
+spring.datasource.hikari.maximum-pool-size=10
+spring.datasource.hikari.minimum-idle=10
+spring.datasource.hikari.pool-name=ps${spring.application.name}
+```
+
+前三项数值的单位为毫秒。这组示例保留常见初始值，不能据此认定所有应用都应使用十个连接。
+
+| 属性 | 示例值及实际作用 |
+| --- | --- |
+| `connection-timeout` | 30000：从池中取得可用连接的等待上限，为 30 秒；不是 SQL 执行超时 |
+| `idle-timeout` | 600000：允许空闲连接被回收的时间条件，为 10 分钟；仅在 `minimum-idle` 小于 `maximum-pool-size` 时用于缩减池，不是到点立即释放全部空闲连接 |
+| `max-lifetime` | 1800000：连接的最长存活时间，为 30 分钟；正在使用的连接不会因此被强行中断，要等归还后回收 |
+| `maximum-pool-size` | 10：这个池允许的总连接数，包含正在使用和空闲的连接 |
+| `minimum-idle` | 10：尽量维持的最小空闲连接数；未显式指定时，HikariCP 使用与最大池大小相同的值 |
+| `pool-name` | `ps${spring.application.name}`：用应用名区分日志和指标中的连接池；应用名为 `orders` 时得到 `psorders`，它不创建跨应用共享池或数据库隔离 |
+
+当前依赖中的 HikariCP 7.0.2 默认借连接等待时间、空闲时间、最长寿命和最大池大小分别为上述 30 秒、10 分钟、30 分钟和 10。示例又将最小空闲数设为 10，等于最大池大小，因此**不能期待闲置十分钟后池会缩小**。这里统一使用连字符属性名，旧写法 `connectionTimeOut`、`idleTimeout` 等仍需按实际绑定方式核对。
+
+连接数按每个实例、每个数据源分别计算。例如三个实例各一个上限为 10 的池，对同一数据库的连接上限预算就达到 30；滚动发布临时增加的实例和其他服务也要计入。共享一份 Nacos 配置不等于共享一个池。应结合数据库连接预算、实际 SQL 耗时及等待情况决定大小，增加连接数不保证吞吐量提高。
+
+`max-lifetime` 应结合数据库或网络设施施加的连接寿命上限设置，并留出余量；空闲断开限制还要单独考虑，不能用一个参数代替所有网络与数据库超时。调小 `connection-timeout` 只是更早报告等待失败，不会解决连接被长事务占用的问题。[HikariCP 参数说明](https://github.com/brettwooldridge/HikariCP#configuration-knobs-baby)
+
+本节按启动配置说明。修改 Nacos 配置后，还应核对正在运行的数据源参数、实际池名称及连接使用／等待情况；属性已发布或进入 Environment，不代表已创建的连接池自动重新绑定。如何更新或重建池取决于应用已有机制，见[配置变化的传递](#配置变化如何传到使用方)。
 
 ### 同名属性的覆盖顺序
 
@@ -289,16 +321,14 @@ demo.page-size=20
 
 ## 配置参数与扩展文件
 
-下表列出 Wind 决定配置名称和加载范围时使用的参数。`{应用名}` 指 `spring.application.name`。`{公共前缀}` 优先取 `wind.app.infrastructure.config.name`，未设置时依次取旧属性 `wind.server.middleware.share.name` 和应用名。
+下表列出 Wind 决定配置名称和加载范围时使用的参数。`{应用名}` 指 `spring.application.name`。`{公共前缀}` 取 `wind.app.infrastructure.config.name`，未设置时取应用名。
 
 | 参数 | 默认值或取值规则 | 用途与示例 |
 | --- | --- | --- |
 | `wind.infrastructure.provider.name` | 未设置、空值或全空白时自动探测 | 显式填写如 `DEFAULT,ALIBABA_CLOUD`，会取代探测结果，按首次出现顺序去重 |
 | `wind.infrastructure.provider.group` | 未设置时读 `GLOBAL / wind-{提供方小写}.properties` | 显式如 `GLOBAL,APP`。显式 `GLOBAL` 使用 `{提供方小写}.properties`，`APP` 使用公共前缀，其他显式组也使用提供方小写名称 |
 | `wind.app.middleware.types` | 自动包含 `WIND`，其余按 classpath 探测 | 应用使用的中间件类型，用于选择需要加载的配置，例如 `MYSQL,OSS`。使用大写枚举，逗号之间不加空格 |
-| `wind.server.use.middleware` | 兼容旧配置 | 仅在 `wind.app.middleware.types` 未设置时使用，建议迁移到新键 |
-| `wind.app.infrastructure.config.name` | 未设置时依次使用旧属性、`{应用名}` | 应用关联的基础设施配置名称，同时用于中间件默认前缀和提供方配置的 `APP` 分支，例如 `shared` |
-| `wind.server.middleware.share.name` | `{应用名}` | 已弃用的兼容属性，只有新属性未设置时使用。已有项目可迁移到 `wind.app.infrastructure.config.name` |
+| `wind.app.infrastructure.config.name` | 未设置时使用 `{应用名}` | 应用关联的基础设施配置名称，同时用于中间件默认前缀和提供方配置的 `APP` 分支，例如 `shared` |
 | `wind.mysql.name` | `{公共前缀}` | `inventory` 对应 `MYSQL / inventory-mysql.properties` |
 | `wind.redis.name` | 同上 | `shared` 对应 `REDIS / shared-redis.properties`，使用 Redisson 时为 `shared-redisson.yaml` |
 | `wind.rocketmq.name` | 同上 | `shared` 对应 `ROCKETMQ / shared-rocketmq.properties` |
@@ -333,7 +363,7 @@ wind.app.config.imports[0].refreshable=true
 
 `wind.app.middleware.types` 声明应用使用的中间件类型，框架将其与 classpath 检测结果合并，已经探测出的类型仍会保留。支持的枚举为 `WIND`、`MYSQL`、`REDIS`、`ROCKETMQ`、`SENTINEL`、`ELASTIC_JOB`、`OSS`、`DYNAMIC_TP`，显式值必须与枚举名称一致。
 
-旧键 `wind.server.use.middleware` 继续兼容。新键未设置时读取旧键；新旧同时设置时以新键为准，不合并两份显式声明。新键显式设置为空字符串或空白时也不回退到旧键，此时仍保留自动探测结果。
+`wind.app.middleware.types` 未设置、为空字符串或空白时，仍保留自动探测结果。旧键 `wind.server.use.middleware` 和 `wind.server.middleware.share.name` 已停止读取，已有配置应分别迁移到 `wind.app.middleware.types` 和 `wind.app.infrastructure.config.name`。
 
 每次探测都会按当前 classpath 重新生成一份只读有序快照，顺序为 `WIND`、`MYSQL`、`REDIS`、`ELASTIC_JOB`、`OSS`、`ROCKETMQ`、`DYNAMIC_TP`，缺少相应依赖的项会跳过。显式中间件列表按首次出现的顺序去重后追加。同一个类型同时出现在探测部分和追加部分时，会再次读取对应配置。
 
@@ -391,7 +421,9 @@ ConfigCenterSentinelDataSource<FlowRule> orderFlowRules(ConfigRepository reposit
 
 在本地测试命名空间验证时，先确认 `/api/orders/**` 下已有的只读接口正常返回，再临时将这条规则的 `count` 设为 `0` 并发布。规则加载后，再次请求该接口应返回 HTTP 429；恢复 `20` 后，低频请求应正常返回。验证结束后恢复测试规则。此步骤同时检查资源名、规则订阅和 HTTP 拦截器是否接通。
 
-需要同时读取应用和中间件规则时，分别创建两个描述符，再使用接受 `List<ConfigDescriptor>` 的构造方法。数据源会合并文件中的同类规则，订阅配置变化，并在 Bean 销毁时取消订阅。[规则数据源](../../wind-sentinel/src/main/java/com/wind/sentinel/ConfigCenterSentinelDataSource.java)
+需要同时读取应用和中间件规则时，分别创建两个描述符，交给**同一个**接受 `List<ConfigDescriptor>` 的数据源。Wind 按描述符顺序拼接规则列表，不按资源名覆盖；任一文件变更时重新读取全部文件。不要为同一规则类型各建一个数据源，后注册的来源会接管监听，不能自动合并。
+
+合法 `[]` 可以清空该文件贡献的规则；同一有效源后续读取或解析失败则保留上次成功值。新建数据源会先注册监听再读取，首次失败不能保证保留此前规则。关闭 Bean 只取消订阅，不清空或恢复规则。其他存储来源及完整边界见[流量控制与规则更新](flow-control.md#同一类规则由一个数据源汇总)。[规则数据源](../../wind-sentinel/src/main/java/com/wind/sentinel/ConfigCenterSentinelDataSource.java)
 
 ## 配置加解密与凭据托管
 
@@ -415,7 +447,7 @@ String key = System.getenv("WIND_CONFIG_SECRET_KEY");
 String ciphertext = new AesTextEncryptor(key, WindConstants.WIND).encrypt(plainText);
 ```
 
-运行应用时，通过环境变量或 JVM 系统属性提供同一个 `WIND_CONFIG_SECRET_KEY`。该密钥用于创建解密器，启动后更新密钥需要重启应用。没有提供密钥时，当前默认解密器会原样返回输入内容。解密失败也会返回原内容，因此应检查业务组件是否实际拿到了预期的明文配置。
+运行应用时，通过环境变量或 JVM 系统属性提供同一个 `WIND_CONFIG_SECRET_KEY`。旧名称 `WIND_SAE_KEY` 已停止读取，升级前需改用新名称并保留原密钥值。该密钥用于创建解密器，启动后更新密钥需要重启应用。没有提供密钥时，当前默认解密器会原样返回输入内容。解密失败也会返回原内容，因此应检查业务组件是否实际拿到了预期的明文配置。
 
 ### 使用 CRE 读取凭据
 

@@ -168,7 +168,7 @@ Dynamic TP 关注运行中的线程池参数、监控、告警及第三方线程
 
 Wind 在应用环境加载阶段选择中间件配置。classpath 存在 `org.dromara.dynamictp.core.aware.DtpAware` 时，会探测出 `DYNAMIC_TP`；也可以通过提前可用的 `wind.app.middleware.types` 声明该类型。但具体文件仍由下表的类检测决定，显式声明类型不会绕过这些条件。
 
-所有文件使用 Nacos Group **`DYNAMIC_TP`**、YAML 格式，描述符设为允许刷新。文件名前缀依次取 `wind.app.infrastructure.config.name`、兼容旧键 `wind.server.middleware.share.name`、`spring.application.name`；文件名整体转为小写。下面 `{前缀}` 指该最终公共前缀，不一定是应用名。
+所有文件使用 Nacos Group **`DYNAMIC_TP`**、YAML 格式，描述符设为允许刷新。文件名前缀取 `wind.app.infrastructure.config.name`，未设置时取 `spring.application.name`；文件名整体转为小写。下面 `{前缀}` 指该最终公共前缀，不一定是应用名。
 
 | Data ID | 用途 | 当前发现条件 |
 | --- | --- | --- |

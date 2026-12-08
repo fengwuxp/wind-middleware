@@ -51,6 +51,14 @@
         </dependency>
         <dependency>
             <groupId>com.wind.middleware</groupId>
+            <artifactId>wind-jackson</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.wind.middleware</groupId>
+            <artifactId>wind-idempotent</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.wind.middleware</groupId>
             <artifactId>wind-object-mask</artifactId>
         </dependency>
         <dependency>
@@ -126,6 +134,21 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.caoccao.javet</groupId>
+            <artifactId>javet</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.caoccao.javet</groupId>
+            <artifactId>javet-linux-arm64</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.caoccao.javet</groupId>
+            <artifactId>javet-macos</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

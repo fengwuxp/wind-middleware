@@ -17,7 +17,7 @@
         <plugin>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-maven-plugin</artifactId>
-            <version>4.1.0</version>
+            <version>4.1.3</version>
             <configuration>
                 <mainClass>com.example.demo.bootstrap.AppApplication</mainClass>
             </configuration>
@@ -32,6 +32,8 @@
     </plugins>
 </build>
 ```
+
+示例插件版本与当前 Wind 的 Spring Boot 4.1.3 基线一致；已有应用以自己的 Spring Boot 依赖管理为准，选择对应插件版本。
 
 `finalName` 放在 Maven 的 `build` 下，指定产物名为 `bootstrap.jar`。`repackage` 默认绑定 `package` 阶段，并由插件重写 manifest 的 `Main-Class`、`Start-Class`；未指定 classifier 时，重新打包的 JAR 替换主产物，普通归档通常保留为 `.original`，后者不能当作本例运行产物。[Boot 4.1 打包说明](https://docs.spring.io/spring-boot/4.1/maven-plugin/packaging.html)
 
@@ -180,6 +182,29 @@ docker run --rm --name example \
 
 例如识别到 2 GiB 上限时，35% 的算术值是 716.8 MiB；4 GiB 的 75% 是 3 GiB。实际堆大小还会经过 JVM 的对齐与选择，不能要求结果逐字等于计算值。`InitialRAMPercentage` 主要决定初始量，`-Xms` 同时设置最小和初始堆，两者不完全等价。不要同时堆叠两套配置后仍以为按百分比生效：显式 `-Xms`、`-Xmx` 会决定对应的堆大小，应检查最终 JVM 参数。
 
+历史 Java 21 的固定值、百分比组合及经验区间见[附录](#历史-java-21-堆与-gc-配置)，使用前仍需按当前应用验证。
+
+## 核对构建与运行结果
+
+发布前需要逐层确认产物、镜像和运行行为：可执行 JAR 包含预期启动类及依赖；最终镜像的 JDK、架构、用户和目录符合约定；运行时参数确实进入 JVM 或应用；日志可写；外部配置和业务依赖可用。镜像标签、Dockerfile 文本和一次 `java -version` 均不能单独证明完整服务已接通。
+
+应用已开放 `metrics` 且注册对应启动指标时，可以从管理端口查询启动阶段耗时：
+
+```bash
+curl -i 'http://127.0.0.1:8899/actuator/metrics/application.started.time'
+curl -i 'http://127.0.0.1:8899/actuator/metrics/application.ready.time'
+```
+
+`started` 对应应用上下文完成刷新后的启动阶段，`ready` 对应启动 runner 执行完成后的阶段。这些耗时不证明业务缓存、JIT 或下游连接已经充分预热；事件监听器与指标的时间边界见[启动阶段与预热](startup-warmup.md)。端点创建、授权及健康探针的条件见[监控指南](observability.md)。
+
+停机也要核对实际脚本，而非只看名字：本仓 Deployment 引用 `/home/admin/run/pre-stop.sh`，相邻镜像源码文件名为 `prestop.sh`，两者需要在应用部署中对齐；相邻脚本还使用 `/data/oss` 存储线程转储，并不写入 Wind 停机健康标记。旧的“等待 20 秒 → curl 调用 shutdown → 再等 10 秒”也不保证已经摘流和排空请求，curl 退出成功不等于 HTTP 成功或进程关闭完成。完整的终止预算、摘流与验证流程见[滚动发布与优雅下线](kubernetes.md#让摘流先于进程退出)。
+
+XML、Shell 语法检查和 `java -version` 可以发现结构或参数解析问题，不能替代实际打包和镜像运行。显式 `MaxRAM` 的模拟也不能证明真实 Linux cgroup 检测、容量或性能收益；使用前仍需在目标环境核对应用产物、镜像架构、挂载权限、资源限制和完整启动。
+
+## 附录：历史部署参数与基础镜像
+
+### 历史 Java 21 堆与 GC 配置
+
 下面两组是历史 Java 21 配置，用于解释固定值和百分比的区别；数值不是当前 JDK 25 的容量建议。第一组使用固定堆：
 
 ```text
@@ -220,7 +245,7 @@ G1 自适应标记的机制见 [G1 调优说明](https://docs.oracle.com/en/java
 
 ### 历史 Java 8 参数怎样迁移
 
-旧 Java 8 部署样例使用 `-XX:+PrintGCDetails`、`-XX:+PrintGCDateStamps` 和 `-Xloggc:/home/admin/nas/gc-${POD_IP}-$(date +%s).log`，dump 文件也以 Pod 和时间命名。时间表达式只有写在 Shell 命令中并由 Shell 执行时才展开；把同一段文字塞进 `JAVA_OPTS` 不会自动执行日期命令。迁移到 JDK 25 时改用上面的统一日志语法。
+旧 Java 8 部署样例使用 `-XX:+PrintGCDetails`、`-XX:+PrintGCDateStamps` 和 `-Xloggc:/home/admin/nas/gc-${POD_IP}-$(date +%s).log`，dump 文件也以 Pod 和时间命名。时间表达式只有写在 Shell 命令中并由 Shell 执行时才展开；把同一段文字塞进 `JAVA_OPTS` 不会自动执行日期命令。迁移到 JDK 25 时改用[启动脚本](#启动参数与环境)中的统一日志语法。
 
 下面保留旧配置的用途，供排查遗留启动参数。它们不构成当前 JDK 25 的推荐参数集。
 
@@ -269,22 +294,5 @@ Alpine 的 musl、本地库兼容与 Java 版本都可能影响应用。旧的 J
 历史方案还列出 `org.bouncycastle:bcprov-jdk18on:1.77`、`org.bouncycastle:bcprov-ext-jdk18on:1.77`，并通过 `Security.addProvider(new BouncyCastleProvider())` 注册算法提供者。这是旧依赖记录，不是当前推荐版本；添加 JCA provider 不等于安装 [JSSE provider](https://downloads.bouncycastle.org/java/docs/bctls-jdk18on-javadoc/org/bouncycastle/jsse/provider/BouncyCastleJsseProvider.html)，也不是打开 TLS 1.3 的通用开关。不要为当前 JDK 25 无差别补入这两个旧依赖。
 
 另一条历史路线使用 Oracle Java 8 server JRE 发行包制作 Docker 镜像，其许可、维护状态和运行组件范围需独立核对，不能作为本分支默认基底。诊断工具同样有版本前提：相邻镜像源码固定了 Arthas 4.0.5，并放入 `/opt/arthas`，这不证明该包已适配本次 JDK 25 应用。需要诊断时按[运行故障排查](troubleshooting.md)选择已验证工具，不在每次应用启动时临时下载。
-
-## 核对构建与运行结果
-
-发布前需要逐层确认产物、镜像和运行行为：可执行 JAR 包含预期启动类及依赖；最终镜像的 JDK、架构、用户和目录符合约定；运行时参数确实进入 JVM 或应用；日志可写；外部配置和业务依赖可用。镜像标签、Dockerfile 文本和一次 `java -version` 均不能单独证明完整服务已接通。
-
-应用已开放 `metrics` 且注册对应启动指标时，可以从管理端口查询启动阶段耗时：
-
-```bash
-curl -i 'http://127.0.0.1:8899/actuator/metrics/application.started.time'
-curl -i 'http://127.0.0.1:8899/actuator/metrics/application.ready.time'
-```
-
-`started` 对应应用上下文完成刷新后的启动阶段，`ready` 对应启动 runner 执行完成后的阶段。这些耗时不证明业务缓存、JIT 或下游连接已经充分预热；事件监听器与指标的时间边界见[启动阶段与预热](startup-warmup.md)。端点创建、授权及健康探针的条件见[监控指南](observability.md)。
-
-停机也要核对实际脚本，而非只看名字：本仓 Deployment 引用 `/home/admin/run/pre-stop.sh`，相邻镜像源码文件名为 `prestop.sh`，两者需要在应用部署中对齐；相邻脚本还使用 `/data/oss` 存储线程转储，并不写入 Wind 停机健康标记。旧的“等待 20 秒 → curl 调用 shutdown → 再等 10 秒”也不保证已经摘流和排空请求，curl 退出成功不等于 HTTP 成功或进程关闭完成。完整的终止预算、摘流与验证流程见[滚动发布与优雅下线](kubernetes.md#让摘流先于进程退出)。
-
-XML、Shell 语法检查和 `java -version` 可以发现结构或参数解析问题，不能替代实际打包和镜像运行。显式 `MaxRAM` 的模拟也不能证明真实 Linux cgroup 检测、容量或性能收益；使用前仍需在目标环境核对应用产物、镜像架构、挂载权限、资源限制和完整启动。
 
 [返回 Wiki](../README.md)

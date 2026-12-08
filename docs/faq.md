@@ -41,7 +41,7 @@
 
 先看启动日志中的 `providers`、`groups`，确认选择了 `ALIBABA_CLOUD`。提供方名称未设置、为空或全空白时会自动探测；当前条件是存在 `com.aliyuncs.IAcsClient`，或进程环境变量 `ALIBABA_CLOUD_ROLE_ARN` 非空白。也可以在启动配置中显式设置 `wind.infrastructure.provider.name=ALIBABA_CLOUD`。
 
-再核对 Data ID：不设置分组时读取 `GLOBAL / wind-alibaba_cloud.properties`；显式设置 `group=GLOBAL` 时读取 `GLOBAL / alibaba_cloud.properties`；设置 `group=APP` 时读取 `APP / {公共前缀}-alibaba_cloud.properties`。公共前缀优先取 `wind.app.infrastructure.config.name`，再兼容旧属性，最后取应用名。打开加载器的 DEBUG 日志可以看到具体的 `id` 和 `group`，再与 Nacos 命名空间内已发布的文件核对。[完整选择规则与示例](guides/nacos-config.md#infrastructure-provider)
+再核对 Data ID：不设置分组时读取 `GLOBAL / wind-alibaba_cloud.properties`；显式设置 `group=GLOBAL` 时读取 `GLOBAL / alibaba_cloud.properties`；设置 `group=APP` 时读取 `APP / {公共前缀}-alibaba_cloud.properties`。公共前缀只读取 `wind.app.infrastructure.config.name`，未设置时取应用名；旧键 `wind.server.middleware.share.name` 已停止读取，需迁移到新键。打开加载器的 DEBUG 日志可以看到具体的 `id` 和 `group`，再与 Nacos 命名空间内已发布的文件核对。[完整选择规则与示例](guides/nacos-config.md#infrastructure-provider)
 
 文件读到了但值不符时，还要检查后续的中间件、APP、APP_SHARE 和扩展配置是否提供了同名属性。不同分组使用相同 Data ID 时，当前 Nacos 属性源可能发生整份替换，前一份独有的属性也可能丢失；需要逐键覆盖时使用不同 Data ID。[覆盖顺序与限制](guides/nacos-config.md#同名属性的覆盖顺序)
 
@@ -57,4 +57,4 @@
 
 本地与远程使用相同的消息键和译文时，响应内容无法说明消息来源。可以先在测试命名空间设置一条有区别的远程译文，重启后请求，确认响应使用了新内容。[具体示例](guides/i18n.md#remote-messages)
 
-如果仍是本地文案，先查应用连接的命名空间、Data ID，以及容器中是否有 `WindI18nMessageSource`。带参数的译文会保留在格式化缓存中，重启后再测可以避开缓存影响。
+如果仍是本地文案，先查应用连接的命名空间、Data ID，以及容器中是否有 `WindI18nMessageSource`。带参数的查询，以及开启 `always-use-message-format=true` 后的无参数查询，都会使用模板缓存；配置更新不清除已有模板，重启后再测可以避开缓存影响。

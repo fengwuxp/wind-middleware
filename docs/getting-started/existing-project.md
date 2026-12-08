@@ -2,7 +2,7 @@
 
 在现有 Maven 项目中，可以通过 `wind-dependencies` BOM 统一管理 Wind 版本，再添加所需组件的依赖。BOM 统一管理版本，组件依赖决定哪些库进入应用。下面以 `wind-jackson` 为例，它提供 Java 对象与 JSON 之间的转换。其他模块的依赖名称见[模块参考](../reference/modules.md)。
 
-本文使用 Wind `4.1.0-SNAPSHOT` 和 JDK 25，该版本基于 Spring Boot 4.1.0。先确认项目配置的 Maven 仓库能够解析这版 Wind。需要从源码安装构件时，按[本地构建说明](../contributing.md#local-install)操作。
+本文使用 Wind `4.1.0-SNAPSHOT` 和 JDK 25，该版本基于 Spring Boot 4.1.3。先确认项目配置的 Maven 仓库能够解析这版 Wind。需要从源码安装构件时，按[本地构建说明](../contributing.md#local-install)操作。
 
 ## 导入 BOM
 
@@ -55,4 +55,4 @@ public class JsonExample {
 }
 ```
 
-对象转换可使用 `WindJson.parseObject(json, TargetClass.class)`，序列化可使用 `WindJson.toJsonString(value)`。泛型对象、日期和空值的更多示例见 [WindJson 测试](../../wind-jackson/src/test/java/com/wind/jackson/WindJsonTests.java)。
+对象转换可使用 `WindJson.parseObject(json, TargetClass.class)`，序列化可使用 `WindJson.toJsonString(value)`。泛型对象、日期和空值的更多示例见 [WindJson 测试](../../tests/src/test/java/com/wind/jackson/WindJsonTests.java)。

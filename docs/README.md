@@ -5,6 +5,7 @@
 ## 入门
 
 - [快速开始](getting-started/quickstart.md) — 生成工程、配置启动环境，接入 Nacos 和日志，再按需组合其他 Wind 项目。
+- [本地启动与调试](getting-started/local-development.md) — 选择启动模块、配置 IDEA 参数，准备本地或 Nacos 配置及按需使用的外部资源。
 - [Maven 依赖与版本管理](getting-started/existing-project.md) — 在现有项目中导入 BOM、添加组件依赖并调用 API。
 
 ## 功能指南

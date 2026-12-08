@@ -1,6 +1,6 @@
 # Quick Start
 
-通过 Wind Archetype 创建 Spring Boot 工程，配置运行环境，再按项目需要接入配置中心、日志、认证和外部服务。本文使用 Wind `4.1.0-SNAPSHOT`、Spring Boot `4.1.0` 和 JDK 25；先用 `mvn -version` 确认 Maven 使用的 JDK，并确保所配置的 Maven 仓库能解析对应构件。
+通过 Wind Archetype 创建 Spring Boot 工程，配置运行环境，再按项目需要接入配置中心、日志、认证和外部服务。本文使用 Wind `4.1.0-SNAPSHOT`、Spring Boot `4.1.3` 和 JDK 25；先用 `mvn -version` 确认 Maven 使用的 JDK，并确保所配置的 Maven 仓库能解析对应构件。
 
 [项目生成](#项目生成) · [项目启动](#项目启动) · [Nacos](#nacos-接入) · [日志](#日志推送到-elk) · [Wind Security](#wind-security-接入) · [Wind Integration](#wind-integration-接入) · [Wind Payment Plugin](#wind-payment-plugin-接入)
 
@@ -49,13 +49,15 @@ mvn -B archetype:generate \
 
 ## 项目启动
 
-在 `bootstrap/src/main/resources/bootstrap.properties` 中设置应用名称：
+IDEA 的运行配置、仅本地配置与团队 Nacos 两种路径，以及按需组件的启动前提，集中说明在[本地启动与调试](local-development.md)。下面先给出模板工程的基本步骤。
+
+在启动模块中设置应用名称：采用 Bootstrap 配置加载的工程可沿用模板的 `bootstrap/src/main/resources/bootstrap.properties`；纯本地配置的工程放在 `bootstrap/src/main/resources/application.properties`，避免仅因文件存在就假定它已加载。
 
 ```properties
 spring.application.name=wind-demo
 ```
 
-在 IDE 中运行生成工程的 `com.wind.demo.bootstrap.AppApplication`，classpath 选择 `bootstrap` 模块，JDK 选择 25。VM options 至少设置当前环境：
+在 IDE 中配置运行项：主类选择生成工程的 `com.wind.demo.bootstrap.AppApplication`，classpath 选择 `bootstrap` 模块，JDK 选择 25。VM options 至少设置当前环境：
 
 ```text
 -Dspring.profiles.active=dev
@@ -65,8 +67,8 @@ spring.application.name=wind-demo
 
 启动前还需完成两项装配：
 
-- **数据源与事务管理器**：接入应用实际使用的数据源，确保启动容器中有与其匹配的 `PlatformTransactionManager`。当前 `wind-server` 启动时会查找这个 Bean，模板不会自动补齐数据库配置；`tests` 中的测试配置也不会进入业务启动模块。[事务管理器要求](../faq.md#transaction-manager)
-- **日志依赖**：模板已经带有 `logback-spring.xml`，使用它时需补齐下文的日志依赖。暂用 Spring Boot 默认控制台日志时，可移除生成工程中的这份 XML，并清理旧编译输出后重新构建。
+- **数据源与事务管理器**：接入应用实际使用的数据源，确保启动容器中有与其匹配的 `PlatformTransactionManager`。当前 `wind-server` 启动时会查找这个 Bean，模板不会自动补齐数据库配置；`tests` 中的测试配置也不会进入业务启动模块。[本地数据源配置](local-development.md#只使用本地配置) · [事务管理器要求](../faq.md#transaction-manager)
+- **日志依赖**：模板已经带有 `logback-spring.xml`，使用它时需补齐下文的[日志依赖与配置](#日志推送到-elk)。暂用 Spring Boot 默认控制台日志时，可移除生成工程中的这份 XML，并清理旧编译输出后重新构建。
 
 Nacos、Security、Integration 和支付插件按项目实际需要选择。完成所选接入项的依赖、配置及启动参数后，在应用根目录执行：
 
@@ -107,7 +109,7 @@ curl -i -H 'Wind-Trace-Id: quickstart-01' \
 
 profile 与命名空间分别选择应用环境和远程配置范围，二者的对应关系由部署配置确定。以应用名 `wind-demo` 为例，在选定命名空间发布 `APP / wind-demo.properties`，应用启动后从 Spring 环境读取其中的业务属性。
 
-启动器还会通过 Java SPI 查找 `WindCredentialsProvider`。项目已有凭据实现时，加入该实现及 SPI 登记；没有实现时，按[凭据提供者说明](../guides/nacos-config.md#credentials-provider)接入。仅引入 Nacos starter 并不包含这个应用侧实现。
+上述 Wind Nacos 启动器还会通过 Java SPI 查找 `WindCredentialsProvider`。项目已有凭据实现时，加入该实现及 SPI 登记；没有实现时，按[凭据提供者说明](../guides/nacos-config.md#credentials-provider)接入。仅引入 Nacos starter 并不包含这个应用侧实现。
 
 Nacos 使用容器或端口转发时，还要提供客户端可达的 gRPC 端口，默认是 `server-addr` 端口加 1000。外部映射改变这个差值时，在 JVM 参数中设置 `-Dnacos.server.grpc.port.offset=<差值>`。完整的分组、共享和端口示例见[从配置中心加载配置启动应用](../guides/nacos-config.md)。
 
@@ -163,7 +165,7 @@ Kafka 地址与 topic 需要在日志初始化时可用，放入 JVM 启动参�
 </dependency>
 ```
 
-业务层提供账号与权限数据，`bootstrap` 装配安全组件，`web` 提供登录和业务入口。密钥、令牌状态存储及过滤链的接入步骤见该仓库的 `docs/getting-started/existing-service.md`。验证码、MFA 等能力按该项目指南另选模块。
+业务层提供账号与权限数据，`bootstrap` 装配安全组件，`web` 提供登录和业务入口。密钥、令牌状态存储及过滤链的接入步骤见 [Security 接入已有服务](https://github.com/fengwuxp/wind-security/blob/main/docs/getting-started/existing-service.md)。验证码、MFA 等能力按[验证码与 MFA 指南](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/captcha-and-mfa.md)另选模块。
 
 ## Wind Integration 接入
 
@@ -183,7 +185,7 @@ Kafka 地址与 topic 需要在日志初始化时可用，放入 JVM 启动参�
 
 使用外部存储、密钥或通知服务时，先确定实际服务，再选择公共 API 与实现。业务模块依赖 API，`infrastructure` 封装资源访问，`bootstrap` 装配客户端。当前仓库已有阿里云 OSS、KMS、DirectMail 和钉钉实现；使用其他服务时，可继续使用已有 SDK，或将它适配到公共接口。
 
-只有选择阿里云产品时，才引入相应产品 JAR 和阿里云凭据配置。OSS、邮件使用 Spring 自动装配时，再加入阿里云 Starter；KMS 按产品页选择显式装配或启动期 SPI。共享身份、独立身份、端点与资源参数见该仓库的 `docs/guides/alibabacloud/index.md`。其他模块从 `docs/README.md` 选择。
+只有选择阿里云产品时，才引入相应产品 JAR 和阿里云凭据配置。OSS、邮件使用 Spring 自动装配时，再加入阿里云 Starter；KMS 按产品页选择显式装配或启动期 SPI。共享身份、独立身份、端点与资源参数见[阿里云认证与产品选择](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/index.md)。其他模块从 [Integration 开发者指南](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md)选择。
 
 ## Wind Payment Plugin 接入
 

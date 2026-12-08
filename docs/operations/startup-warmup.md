@@ -14,39 +14,9 @@ JIT 根据运行中的执行情况编译、优化代码，HotSpot 默认采用�
 
 先明确进入就绪前必须完成哪些工作，再安排执行位置和探针预算。可选的优化工作可以有降级策略；必需的准备工作失败时，应有明确的启动失败或持续不就绪结果。
 
-## 两种历史探针配置的作用
+## 当前模板优先使用启动探针
 
-下面保留旧配置，便于辨认已有部署。它们都是容器下的 `livenessProbe` 片段，访问端口 8080 的 `/health` 路径，不是当前 Wind 模板的端点。
-
-第一种方式将首次存活检查延后 60 秒，之后按 10 秒周期探测：
-
-```yaml
-livenessProbe:
-  httpGet:
-    path: /health
-    port: 8080
-  initialDelaySeconds: 60
-  periodSeconds: 10
-```
-
-这 60 秒是启动宽限，不是初始化完成回执。应用可能更早准备好，也可能仍在初始化；未设置 readiness 时，不能指望延后的 liveness 自动阻止业务流量进入。
-
-第二种方式容许更多连续失败后再触发失败处理：
-
-```yaml
-livenessProbe:
-  httpGet:
-    path: /health
-    port: 8080
-  failureThreshold: 5
-  periodSeconds: 10
-```
-
-连续失败达到 5 次后，平台按存活探针规则处理容器。周期、单次超时和实际调度共同影响时机，不能把这段配置理解成严格等待 50 秒；它也不会调用任何预热逻辑。两段分别展示不同调节方式，不是一份完整部署配置。
-
-### 当前模板优先使用启动探针
-
-仓库已有 `startupProbe`，成功前不会执行 readiness 和 liveness，适合为启动准备单独安排预算。当前 startup 与 readiness 都检查管理端口 8899 的 `/actuator/health/readiness`，liveness 检查 `/actuator/health/liveness`；参数和完整接线见[Kubernetes 三种探针](kubernetes.md#用三种探针决定启动接流量和重启)。不要把旧端口 8080 的 `/health` 片段直接覆盖进去。
+仓库已有 `startupProbe`，成功前不会执行 readiness 和 liveness，适合为启动准备单独安排预算。当前 startup 与 readiness 都检查管理端口 8899 的 `/actuator/health/readiness`，liveness 检查 `/actuator/health/liveness`；参数和完整接线见[Kubernetes 三种探针](kubernetes.md#用三种探针决定启动接流量和重启)。不要把旧端口 8080 的 `/health` 片段直接覆盖进去；两种历史 liveness 配置及其区别见[附录](#两种历史探针配置的作用)。
 
 由于当前 startup 也检查 readiness，阻塞启动准备会消耗启动探针预算；加入新的必需准备工作后，要一起核对最慢启动时间和失败策略。仅放大宽限会延后发现卡死，不能代替准备工作的超时和错误处理。
 
@@ -100,5 +70,37 @@ Wind 的 `SystemInitializer` 是通用初始化接口，可以承接应用已经
 Boot 在发布 Ready 事件前计算该事件的耗时。因此，Started 同步监听器和 Runner 的工作可以进入后续 ready 耗时，而 Ready 监听器自身的执行时间不在这项事件耗时中，即使它确实延迟了默认接流量时点。需要衡量实际准备耗时时，为准备操作单独记录开始、完成与失败，不用一个 ready 数值替代。
 
 最终验收应同时看准备结果、真实流量入口、首批请求表现和资源成本。探针 UP、端口可连接、启动指标出现，各自只说明其中一部分。
+
+## 附录：历史存活探针配置
+
+### 两种历史探针配置的作用
+
+下面保留旧配置，便于辨认已有部署。它们都是容器下的 `livenessProbe` 片段，访问端口 8080 的 `/health` 路径，不是当前 Wind 模板的端点。
+
+第一种方式将首次存活检查延后 60 秒，之后按 10 秒周期探测：
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  initialDelaySeconds: 60
+  periodSeconds: 10
+```
+
+这 60 秒是启动宽限，不是初始化完成回执。应用可能更早准备好，也可能仍在初始化；未设置 readiness 时，不能指望延后的 liveness 自动阻止业务流量进入。
+
+第二种方式容许更多连续失败后再触发失败处理：
+
+```yaml
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8080
+  failureThreshold: 5
+  periodSeconds: 10
+```
+
+连续失败达到 5 次后，平台按存活探针规则处理容器。周期、单次超时和实际调度共同影响时机，不能把这段配置理解成严格等待 50 秒；它也不会调用任何预热逻辑。两段分别展示不同调节方式，不是一份完整部署配置。
 
 [返回 Wiki](../README.md)

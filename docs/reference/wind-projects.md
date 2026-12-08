@@ -10,7 +10,7 @@ Wind 为后端服务提供工程约定、公共组件和基础设施接入能力
 | Wind Security | Spring Security 认证与访问控制、JWT、验证码、MFA，以及角色和权限相关接口 | `com.wind.security` / `wind-security-dependencies` |
 | Wind Integration | 面向业务应用的共享能力与外部系统接入。包含资源与消息接口、供应商实现、基础设施与持久层扩展，以及指标、金额、流程和即时消息模型及执行组件 | `com.wind.integration` / `wind-integration-dependencies` |
 
-Middleware 的文档入口是本仓库的 [Wiki](../README.md)。Security 和 Integration 的文档分别位于各自仓库内的 `docs/README.md`，组件的具体说明由所属项目维护。[Wind Security 仓库](https://github.com/fengwuxp/wind-security) · [Wind Integration 仓库](https://github.com/fengwuxp/wind-integration)
+Middleware 的文档入口是本仓库的 [Wiki](../README.md)，另外两个项目分别从 [Security 开发者指南](https://github.com/fengwuxp/wind-security/blob/main/docs/README.md)和 [Integration 开发者指南](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md)开始，组件的具体说明由所属项目维护。
 
 三个项目当前均以 `4.1.0-SNAPSHOT` 为开发版本。Security 和 Integration 的根 POM 继承 Middleware 的父 POM，Integration 还管理 Security 依赖。使用某个具体模块时，根据其 POM 和所属 BOM 选择依赖。
 
@@ -23,14 +23,14 @@ Middleware 的文档入口是本仓库的 [Wiki](../README.md)。Security 和 In
 | 从 Nacos 读取配置、分组和共享配置 | Middleware 的 [Nacos 配置](../guides/nacos-config.md) | 配置中的 `CRE` 表达式调用凭据 SPI，KMS 凭据实现由 Integration 提供 |
 | 从请求追到线程池和下游日志 | Middleware 的 [请求追踪](../guides/request-tracing.md) | 应用和各适配组件在执行入口传递 Trace 上下文 |
 | 国际化、统一响应、控制器拦截、响应脱敏 | Middleware 的 [服务端接入](../guides/web-server.md)与[国际化](../guides/i18n.md) | 当前登录用户由 Security 或应用提供，参数注入组件读取这些已存在的上下文 |
-| 用户登录、JWT、角色和权限判断 | Security 的认证与访问控制文档 | 应用提供账号及权限数据，HTTP 错误响应可使用 Middleware 的响应模型 |
-| 图片、短信、邮箱和二维码验证码 | Security 的验证码文档 | 验证码生成、存储与校验由 Security 处理，短信或邮件的实际投递由应用接入发送器 |
-| OSS 上传下载、KMS 加解密和托管凭据 | Integration 的公共接口与云服务接入文档 | 云凭据、区域、实例和供应商客户端由 Integration 的适配模块装配 |
-| 邮件、钉钉等消息发送 | Integration 的消息接口与供应商适配文档 | 业务应用决定内容和收件人，发送器负责调用目标渠道 |
-| MyBatis-Flex 查询扩展与数据隔离 | Integration 的 MyBatis-Flex 文档 | 业务和安全层提供可信的访问范围，持久层按配置应用查询约束 |
-| 指标、金额、工作流和即时消息 | Integration 的模块参考 | 按具体模块的 API 和装配要求接入，选择入口见 Integration 仓库的 `docs/reference/modules.md` |
+| 用户登录、JWT、角色和权限判断 | Security 的[认证与 HTTP 授权](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authentication.md)及[功能权限与对象访问](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authorization.md) | 应用提供账号及权限数据，HTTP 错误响应可使用 Middleware 的响应模型 |
+| 图片、短信、邮箱和二维码验证码 | Security 的[验证码与 MFA](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/captcha-and-mfa.md) | 验证码生成、存储与校验由 Security 处理，短信或邮件的实际投递由应用接入发送器 |
+| OSS 上传下载、KMS 加解密和托管凭据 | Integration 的[公共接口](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/common-apis.md)与[阿里云接入](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/index.md) | 云凭据、区域、实例和供应商客户端由 Integration 的适配模块装配 |
+| 邮件、钉钉等消息发送 | Integration 的[消息接口](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/common-apis.md#调用与实现装配)与[供应商适配](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#供应商实现与-spring-装配) | 业务应用决定内容和收件人，发送器负责调用目标渠道 |
+| MyBatis-Flex 查询扩展与数据隔离 | Integration 的[MyBatis-Flex 查询](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/mybatis-flex.md)与[数据隔离](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/data-isolation.md) | 业务和安全层提供可信的访问范围，持久层按配置应用查询约束 |
+| 指标、金额、工作流和即时消息 | Integration 的[共享业务模型与计算](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#共享业务模型与计算) | 按具体模块的 API 和装配要求接入 |
 | API 签名校验 | Middleware 的[请求加签与验签](../guides/request-signing.md) | 应用负责访问标识和密钥来源，登录身份和角色授权继续由安全组件处理 |
-| 通用加解密 | Middleware 的 `wind-crypto` | 调用云 KMS 管理的密钥时使用 Integration 的 KMS 接口与实现 |
+| 通用加解密 | Middleware 的 [wind-crypto 模块](modules.md#通用库) | 调用云 KMS 管理的密钥时使用 Integration 的 KMS 接口与实现 |
 
 ## 组合使用时的配置归属
 

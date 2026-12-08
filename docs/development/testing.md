@@ -28,7 +28,7 @@
 
 ## 按依赖选择最小上下文
 
-原有应用测试约定基于 Spring Boot Test、JUnit 5 和 H2。当前项目继承 Spring Boot 4.1.0，其依赖管理中的 JUnit Jupiter 版本为 6.0.3，测试仍使用 `org.junit.jupiter.api` 等 Jupiter API；不要为复刻旧说明在子模块固定另一套 JUnit 版本。实际版本以应用使用的父 POM/BOM 为准。
+原有应用测试约定基于 Spring Boot Test、JUnit 5 和 H2。当前项目继承 Spring Boot 4.1.3，其依赖管理中的 JUnit Jupiter 版本为 6.0.3，测试仍使用 `org.junit.jupiter.api` 等 Jupiter API；不要为复刻旧说明在子模块固定另一套 JUnit 版本。实际版本以应用使用的父 POM/BOM 为准。
 
 | 测试需要 | 接入方式 |
 | --- | --- |

@@ -83,8 +83,8 @@
 | 异步与任务 | [Sentinel 集成 & 扩展](https://www.yuque.com/suiyuerufeng-akjad/wind/rzhymfyxz14v6x8g) | Middleware | 九个代码／输出块已完整读取，新增 `guides/flow-control.md` 承接资源、存储轮询及指标；保留 HTTP／Nacos／MQ 使用入口，见 5-I 记录 |
 | 异步与任务 | [RocketMq 集成](https://www.yuque.com/suiyuerufeng-akjad/wind/bc0n3009718yipp7) | Middleware | 已并入 `guides/rocketmq.md`，含命名、环境、发送消费与流控；见 3-B 记录 |
 | 异步与任务 | [Elasticjob 集成](https://www.yuque.com/suiyuerufeng-akjad/wind/naysf7lkyxzy9h6e) | Middleware | 已并入 `guides/scheduled-jobs.md`，含注册、分片、参数及执行职责；见 3-B 记录 |
-| 跨项目组件 | [对象存储 （OSS）集成](https://www.yuque.com/suiyuerufeng-akjad/wind/pc1gu9ukxahqwqe1) | Integration | 公共契约由 `guides/common-apis.md` 承接，阿里云实现归 `guides/alibabacloud/oss.md`；先核原文范围 |
-| 跨项目组件 | [KMS （秘钥管理）集成](https://www.yuque.com/suiyuerufeng-akjad/wind/re1g3mtumxczglfe) | Integration | 公共契约由 `guides/common-apis.md` 承接，阿里云实现归 `guides/alibabacloud/kms.md`；先核原文范围 |
+| 跨项目组件 | [对象存储 （OSS）集成](https://www.yuque.com/suiyuerufeng-akjad/wind/pc1gu9ukxahqwqe1) | Integration | 正文与七块代码已完整对账，含展开的客户端及桶模板接口；公共概念由 `guides/common-apis.md` 承接，操作与限制补入 `guides/alibabacloud/oss.md`，见 5-N |
+| 跨项目组件 | [KMS （秘钥管理）集成](https://www.yuque.com/suiyuerufeng-akjad/wind/re1g3mtumxczglfe) | Integration | 概念、方法表与十七块代码／配置已对账；公共概念、认证迁移、KMS 与文本包装各归既有指南，纠正旧默认顺序和能力泛化，见 5-N |
 | 观测与诊断 | [Wind-Tracer](https://www.yuque.com/suiyuerufeng-akjad/wind/mrzvfd5pz4e8fgd3) | Middleware | `guides/request-tracing.md`；合并复核 |
 | 观测与诊断 | [Trace 相关介绍](https://www.yuque.com/suiyuerufeng-akjad/wind/hbxwcuu4hym4887q) | Middleware | `guides/request-tracing.md`；合并概念说明 |
 | 接口与安全 | [数据脱敏支持](https://www.yuque.com/suiyuerufeng-akjad/wind/oa8ikxo30elb0t0v) | Middleware | `guides/web-server.md；通用脱敏章节待定`；等待并行改造基线确认 |
@@ -97,7 +97,7 @@
 | 接口与安全 | [操作（审计）日志记录支持](https://www.yuque.com/suiyuerufeng-akjad/wind/hlgnav5g047zfccb) | Middleware | 已并入 `guides/web-server.md` 的审计流程、表达式与持久化职责；见 2-D 记录 |
 | 构建与测试 | [Jacoco 测试覆盖率采集](https://www.yuque.com/suiyuerufeng-akjad/wind/fs5w4ahlinrw17gm) | Middleware | 两段完整 XML 已承接到 `development/testing.md`，补 agent 参数、采集／合并／报告与排查；见 5-H 记录 |
 | 构建与测试 | [H2 Mysql 数据库模式自定义函数](https://www.yuque.com/suiyuerufeng-akjad/wind/ul1xwnvczi1oernw) | Middleware | 两段代码和一张接入图已承接到测试指南，补函数注册、SQL 结果、扩展和初始化范围；见 5-H 记录 |
-| 接口与安全 | [SpringBoot 国际化支持](https://www.yuque.com/suiyuerufeng-akjad/wind/vzoygfi6ehphzhvh) | Middleware | `guides/i18n.md` 已有本地／Nacos 译文、回退、格式化与响应字段翻译；待逐篇来源差异复核，不整体重写 |
+| 接口与安全 | [SpringBoot 国际化支持](https://www.yuque.com/suiyuerufeng-akjad/wind/vzoygfi6ehphzhvh) | Middleware | 全文、12 个代码／配置块、配置表与目录图已对账；现有 `guides/i18n.md` 承接，补模板缓存、缺失回退与字段处理边界；见 5-M 记录 |
 | 接口与查询 | [Spring HTTP Interface Client 使用](https://www.yuque.com/suiyuerufeng-akjad/wind/ph4eoqcmpa73zbcq) | Middleware | `guides/http-clients.md`；首批已迁移并验收，见文末记录 |
 | 接口与查询 | [数据查询支持](https://www.yuque.com/suiyuerufeng-akjad/wind/suxgsog84hzlt1m9) | Middleware／Integration | 已并入 `guides/pagination-and-cursors.md`；持久层接法补入 Integration `guides/mybatis-flex.md`，见 2-B 记录 |
 | 接口与查询 | [游标查询处理大表分页查询](https://www.yuque.com/suiyuerufeng-akjad/wind/wp1gkztr78le04sw) | Middleware／Integration | 已并入同一分页指南，包含前后翻页、排序与结束判断；见 2-B 记录 |
@@ -176,6 +176,10 @@
 | 5-H：覆盖率与 H2 函数 | 两篇原文完整承接至现有测试指南，补覆盖率流程、注册与扩展方式 | 三组隔离 Maven 采集条件、真实 H2 及文档代码验证通过；技术与读者审阅完成；未改 POM／实现，未运行全仓或 MySQL |
 | 5-I：Sentinel 规则与观测 | 完整承接九个块，补资源概念、存储轮询、规则生命周期和实际指标名称，连接既有接线页 | 五个真实数据源场景、文档配置类编译及实际指标对象验证通过；未连接 Nacos／数据库、运行 HTTP／MQ 或修改实现 |
 | 5-J：HikariCP 连接池 | 将“数据库相关”原文六项配置合入现有 MySQL 共享配置说明，并补本地配置入口与参数因果 | 当前库绑定与默认值核对、读者审阅及导航检查；不新建数据库架构页，不验证数据库连接或负载 |
+| 5-K：独立本地启动说明 | 按用户补充要求新增本地启动指南，借鉴企业参考的可见流程并以当前代码核对，连接入门导航 | Middleware 与跨项目技术回读、独立读者／隐私审阅；命令仅静态校验，未启动业务应用或连接外部资源 |
+| 5-L：三仓综合审查与修订 | 全文审查 68 篇公开文档，按事实、操作路径、检索与文风修正十项问题 | 16 篇正文定向修订、独立复核及链接检查完成；历史内容保留，未运行真实应用或外部资源 |
+| 5-M：国际化来源对账 | 完整读取来源，对照本地／远程消息、异常与响应字段翻译；在原页和 FAQ 修正必要边界 | 当前 Wind 与本机框架源码核对、技术与读者独立回读完成；代码示例未变，未运行应用或 Nacos |
+| 5-N：OSS／KMS 来源对账 | 两篇来源完整读取，补公共概念、对象操作、密钥／凭据与扩展职责，更新 Integration 五篇既有指南 | 独立复核、应用指纹与定向链接检查通过；保留原代码块及多身份示例，未访问云资源或修改实现 |
 
 HTTP 首批保留原文声明式接口和客户端组配置的主线，以当前 API 模块处理分页泛型，去掉原例中返回 null 的签名提供者和私有项目包名；可选签名、日志的前提另行说明。未进行真实下游、TLS、完整应用扫描或可选组件组合验证。
 
@@ -510,3 +514,55 @@ H2 章节说明默认 FIND_IN_SET 的 1 基位置、0、null 与 Java split 行�
 首段明确实际 Hikari 数据源与 Spring Boot 绑定前提，同时支持本地 application.properties 和 Nacos MYSQL 配置来源。末段说明启动参数、配置发布、已建连接池更新分别由谁负责，未新增刷新能力、连接池监控系统或调优流程。原文的外部文章不递归迁入，必要参数语义由官方 HikariCP 文档及当前依赖核对。
 
 本轮重新读取的项目父版本为 Boot 4.1.3，管理 HikariCP 7.0.2，未沿用上轮 Boot 4.1.0 的缓存判断；未因此展开已排除的升级教程。技术核对仅使用现有依赖的 Binder 和 HikariConfig，不构造 HikariDataSource、不启动连接池或访问数据库。取证入口为 `/private/tmp/wind-hikari-wiki-review/` 的 `source-notes.md`、`technical-facts.md` 和 `binding-verification.json`。
+
+四项基础绑定与默认值检查通过。首次使用的超时值恰好等于库默认，不能独立证明旧属性名被识别；随后仅补一组非默认值对照，原 connectionTimeOut／camelCase 与连字符写法均正确绑定，相关记录为 `non-default-binding-verification.json`。最终正文据此说明当前 Boot 宽松绑定能识别旧写法。技术与独立读者回读通过，六项原值、脱敏及导航检查通过；未修改源码、POM 或执行 Git 写操作。
+
+### 2026-12-04：5-K 本地启动与调试
+
+用户指出本地启动说明分散，要求参考其提供的企业知识库文档。登录需要钉钉扫码，发起浏览器接管后用户完成登录，随后读取页面可见正文、代码及截图可读字段；启动参数和环境变量两块仍加密，未解锁或推造。截图含敏感内容，公开文档不保存原图、企业账号／凭据、业务包名、内部地址或私有文档链接，也不递归访问内部资源目录。
+
+新增 `getting-started/local-development.md`，集中说明实际消费应用的主类与启动模块、工具链、事务与日志装配、IDEA 三类参数输入、本地配置／Nacos 两路线、本地关闭 Kafka、按需组件准备、云身份覆盖以及启动结果与排查。Middleware、Integration、Security、Payment Plugin 以组件库的角色说明，没有要求启动四个独立服务，也没有生成新的示例工程。
+
+参考资料的 gRPC 偏移 100 保留为特定端口映射示例，企业验签开关不推广为 Wind 属性。当前 Nacos 初始化入口未使用常见关闭键跳过初始化；本地配置路线明确不包含该入口。日志开关只认 JVM 系统属性，Kafka 地址／topic 放启动参数，topic 使用最终字符串。云身份区分全局覆盖、残留 OIDC 字段、产品独立身份及 KMS 初始身份；ElasticJob、Security 和支付均按真正消费配置的组件解释，未以 profile 名推断功能全部关闭或自动切入沙箱。
+
+技术回读沿当前源码：JDK 25、Boot 4.1.3，必要版本文字同步根 README、Quick Start 和 Maven 入门页；Wind 版本仍为 4.1.0-SNAPSHOT。期间根 POM 与日志文档由并行工作更新，重新核对相关版本和日志依赖说明，未覆盖该工作。纯本地应用名改放 application.properties 或 JVM 参数，Nacos 启动参数显式提供应用名；编译命令注明实际模块选择，普通 JAR 不冒充可执行包。
+
+证据在 `/private/tmp/wind-local-startup-guide/`：`reference-notes.md` 为脱敏来源记录，`middleware-facts.md`、`cross-project-facts.md` 与相应源码指纹记录当前接入条件；两份技术回执及 `independent-review.md` 记录最终审阅。Shell 块逐字提取后仅做 bash -n，未执行 Maven 构建、启动应用、发送 HTTP 请求、连接配置中心／数据库／云资源或调用支付渠道。最终正文 SHA256 为 `de22d46bdbabc9207f00dd2e3103bfdf10ef8a12ec93b5fee4407730fb871454`；语义核对不代表完整业务应用已在本机运行通过。
+
+新增页已从根 README、Wiki 首页、Quick Start 接入，并链接各项目已有接入指南，专属正文仍由所属项目维护。本轮无部署、外部文档写入、安装或 Git 写操作；被排除的查询构建器与升级教程继续忽略。后续回到国际化等已有正文的来源差异复核。
+
+### 5-L 三仓综合审查与修订
+
+按开发者能否找到入口、理解职责、完成操作并判断结果，全文审查 Middleware 42 篇、Integration 19 篇、Security 7 篇公开文档。先核跨项目职责和操作条件，再检查目录、检索与文字；保留原有三仓分工与专题结构，不以统一模板或删减必要限制代替改进。
+
+用户确认修复后，三组主笔分别处理入门与事实、日志与运维、兄弟仓接入条件，共修改 16 篇公开文档。配置说明统一为只读新公共前缀属性；测试和打包对齐 Boot 4.1.3；补齐短信独立配置键、IM 撤回重试前提。Quick Start 调整为先装配后运行，各仓补直达链接；Trace 总览明确原生 MDC 覆盖与清理规则；日志按任务分节，历史探针和镜像参数完整后置，启动文字改为读者操作说明。
+
+独立复核发现本地启动页仍只给数据库属性、缺少依赖装配，随后在原页补充真实 MySQL JDBC 路线：Starter、运行时驱动、测试库、环境变量及数据源／事务自动配置条件；已有 ORM、JTA 或自定义配置继续复用。两位独立审阅者核对修订与源码，最终无本轮必修遗留。兄弟仓六份候选先审阅，再经限定文件写入许可应用，应用后指纹与审过内容一致。
+
+证据位于 `/private/tmp/wind-wiki-audit-20261204/` 与 `/private/tmp/wind-wiki-fixes-20261204/`。68 篇公开页面的 819 个本地链接／锚点、37 个 XML 块、9 个 JSON 块检查通过；54 个跨仓 GitHub 链接映射本地目标通过，未确认远程发布状态。历史示例代码、表格和原锚点对账通过。未运行业务应用、数据库、消息、云或支付渠道，未修改源码／POM 或执行 Git 写操作。期间检测到 Integration 数据隔离源码的并行变化，保留且未纳入本轮修复；本轮结论不代表该并行工作已验收。
+
+本次收口限于十项文档修订，不代表来源库迁移全部完成。后续仍从国际化等既有正文的来源差异复核继续，已排除的查询构建器及升级教程不恢复。
+
+### 2026-12-08：5-M 国际化来源差异对账
+
+完整读取“SpringBoot 国际化支持”的可见正文、12 个代码／配置块、配置表及资源目录图。页面代码随滚动延迟加载，分段读取到完整 Advice 的方法末尾和最后的 DTO 示例；无未读加密块或附件。来源的本地配置、消息键匹配、中文原句、远程配置、占位符、异常／断言、注解、数据库译文查询及按端限制均在现有指南中有去向。私有应用名称和上下文类型改以通用场景承接，不复制到公开正文。
+
+保持指南结构与所有代码示例，仅补充中文资源文件选项，区分进程启动与国际化初始化成功，将缓存对象准确写为 MessageFormat 模板，并说明强制格式化的无参数查询同样受缓存影响。字段翻译补充缺失结果、可写对象及容器遍历边界，FAQ 同步缓存条件。独立技术回读指出本地缺英文仍可能回退基础中文，最终明确只有消息源及回退资源都缺键时，示例才会把键写回字段；不把字段初值当成统一回退机制。
+
+证据位于 `/private/tmp/wind-i18n-reconciliation-20261208/`：`source-coverage.md` 对账来源信息，`source-contract.md` 与 `source-sha.json` 核对当前 Wind，`framework-evidence.txt` 保存本机 Boot 4.1.3／Spring Context 7.0.11 源码依据，`technical-review.md` 与 `reader-review.md` 绑定最终文稿。25 项生产源码、测试源码与配置无变化；两个现有测试报告期间另有更新，不作为本轮运行证据。指南 19 个代码块及 FAQ 的代码块保持原样，未新增测试或示例工程。
+
+最终定向检查通过：两篇公开页面的 24 个本地链接／锚点有效，20 个代码块与本批修改前一致，JSON 解析、脱敏标记和差异空白检查无错误，正文指纹与两份审阅记录一致。结果见同目录 `final-check.json`，不是全站新一轮运行验收。
+
+本批只修改国际化指南、相关 FAQ 和迁移记录，未改实现、POM、Git 暂存状态或外部文档，也未启动应用、查询 Nacos 或执行其他真实服务操作。国际化来源对账完成后，下一入口是 OSS／KMS 来源与所属 Integration 指南的差异核对；并行变化中的主题待基线确认后定向复核，已排除的文章不恢复。
+
+### 2026-12-08：5-N OSS／KMS 来源差异对账
+
+浏览器完整读取“对象存储（OSS）集成”和“KMS（秘钥管理）集成”。OSS 七块代码包含两段默认折叠的完整接口，展开后逐段读至结尾；KMS 十七块代码／配置及方法表按可见页面核对。两篇未见正文图片、加密块或未读附件。来源中的扩展设想与现有能力分开承接，未将旧类名、旧依赖、OIDC 优先伪流程、延迟初始化必然避免启动失败或自动合规等表述复制成当前承诺。
+
+Integration 的 `common-apis.md` 补对象／Bucket、密钥与凭据托管的概念及平台职责；`alibabacloud/index.md` 增加旧 KMS 创建与解密入口的现行对照。OSS 页补桶管理、复制、单页列举、用户／原生元数据及 stat 字段边界，明确普通 URL 不含授权、自定义域名不能直接套用地址辅助方法。KMS 页补 VersionId、上下文参数、异常诊断、客户端复用与凭据轮换、数据库加密密钥读取时机；分片格式和 Base64 组合限制留在 `infrastructure.md`，产品页互链。认证和多实例代码示例保持不变。
+
+两位专项源码核对者分别查 OSS 与 KMS，主笔整理来源去向；候选由未执笔者独立验收。通过后以五文件白名单、原文件指纹和候选指纹校验，经工具层限定许可写入兄弟仓，未覆盖其既有改动。应用后五篇正文与独立审阅指纹一致，41 个相关非文档源码／配置文件未变。
+
+证据位于 `/private/tmp/wind-oss-kms-reconciliation-20261208/`，包含 `source-coverage.md`、两份专项契约及源码／SDK 清单、`acceptance-review.md`、`candidate-check.json`、`applied.json` 和 `final-check.json`。五篇文档的 75 个本地及跨仓映射链接／锚点检查通过，27 个原代码块逐字保留；没有新增或运行测试，也没有取密、加解密、上传下载、云资源或生产操作。远程发布状态未验证，Git 暂存状态未改。期间 Middleware 的测试文件迁移属于并行工作，保留且未纳入本批准出结论。
+
+本批两篇来源完成对账，整体迁移仍按剩余来源逐篇收口。下一入口为验证码／MFA 来源与 Security 指南的差异复核；已排除文章不恢复。

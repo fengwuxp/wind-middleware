@@ -196,13 +196,21 @@ TraceMdcBridge 已移除，Tracer 不再写入或清空原生 MDC。内置模板
 
 ## 扩展与运行边界
 
-Kafka 配置在补读系统属性后校验；Producer 生命周期隔离停止期间的晚到实例与重启实例。消息转换保留 Throwable 占位参数，具体脱敏范围如下。
+### 脱敏规则与容器
+
+消息转换保留 Throwable 占位参数，具体脱敏范围如下。
 
 字段上的 `@Sensitive` 与类上的 `@Sensitive(names=...)` 均可独立触发规则，只有空类标记时不会默认脱敏全部字段。打印器调用内置 `MapObjectMasker` 前复用 `WindDeepCopyUtils` 复制字段输入，保护原嵌套 Map/List；直接使用 `MapObjectMasker` 仍按原契约修改输入。自定义 masker 的副作用仍由其契约决定，未扩大为任意对象无副作用保证。
 
 已注册敏感 DTO 直接作为参数，或放入 List、Object[]、Map 值及其组合，都进入同一对象规则处理。Map 值包装不会要求使用者重复注册 DTO 规则；没有命中对象或容器规则时继续保留原 formattedMessage。该转换器作用于使用它的 `%msg` 输出，不自动扫描任意字符串、MDC、异常堆栈或 Map 键，也不提供调用瞬间的参数深快照。
 
 Map 的 String 键使用 `Map.class` 通用规则或已有字段级 Map 规则，不新增具体 Map 运行类型的逐键覆盖与回退层。仅注册 `LinkedHashMap.class` 等具体类型不会触发键脱敏；Map 值中的敏感 DTO 仍按其自身规则处理。
+
+脱敏失败仍回退原始格式化消息，不保证回退结果已经脱敏，也不保证任意用户 masker 无副作用或调用时的对象深快照。
+
+### 异步事件与生命周期
+
+Kafka 配置在补读系统属性后校验；Producer 生命周期隔离停止期间的晚到实例与重启实例。
 
 直接使用 KafkaAppender 时，支持延迟处理的事件会在异步交接前原地准备 MDC、线程名等字段，仍向策略和 fallback 传递原事件。普通 Kafka stop 不关闭共享 fallback；LoggerContext 复位或关闭时停止仍挂接的失败目标，其他 Context 的失败目标生命周期由调用方管理。
 
@@ -212,14 +220,17 @@ Map 的 String 键使用 `Map.class` 通用规则或已有字段级 Map 规则�
 
 - 任意自定义异步组合、任意线程池的上下文自动传播，以及共享可变上下文的并发写隔离。
 - 发送与关闭之间的完整在途排空保证、任意自定义异步 fallback 的反馈隔离、持久补投。
-- 原脱敏失败回退的安全收敛、任意用户 masker 无副作用、调用时对象深快照。
 - TurboFilter 等级探测不修改 MDC：为兼容原 `%X` 和 Sifting 读取点，目前仍保留这个副作用。
 
-Kafka 专项修正已移除内部自日志延迟队列：`org.apache.kafka` 及其子包日志不进入当前 Kafka 目标，也不转发失败 Appender；原文件/控制台路由仍可输出它们。只有 Kafka 目标的应用需另外配置本地输出才能保留这些诊断。普通业务日志不受该命名空间规则影响。
+自定义 Appender 的生命周期与超时仍由其实现负责。Kafka 模拟 Producer 测试不等于真实 broker、网络或生产吞吐验收。
+
+### Kafka 自日志与失败诊断
+
+当前 KafkaAppender 不维护内部自日志延迟队列：`org.apache.kafka` 及其子包日志不进入当前 Kafka 目标，也不转发失败 Appender；原文件/控制台路由仍可输出它们。只有 Kafka 目标的应用需另外配置本地输出才能保留这些诊断。普通业务日志不受该命名空间规则影响。
 
 内置异步发送策略每次发送最多通知一次失败；失败处理自身抛出的异常不触发第二次通知。Appender 使用 Logback 原生同线程重入保护，防止自定义工厂或策略打日志后等待自身创建；保护在同一实例重启时保持，不增加发送队列。
 
-Kafka 发送失败的诊断与 fallback 分开：fallback 接收原事件，Appender 在其后独立尝试向 Logback Status 报告失败及异常类型，不要求挂接 fallback。诊断复用 Logback 默认限频窗口，当前每个 Appender 每 30 分钟最多两次；限频不减少失败事件分发，同一实例重启也不重置窗口。新增状态只关联 Appender 并记录异常类型，不包含日志正文、Producer 配置或异常原文。StatusListener 的普通运行异常不改变原 fallback 结果，但监听器仍同步执行，应尽快返回。
+Kafka 发送失败的诊断与 fallback 分开：fallback 接收原事件，Appender 在其后独立尝试向 Logback Status 报告失败及异常类型，不要求挂接 fallback。诊断复用 Logback 默认限频窗口，当前每个 Appender 每 30 分钟最多两次；限频不减少失败事件分发，同一实例重启也不重置窗口。发送失败状态只关联 Appender 并记录异常类型，不包含日志正文、Producer 配置或异常原文。StatusListener 的普通运行异常不改变原 fallback 结果，但监听器仍同步执行，应尽快返回。
 
 Status 是有限的进程内诊断，不是告警或完整失败计数；可通过当前 LoggerContext 的 StatusManager 查询，若要控制台实时显示，可在 Logback 配置中添加原生监听器：
 
@@ -229,9 +240,9 @@ Status 是有限的进程内诊断，不是告警或完整失败计数；可通�
 
 此监听器显示所有组件状态。若自定义监听器抛异常，Logback 可能未保存本条状态；自定义 DeliveryStrategy 未回调的失败也无法由 Appender 推断。配置和 Producer 创建失败仍使用原诊断路径，不重复报告为 Kafka 发送失败。
 
-HostName、ContextName 内置 key 策略每次返回缓存键的独立副本，调用方修改结果不会污染后续消息；原四字节 hash、null 和生命周期行为保持。
+### 键策略扩展
 
-自定义 Appender 的生命周期与超时仍由其实现负责。Kafka 模拟 Producer 测试不等于真实 broker、网络或生产吞吐验收。
+HostName、ContextName 内置 key 策略每次返回缓存键的独立副本，调用方修改结果不会污染后续消息；原四字节 hash、null 和生命周期行为保持。
 
 ## 测试与设计资料
 

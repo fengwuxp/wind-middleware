@@ -92,7 +92,7 @@ wind.infrastructure.provider.group=GLOBAL,APP
 
 ### 阿里云公共配置与应用覆盖
 
-一个应用需要阿里云公共配置，同时维护自己的差异时，可以使用前面的 `GLOBAL,APP` 组合。以下应用名为 `wind-demo`，新旧公共前缀属性均未设置，用示例业务属性展示读取结果。
+一个应用需要阿里云公共配置，同时维护自己的差异时，可以使用前面的 `GLOBAL,APP` 组合。以下应用名为 `wind-demo`，未设置 `wind.app.infrastructure.config.name`，用示例业务属性展示读取结果。
 
 在 `GLOBAL / alibaba_cloud.properties` 中发布公共值。
 
@@ -120,7 +120,7 @@ wind.infrastructure.provider.name=DEFAULT,ALIBABA_CLOUD
 wind.infrastructure.provider.group=GLOBAL,APP
 ```
 
-以应用名 `wind-demo` 且未设置新旧公共前缀为例，加载器先遍历提供方，再遍历该提供方的所有分组，读取顺序为下面四份文件。
+以应用名 `wind-demo` 且未设置 `wind.app.infrastructure.config.name` 为例，加载器先遍历提供方，再遍历该提供方的所有分组，读取顺序为下面四份文件。
 
 1. `GLOBAL / default.properties`
 2. `APP / wind-demo-default.properties`
@@ -164,7 +164,7 @@ wind.app.middleware.types=MYSQL
 wind.mysql.name=inventory
 ```
 
-此时提供方配置读取 `APP / shared-alibaba_cloud.properties`，Wind 配置读取 `WIND / shared-wind.properties`，MySQL 读取 `MYSQL / inventory-mysql.properties`，应用自己的业务配置继续读取 `APP / wind-demo.properties`。新旧公共前缀同时存在时，以新属性为准。迁移旧属性后，保持相同的值即可继续使用原来的公共配置文件。
+此时提供方配置读取 `APP / shared-alibaba_cloud.properties`，Wind 配置读取 `WIND / shared-wind.properties`，MySQL 读取 `MYSQL / inventory-mysql.properties`，应用自己的业务配置继续读取 `APP / wind-demo.properties`。旧键 `wind.server.middleware.share.name` 已停止读取，需迁移到 `wind.app.infrastructure.config.name`；保持相同的值即可继续使用原来的公共配置文件。
 
 普通应用配置使用 Properties 格式。Sentinel 规则使用 JSON。项目使用 Redisson 时，Redis 分支读取 `REDIS / {名称}-redisson.yaml`，并将文本交给 Redisson 配置属性。选择 `DYNAMIC_TP` 后，Wind 根据 classpath 生成 YAML 配置描述并读取属性；Dynamic TP 的线程池注册和运行时刷新还需对应组件参与，接入条件见[异步任务与执行限制](async-tasks.md)。
 

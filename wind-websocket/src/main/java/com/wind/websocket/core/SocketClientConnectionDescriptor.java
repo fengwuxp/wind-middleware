@@ -2,10 +2,11 @@ package com.wind.websocket.core;
 
 import com.wind.core.ObjectReadonlyMetadata;
 import com.wind.websocket.WindWebSocketMetadataNames;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Null;
+import org.jspecify.annotations.Nullable;
+
 import java.time.LocalDateTime;
 
 /**
@@ -26,6 +27,14 @@ public interface SocketClientConnectionDescriptor extends ObjectReadonlyMetadata
      * @return 获取连接关联的会话 id
      */
     String getSessionId();
+
+    /**
+     * @return 客户端来源
+     */
+    @Nullable
+    default String getOrigin() {
+        return getMetadataValue(WindWebSocketMetadataNames.ORIGIN_NAME);
+    }
 
     /**
      * @return 客户端唯一标识，可以在创建连接时通过参数传递

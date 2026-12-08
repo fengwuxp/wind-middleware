@@ -13,6 +13,11 @@ public final class WindWebSocketMetadataNames {
     }
 
     /**
+     * 客户端来源
+     */
+    public static final String ORIGIN_NAME = "origin";
+
+    /**
      * 客户端id
      */
     public static final String CLIENT_ID_NAME = "clientId";

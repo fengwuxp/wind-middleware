@@ -140,6 +140,10 @@ public final class RestfulApiRespFactory {
             // 401
             return unAuthorized(errorMessage);
         }
+        if (GlobalExceptionLogDecisionMaker.isSpringSecurityAccessDeniedException(throwable)) {
+            // 403
+            return forBidden(errorMessage);
+        }
         if (throwable instanceof BaseException baseException) {
             ExceptionCode code = baseException.getCode();
             if (code instanceof DefaultExceptionCode) {

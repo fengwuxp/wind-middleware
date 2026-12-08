@@ -3,9 +3,10 @@ package com.wind.websocket.core;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Null;
 import lombok.experimental.FieldNameConstants;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 会话消息发送者，可以是用户、系统、机器人等
@@ -15,11 +16,11 @@ import lombok.experimental.FieldNameConstants;
  **/
 @FieldNameConstants
 @JsonIgnoreProperties(ignoreUnknown = true)
-public record WindSessionMessageActor(@NotNull String id, @Null String name, @NotNull DefaultSessionMessageActorType type) {
+public record WindSessionMessageActor(@NotBlank String id, @Nullable String name, @NotNull DefaultSessionMessageActorType type) {
 
     @JsonCreator
     public WindSessionMessageActor(@JsonProperty(Fields.id) String id,
-                                   @JsonProperty(Fields.name) @Null String name,
+                                   @JsonProperty(Fields.name) @Nullable String name,
                                    @JsonProperty(Fields.type) DefaultSessionMessageActorType type) {
         this.id = id;
         this.name = name;

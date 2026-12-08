@@ -10,7 +10,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
- * 会话状态变更命令
+ * 服务端完成会话状态更新后广播的状态通知。
+ * 保留 Command 类型名以兼容已有消息协议，不作为客户端状态操作入口。
  *
  * @author wuxp
  * @date 2025-12-17 16:34

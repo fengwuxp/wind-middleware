@@ -101,6 +101,7 @@
         <json-path.version>2.9.0</json-path.version>
         <bouncycastle.version>1.83</bouncycastle.version>
         <error_prone_annotations.version>2.42.0</error_prone_annotations.version>
+        <owasp-html-sanitizer.version>20261110.1</owasp-html-sanitizer.version>
         <podam.version>8.0.2.RELEASE</podam.version>
     </properties>
 
@@ -624,6 +625,12 @@
                 <groupId>com.google.errorprone</groupId>
                 <artifactId>error_prone_annotations</artifactId>
                 <version>${error_prone_annotations.version}</version>
+            </dependency>
+            <!-- Source: https://mvnrepository.com/artifact/com.googlecode.owasp-java-html-sanitizer/owasp-java-html-sanitizer -->
+            <dependency>
+                <groupId>com.googlecode.owasp-java-html-sanitizer</groupId>
+                <artifactId>owasp-java-html-sanitizer</artifactId>
+                <version>${owasp-html-sanitizer.version}</version>
             </dependency>
             <dependency>
                 <groupId>uk.co.jemos.podam</groupId>

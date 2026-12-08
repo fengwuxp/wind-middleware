@@ -52,7 +52,7 @@ public record RequestSignFilter(SignatureHttpHeaderNames headerNames, ApiSecretA
      */
     public static final AtomicLong SIGNATURE_TIMESTAMP_VALIDITY_PERIOD = new AtomicLong(5 * 60 * 1000L);
 
-    private static final String SIGAN_VERIFY_ERROR_MESSAGE = "sign verify error";
+    private static final String SIGN_VERIFY_ERROR_MESSAGE = "sign verify error";
 
     public RequestSignFilter(ApiSecretAccountProvider accountProvider, Collection<RequestMatcher> ignoreRequestMatchers) {
         this(new SignatureHttpHeaderNames(), accountProvider, ignoreRequestMatchers);
@@ -80,7 +80,7 @@ public record RequestSignFilter(SignatureHttpHeaderNames headerNames, ApiSecretA
         boolean signRequireBody = ApiSignatureRequest.signRequireRequestBody(request.getContentType());
         HttpServletRequest httpRequest = signRequireBody ? new RepeatableReadRequestWrapper(request) : request;
         if (isInvalidTimestamp(request.getHeader(headerNames.timestamp()))) {
-            badRequest(response, SIGAN_VERIFY_ERROR_MESSAGE);
+            badRequest(response, SIGN_VERIFY_ERROR_MESSAGE);
             return;
         }
         ApiSignatureRequest signatureRequest = buildSignatureRequest(httpRequest, signRequireBody);
@@ -107,7 +107,7 @@ public record RequestSignFilter(SignatureHttpHeaderNames headerNames, ApiSecretA
             }
         }
         log.error("sign verify error, signature request = {}", signatureRequest);
-        badRequest(response, SIGAN_VERIFY_ERROR_MESSAGE);
+        badRequest(response, SIGN_VERIFY_ERROR_MESSAGE);
     }
 
     private void badRequest(HttpServletResponse response, String message) {

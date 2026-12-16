@@ -15,6 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -24,6 +25,7 @@ import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -37,6 +39,35 @@ class FileMimeTypeDetectUtilsContentTests {
 
     @TempDir
     Path directory;
+
+    @Test
+    void testMp4ContainerBrandsAreDetectedWithoutFilename() throws IOException {
+        Path file = directory.resolve("video.bin");
+        for (String brands : new String[]{"isomiso2avc1mp41", "isomiso6", "iso5iso6mp41", "avc1iso2mp41", "mp41isom", "mp42isom"}) {
+            Files.write(file, fileTypeBox(brands));
+            assertEquals("video/mp4", FileMimeTypeDetectUtils.detectContent(file), brands);
+        }
+    }
+
+    @Test
+    void testOtherContainersAndTruncatedFileTypeBoxAreNotMp4() throws IOException {
+        Path file = directory.resolve("video.mp4");
+        for (String brands : new String[]{"qt  qt  ", "M4A isomiso2", "avifmif1isom", "heicmif1isom"}) {
+            Files.write(file, fileTypeBox(brands));
+            assertNotEquals("video/mp4", FileMimeTypeDetectUtils.detectContent(file), brands);
+        }
+        byte[] truncated = fileTypeBox("isomiso6");
+        truncated[3] = 32;
+        Files.write(file, truncated);
+        assertNotEquals("video/mp4", FileMimeTypeDetectUtils.detectContent(file));
+    }
+
+    private byte[] fileTypeBox(String brands) {
+        byte[] codes = brands.getBytes(StandardCharsets.US_ASCII);
+        int size = 12 + codes.length;
+        return ByteBuffer.allocate(size).putInt(size).put("ftyp".getBytes(StandardCharsets.US_ASCII))
+                .put(codes, 0, 4).putInt(0).put(codes, 4, codes.length - 4).array();
+    }
 
     @Test
     void testPlainZipIsNotPromotedByOfficeFilename() throws Exception {

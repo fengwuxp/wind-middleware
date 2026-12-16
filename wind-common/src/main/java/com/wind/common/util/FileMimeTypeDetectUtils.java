@@ -32,11 +32,14 @@ import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 文件 MimeType 检测工具类
@@ -54,7 +57,49 @@ public final class FileMimeTypeDetectUtils {
 
     private static final String OLE_MIME_TYPE = "application/x-tika-msoffice";
 
+    private static final String QUICKTIME_MIME_TYPE = "video/quicktime";
+
+    private static final String MP4_MIME_TYPE = "video/mp4";
+
+    private static final String WORD_MIME_TYPE = "application/msword";
+
+    private static final String EXCEL_MIME_TYPE = "application/vnd.ms-excel";
+
+    private static final String POWERPOINT_MIME_TYPE = "application/vnd.ms-powerpoint";
+
+    private static final String CONTENT_TYPES_ENTRY = "[Content_Types].xml";
+
+    private static final String ENCRYPTED_PACKAGE_ENTRY = "EncryptedPackage";
+
+    private static final String WORD_DOCUMENT_ENTRY = "WordDocument";
+
+    private static final String EXCEL_WORKBOOK_ENTRY = "Workbook";
+
+    private static final String EXCEL_LEGACY_WORKBOOK_ENTRY = "Book";
+
+    private static final String POWERPOINT_DOCUMENT_ENTRY = "PowerPoint Document";
+
+    private static final String DETECT_MIME_TYPE_ERROR_MESSAGE = "detect mimeType exception";
+
+    private static final String FTYP_BOX_TYPE = "ftyp";
+
+    private static final int FTYP_SCAN_LENGTH = 256;
+
+    // 当前识别要求 ftyp 盒包含主品牌和至少一个兼容品牌。
+    private static final int FTYP_MIN_SIZE = 20;
+
+    private static final int FTYP_TYPE_OFFSET = 4;
+
+    private static final int FTYP_MAJOR_BRAND_OFFSET = 8;
+
+    private static final int FTYP_COMPATIBLE_BRANDS_OFFSET = 16;
+
+    private static final int FTYP_BRAND_LENGTH = 4;
+
     private static final MimeTypes MIME_TYPES = MimeTypes.getDefaultMimeTypes();
+
+    private static final Set<String> MP4_BRANDS = Set.of("isom", "iso2", "iso3", "iso4", "iso5", "iso6",
+            "iso7", "iso8", "iso9", "avc1", "mp41", "mp42");
 
     private static final Map<String, String> OFFICE_MIME_TYPES = Map.of(
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -115,7 +160,7 @@ public final class FileMimeTypeDetectUtils {
         try (InputStream input = Files.newInputStream(file.toPath())) {
             return detect(input, file.getName());
         } catch (IOException exception) {
-            throw new BaseException(DefaultExceptionCode.COMMON_FRIENDLY_ERROR, "detect mimeType exception", exception);
+            throw new BaseException(DefaultExceptionCode.COMMON_FRIENDLY_ERROR, DETECT_MIME_TYPE_ERROR_MESSAGE, exception);
         }
     }
 
@@ -146,8 +191,20 @@ public final class FileMimeTypeDetectUtils {
             }
         } catch (IOException exception) {
             log.error("detect mimeType exception, filename = {}, message = {}", filename, exception.getMessage(), exception);
-            throw new BaseException(DefaultExceptionCode.COMMON_FRIENDLY_ERROR, "detect mimeType exception", exception);
+            throw new BaseException(DefaultExceptionCode.COMMON_FRIENDLY_ERROR, DETECT_MIME_TYPE_ERROR_MESSAGE, exception);
         }
+    }
+
+    /**
+     * 根据文件名映射 MIME，支持同一格式的不同后缀，不读取文件内容。
+     * 此结果仅用于名称兼容性判断，不能替代内容检测或上传白名单。
+     *
+     * @param filename 带有扩展名的文件名
+     * @return 文件名对应的 MIME，无法识别时返回 application/octet-stream
+     */
+    @NotBlank
+    public static String detectByFilename(@NotBlank String filename) {
+        return TIKA.detect(filename);
     }
 
     /**
@@ -165,6 +222,9 @@ public final class FileMimeTypeDetectUtils {
         try (BufferedInputStream input = new BufferedInputStream(Files.newInputStream(path))) {
             magic = FileMagic.valueOf(input);
             mimeType = MIME_TYPES.detect(input, new Metadata()).toString();
+            if (QUICKTIME_MIME_TYPE.equals(mimeType) && hasMp4Brands(input)) {
+                return MP4_MIME_TYPE;
+            }
         }
         if (magic == FileMagic.OLE2) {
             return detectOle(path);
@@ -173,6 +233,29 @@ public final class FileMimeTypeDetectUtils {
             return detectZip(path);
         }
         return mimeType;
+    }
+
+    // Tika 将部分 ISO BMFF 文件归为 QuickTime。仅检查首个 ftyp 盒的品牌，不借用上传后缀，也不解析媒体轨道。
+    private static boolean hasMp4Brands(InputStream input) throws IOException {
+        byte[] header = input.readNBytes(FTYP_SCAN_LENGTH);
+        if (header.length < FTYP_MIN_SIZE || !FTYP_BOX_TYPE.equals(new String(header, FTYP_TYPE_OFFSET, FTYP_BRAND_LENGTH, StandardCharsets.US_ASCII))) {
+            return false;
+        }
+        int size = ByteBuffer.wrap(header).getInt();
+        if (size < FTYP_MIN_SIZE || size > header.length || size % FTYP_BRAND_LENGTH != 0) {
+            return false;
+        }
+        String majorBrand = new String(header, FTYP_MAJOR_BRAND_OFFSET, FTYP_BRAND_LENGTH, StandardCharsets.US_ASCII);
+        if (!MP4_BRANDS.contains(majorBrand)) {
+            return false;
+        }
+        for (int offset = FTYP_COMPATIBLE_BRANDS_OFFSET; offset < size; offset += FTYP_BRAND_LENGTH) {
+            String compatibleBrand = new String(header, offset, FTYP_BRAND_LENGTH, StandardCharsets.US_ASCII);
+            if (MP4_BRANDS.contains(compatibleBrand)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String detectZip(Path path) throws IOException {
@@ -187,7 +270,7 @@ public final class FileMimeTypeDetectUtils {
                     throw new IOException("文件的压缩包条目过多");
                 }
             }
-            if (source.getEntry("[Content_Types].xml") == null) {
+            if (source.getEntry(CONTENT_TYPES_ENTRY) == null) {
                 return ZIP_MIME_TYPE;
             }
             try (OPCPackage container = OPCPackage.open(source)) {
@@ -221,12 +304,12 @@ public final class FileMimeTypeDetectUtils {
     private static String detectOle(Path path) throws IOException {
         try (POIFSFileSystem container = new POIFSFileSystem(path.toFile(), true)) {
             DirectoryNode root = container.getRoot();
-            if (root.hasEntry("EncryptedPackage")) {
+            if (root.hasEntry(ENCRYPTED_PACKAGE_ENTRY)) {
                 return OLE_MIME_TYPE;
             }
-            boolean word = hasDocument(root, "WordDocument");
-            boolean excel = hasDocument(root, "Workbook") || hasDocument(root, "Book");
-            boolean powerpoint = hasDocument(root, "PowerPoint Document");
+            boolean word = hasDocument(root, WORD_DOCUMENT_ENTRY);
+            boolean excel = hasDocument(root, EXCEL_WORKBOOK_ENTRY) || hasDocument(root, EXCEL_LEGACY_WORKBOOK_ENTRY);
+            boolean powerpoint = hasDocument(root, POWERPOINT_DOCUMENT_ENTRY);
             int matches = 0;
             if (word) {
                 matches++;
@@ -241,12 +324,12 @@ public final class FileMimeTypeDetectUtils {
                 return OLE_MIME_TYPE;
             }
             if (word) {
-                return "application/msword";
+                return WORD_MIME_TYPE;
             }
             if (excel) {
-                return "application/vnd.ms-excel";
+                return EXCEL_MIME_TYPE;
             }
-            return "application/vnd.ms-powerpoint";
+            return POWERPOINT_MIME_TYPE;
         }
     }
 

@@ -33,6 +33,15 @@ class FileMimeTypeDetectUtilsTests {
     }
 
     @Test
+    void testFilenameMappingPreservesLegacyMimeAliases() {
+        for (String filename : new String[]{"picture.jpg", "picture.jpeg", "picture.jpe", "picture.jfif"}) {
+            Assertions.assertEquals("image/jpeg", FileMimeTypeDetectUtils.detectByFilename(filename));
+        }
+        Assertions.assertEquals("application/msword", FileMimeTypeDetectUtils.detectByFilename("document.dot"));
+        Assertions.assertEquals("application/vnd.ms-excel", FileMimeTypeDetectUtils.detectByFilename("workbook.xlt"));
+    }
+
+    @Test
     void testFileDetectionClosesItsOwnStream() throws IOException {
         Path file = directory.resolve("document.pdf");
         TrackingInputStream input = new TrackingInputStream();

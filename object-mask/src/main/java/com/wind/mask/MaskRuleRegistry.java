@@ -61,7 +61,7 @@ public class MaskRuleRegistry {
     }
 
     public boolean hasRule(@NotNull Class<?> clazz) {
-        MaskRuleGroup group = groups.getOrDefault(clazz,MaskRuleGroup.EMPTY);
+        MaskRuleGroup group = groups.getOrDefault(clazz, MaskRuleGroup.EMPTY);
         return group.isNotEmpty();
     }
 

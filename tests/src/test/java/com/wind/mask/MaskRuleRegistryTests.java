@@ -56,6 +56,32 @@ class MaskRuleRegistryTests {
         Assertions.assertFalse(registry.requireMask(PlainValue.class));
     }
 
+    @Test
+    void testNonEmptyRuleGroupIgnoresNullNamesAndKeys() {
+        MaskRuleGroup rules = MaskRuleGroup.builder().form(PlainValue.class)
+                .of(WindMasker.ASTERISK, "secret").last();
+
+        Assertions.assertNull(rules.matchesWithName(null));
+        Assertions.assertNull(rules.matchesWithKey(null));
+        Assertions.assertNotNull(rules.matchesWithName("secret"));
+        Assertions.assertNotNull(rules.matchesWithKey("clientSecret"));
+    }
+
+    @Test
+    void testRuleMatchingRetainsCaseAndPatternSemantics() {
+        MaskRule suffix = MaskRule.mark("secret", WindMasker.ASTERISK);
+        MaskRule exact = MaskRule.mark("^password$", WindMasker.ASTERISK);
+
+        Assertions.assertFalse(suffix.matches(null));
+        for (int attempt = 0; attempt < 3; attempt++) {
+            Assertions.assertTrue(suffix.matches("clientSecret"));
+            Assertions.assertTrue(suffix.matches("SECRET"));
+            Assertions.assertFalse(suffix.matches("secretPolicy"));
+            Assertions.assertTrue(exact.matches("PASSWORD"));
+            Assertions.assertFalse(exact.matches("passwordPolicy"));
+        }
+    }
+
     private static class FieldAnnotatedValue {
 
         @Sensitive

@@ -4,6 +4,8 @@ import com.wind.common.WindConstants;
 import com.wind.common.exception.AssertUtils;
 import com.wind.mask.masker.MaskerFactory;
 import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.Nullable;
+import org.springframework.util.ConcurrentReferenceHashMap;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -25,6 +27,8 @@ import java.util.regex.Pattern;
  */
 public record MaskRule(@NotNull String name, @NotNull Set<String> keys, @SuppressWarnings("rawtypes") WindMasker masker) {
 
+    private static final Map<String, Pattern> PATTERN_CACHE = new ConcurrentReferenceHashMap<>();
+
     private static final String[] REGEX_PARTS = {"*", "$", "^", "+"};
 
     @SuppressWarnings("rawtypes")
@@ -36,8 +40,11 @@ public record MaskRule(@NotNull String name, @NotNull Set<String> keys, @Suppres
         return Objects.equals(name, this.name);
     }
 
-    boolean matches(String name) {
-        return eq(name) || convertPattern(this.name).matcher(name).matches();
+    boolean matches(@Nullable String name) {
+        if (name == null) {
+            return false;
+        }
+        return eq(name) || PATTERN_CACHE.computeIfAbsent(this.name, MaskRule::convertPattern).matcher(name).matches();
     }
 
     /**

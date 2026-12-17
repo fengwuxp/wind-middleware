@@ -54,26 +54,35 @@ public record MaskRuleGroup(@NotNull Class<?> target, @NotNull Map<String, MaskR
             if (annotation == null) {
                 return null;
             }
-            return new MaskRule(name, Arrays.asList(annotation.names()), MaskerFactory.getMasker(annotation.masker()));
+            return fieldRule(field, annotation);
         });
     }
 
+    private static MaskRule fieldRule(Field field, Sensitive annotation) {
+        String[] names = annotation.names();
+        var masker = annotation.masker();
+        // 类级 names 选择字段，只有字段级 names 需要脱敏器支持字段值内部的键。
+        AssertUtils.isTrue(names.length == 0 || masker == WindMasker.class || ObjectMasker.class.isAssignableFrom(masker),
+                "字段 " + field.getDeclaringClass().getName() + "." + field.getName()
+                        + " 的 @Sensitive.names 需要 ObjectMasker，当前为 " + masker.getName());
+        return MaskRule.mark(field.getName(), MaskerFactory.getMasker(masker), names);
+    }
 
     boolean isNotEmpty() {
         return !rules.isEmpty();
     }
 
     @Nullable
-    public MaskRule matchesWithName(String fieldName) {
-        if (fieldName == null && rules.isEmpty()) {
+    public MaskRule matchesWithName(@Nullable String fieldName) {
+        if (fieldName == null || rules.isEmpty()) {
             return null;
         }
         return rules.get(fieldName);
     }
 
     @Nullable
-    public MaskRule matchesWithKey(String key) {
-        if (key == null && rules.isEmpty()) {
+    public MaskRule matchesWithKey(@Nullable String key) {
+        if (key == null || rules.isEmpty()) {
             return null;
         }
         return rules.values().stream()
@@ -223,7 +232,7 @@ public record MaskRuleGroup(@NotNull Class<?> target, @NotNull Map<String, MaskR
             }
             for (Field field : WindReflectUtils.findFields(clazz, Sensitive.class)) {
                 Sensitive annotation = field.getAnnotation(Sensitive.class);
-                result.add(MaskRule.mark(field.getName(), MaskerFactory.getMasker(annotation.masker()), annotation.names()));
+                result.add(fieldRule(field, annotation));
             }
             return result;
         }

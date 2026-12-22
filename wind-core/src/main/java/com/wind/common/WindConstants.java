@@ -284,6 +284,11 @@ public final class WindConstants {
     public static final String ISOLATION_WORKSPACE_ID_ATTRIBUTE_NAME = "ISOLATION_WORKSPACE_ID";
 
     /**
+     * 用户隔离上下文中数据所属用户 ID 的属性名。
+     */
+    public static final String ISOLATION_USER_ID_ATTRIBUTE_NAME = "ISOLATION_USER_ID";
+
+    /**
      * trace id http header name
      */
     public static final String WIND_TRANCE_ID_HEADER_NAME = "Wind-Trace-Id";

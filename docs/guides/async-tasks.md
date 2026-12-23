@@ -4,7 +4,7 @@
 
 例如，允许同时处理 10 项任务，不等于每秒只能开始 10 项；每秒补充 100 个令牌，也不保证正在执行的任务不超过 100 项。应用按线程、数据库连接、下游配额等实际资源选择限制，并决定超限后丢弃、返回失败还是重新调度。
 
-本文的任务装饰器位于 `com.wind.middleware:wind-common`，使用 Wind `4.1.0-SNAPSHOT`、JDK 25。Dynamic TP 是独立的可选线程池管理能力，其配置发现与版本条件放在后半篇。
+本文的任务装饰器位于 `com.wind.middleware:wind-common`，使用 Wind `4.1.0-SNAPSHOT`、JDK 25。可以分别[验证并发限制](#在线程池中验证并发限制)、[设置速率额度](#速率额度补充方式与超限结果)或[组合两种限制](#同时限制并发和速率)。需要动态调整线程池时，参见 [Dynamic TP 接入条件](#dynamic-tp)。
 
 ## 从提交任务到进入受保护代码
 
@@ -30,7 +30,7 @@
 
 ## 在线程池中验证并发限制
 
-应用已导入 Wind BOM，在使用装饰器的模块加入：
+导入 Wind BOM 后，在使用装饰器的模块加入以下依赖。
 
 ```xml
 <dependency>
@@ -39,50 +39,75 @@
 </dependency>
 ```
 
-下面完整主类可保存为 `src/test/java/com/example/tasks/ConcurrentTaskExample.java`。它向五线程、有界队列的执行器提交五个任务，最多三项同时进入受保护段。`work` 中的打印用于观察实际执行，接入时替换成应用已有的调用。
+把下面的主类保存为 `src/test/java/com/example/tasks/ConcurrentTaskExample.java`，在 IDE 中运行 `main`。线程池有两个线程，装饰器只有一个许可。第一个任务拿到许可后等待主线程放行。此时第二个线程仍能接收任务，但拿不到许可，等待 200 ms 后应当报错。第一个任务退出后，再提交一次应当成功。
 
 ```java
 package com.example.tasks;
 
+import com.wind.common.exception.BaseException;
 import com.wind.common.executor.ConcurrencyLimiterTaskDecorator;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class ConcurrentTaskExample {
     public static void main(String[] args) throws Exception {
         var limit = ConcurrencyLimiterTaskDecorator.withConcurrency(
-                "partner-api", Duration.ofMillis(500), 3);
-        try (var executor = new ThreadPoolExecutor(5, 5, 0, TimeUnit.SECONDS,
-                new ArrayBlockingQueue<>(16), new ThreadPoolExecutor.AbortPolicy())) {
-            var results = new ArrayList<Future<?>>();
-            for (int i = 1; i <= 5; i++) {
-                int taskId = i;
-                Runnable work = () -> System.out.println("执行任务 " + taskId);
-                results.add(executor.submit(limit.decorate(work)));
-            }
-            for (var result : results) {
+                "partner-api", Duration.ofMillis(200), 1);
+        var entered = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var calls = new AtomicInteger();
+        Runnable probe = limit.decorate(calls::incrementAndGet);
+        try (var executor = new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.AbortPolicy())) {
+            var first = executor.submit(limit.decorate(() -> {
+                entered.countDown();
                 try {
-                    result.get();
-                } catch (ExecutionException exception) {
-                    System.err.println("任务失败：" + exception.getCause().getMessage());
+                    if (!release.await(10, TimeUnit.SECONDS)) {
+                        throw new AssertionError("等待放行超时");
+                    }
+                } catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException(exception);
                 }
+            }));
+            try {
+                if (!entered.await(3, TimeUnit.SECONDS)) {
+                    throw new AssertionError("第一个任务未进入");
+                }
+                executor.submit(probe).get(3, TimeUnit.SECONDS);
+                throw new AssertionError("许可占满时应拒绝第二个任务");
+            } catch (ExecutionException exception) {
+                if (!(exception.getCause() instanceof BaseException)) {
+                    throw exception;
+                }
+                if (calls.get() != 0) {
+                    throw new AssertionError("被拒绝的任务仍执行了业务");
+                }
+            } finally {
+                release.countDown();
             }
+            first.get(3, TimeUnit.SECONDS);
+            executor.submit(probe).get(3, TimeUnit.SECONDS);
+            if (calls.get() != 1) {
+                throw new AssertionError("释放后应执行一次业务");
+            }
+            System.out.println("许可占满时拒绝，释放后执行 1 次");
         }
     }
 }
 ```
 
-短任务通常都会打印“执行任务”，顺序由线程调度决定。如果获取许可超过 500 ms，任务不会进入 `work`，对应 Future 以异常结束。本例在末尾逐个取得完成结果并关闭执行器；应用需要返回业务结果时，应按自己的调用契约处理这些失败，不能只打印后忽略。
+成功时打印“许可占满时拒绝，释放后执行 1 次”。将 `withConcurrency` 的最后一个参数改为 `2`，重新启动主类，第二个任务会直接执行，触发“许可占满时应拒绝第二个任务”的断言。若把线程池缩成单线程，第二个任务会在队列中等待，`get` 超时不能算作装饰器拒绝。
 
 同一资源的装饰器在装配时创建并长期复用。上限约束的是已取得许可、尚未退出受保护段的任务数；某次运行没有拒绝，不代表限制没有生效。峰值并发和获取失败的行为应在接入测试中分别验证。
 
-调用形态为 `executor.submit(limit.decorate(task))`：装饰器位于 FutureTask 内，执行异常可以从返回 Future 的 `get()` 中取得。线程池拒绝提交仍在 `submit` 时发生。`execute` 不返回 Future，需要应用通过执行器的异常处理或自己的完成记录观察结果；提交成功只表示任务被接受。
+使用 `executor.submit(limit.decorate(task))` 时，装饰器位于 FutureTask 内。超出并发限制时，`get()` 抛出 `ExecutionException`，其原因为 `BaseException`。线程池拒绝提交则发生在 `submit` 时。`execute` 不返回 Future，需要应用通过执行器的异常处理或自己的完成记录观察结果。
 
 在 Spring 中可通过 `ThreadPoolTaskExecutor.setTaskDecorator` 接入，但该方法会替换原装饰器。若使用 `submit`，Spring 可能装饰内部的 FutureTask；装饰器在调用 FutureTask 之前抛错或跳过时，业务 Future 可能一直未完成。需要明确完成结果的任务，优先按本例把已装饰的 Runnable 提交给执行器，并验证实际拒绝路径。上下文传播另见[请求追踪](request-tracing.md#将请求上下文传给线程池)，本例不依赖其传播实现。
 
@@ -143,19 +168,19 @@ future.get();
 
 `setSemaphoreFactory` 和 `setBucketFactory` 是扩展入口；更换工厂影响后续创建的对象，不替换已经持有的对象。接入 Redis 等共享存储时，由实际工厂与实现保证跨节点一致性、故障和恢复行为，默认工厂没有这些保证。[并发装饰器](../../wind-common/src/main/java/com/wind/common/executor/ConcurrencyLimiterTaskDecorator.java)
 
+<a id="dynamic-tp"></a>
+
 ## 可选：用 Dynamic TP 管理线程池
 
 Dynamic TP 关注运行中的线程池参数、监控、告警及第三方线程池适配，和前面的任务额度控制分别装配。它支持不同配置中心与 SPI，但 Wind 这里的配置发现面向现有 Nacos 读取链。调整线程池大小不会自动调整前面装饰器持有的并发额度或速率规则。
 
-当前父 POM 在 dependencyManagement 中管理 `org.dromara.dynamictp` 的以下三个构件，版本为 `1.2.2-x`：
+[父 POM](../../pom.xml) 为以下 `org.dromara.dynamictp` 构件管理版本 `1.2.2-x`，应用需要显式引入所选构件。
 
 - `dynamic-tp-spring-cloud-starter-nacos`
 - `dynamic-tp-spring-boot-starter-adapter-webserver`
 - `dynamic-tp-spring-boot-starter-adapter-rocketmq`
 
-管理版本不会把构件加入应用运行类路径，也不会自动登记线程池。上游运行环境目前列出 JDK 8—21、Spring 4/5/6、Boot 2/3；本分支的 JDK 25、Boot 4.1 不在该列表内。本页没有证明该组合不兼容，也没有本分支下的启用与热更新验证，不能据此直接认定可接入。[父 POM](../../pom.xml) · [上游运行环境](https://dynamictp.cn/guide/use/env.html)
-
-在已验证兼容的应用环境中，接入需要完成以下步骤：
+Dynamic TP `1.2.2-x` 的[上游运行环境](https://dynamictp.cn/guide/use/env.html)列出 JDK 8–21、Spring 4/5/6 和 Spring Boot 2/3。本分支使用 JDK 25 和 Spring Boot 4.1.3，这一组合的启动和热更新尚未验证。接入时按以下步骤在目标环境确认。
 
 1. 显式加入对应配置中心 starter，按实际使用的服务器或消息组件选择适配器。
 2. 在配置中心定义命名线程池，提供真实配置中心连接参数，在应用配置中启用 `@EnableDynamicTp`。
@@ -163,6 +188,54 @@ Dynamic TP 关注运行中的线程池参数、监控、告警及第三方线程
 4. 发布参数变化后，检查实际执行器的参数、队列、执行和拒绝结果，再确认监控告警。配置发布成功或 Environment 有新值不能代替这个验证。
 
 已有 JUC 或 Spring 线程池可由上游 `@DynamicTp` 方式管理，并使用 `autoCreate:false` 避免另建同名池；同一池不要重复定义 Bean。队列容量的动态调整要求 `VariableLinkedBlockingQueue` 或其子类，普通队列不能由配置自动变成可变容量。Agent 增强模式另有环境要求，不作为本页默认路径。[上游接入步骤](https://dynamictp.cn/guide/use/quick-start.html)
+
+### 公共参数与通知规则
+
+在 Dynamic TP `1.2.2-x` 中，`globalExecutorProps` 提供各线程池的公共默认值，具体池显式填写的属性优先。仅填写公共默认值不会创建线程池，Tomcat 的配置入口是 `tomcatTp`，业务线程池则定义在 `executors` 中。
+
+本例假定已在 `dynamictp.platforms` 中配置 `platformId: ops-alerts` 的真实通知渠道，并按所选平台提供类型、Webhook／令牌及需要的签名密钥。`platformIds` 只是选择这些渠道，不会创建机器人；敏感值由部署环境提供。省略池级和通知项级的 `platformIds` 时，会使用已配置的全部平台。
+
+```yaml
+dynamictp:
+  globalExecutorProps:
+    corePoolSize: 10
+    maximumPoolSize: 200
+    keepAliveTime: 60
+    unit: SECONDS
+    runTimeout: 10000               # 任务执行超时，毫秒
+    queueTimeout: 500               # 任务排队超时，毫秒
+    platformIds: [ops-alerts]
+    notifyItems:
+      - type: change
+        enabled: true
+      - type: capacity
+        enabled: true
+        threshold: 80              # 队列使用率达到 80%
+        silencePeriod: 120         # 告警静默期，秒
+      - type: liveness
+        enabled: true
+        threshold: 80              # 活跃线程数 / 最大线程数达到 80%
+      - type: reject
+        enabled: true
+        count: 100                 # 统计窗口内达到 100 次
+        period: 120                # 统计窗口，秒
+      - type: run_timeout
+        enabled: true
+        count: 100
+        period: 120
+      - type: queue_timeout
+        enabled: true
+        count: 100
+        period: 120
+  tomcatTp:
+    threadPoolAliasName: ${spring.application.name}-tomcat-executor
+```
+
+`keepAliveTime` 使用 `unit`，`runTimeout` 和 `queueTimeout` 固定为毫秒。后两项用于识别超时并产生统计／通知，不能代替业务调用的超时和取消机制。这里的线程数、超时和告警数值用于说明配置，实际值要根据任务耗时、队列和下游承载能力选择。
+
+当前 `notifyItems` 中，容量／活性使用百分比 `threshold`，拒绝／执行超时／排队超时按 `count` 判断次数；`period` 是计数窗口，`silencePeriod` 是通知静默期。旧配置的 `interval` 不属于该版本的字段，次数也不能继续写在 `threshold` 中。
+
+未配置通知项时框架补默认项：容量／活性阈值为 70%，拒绝次数为 1，执行／排队超时次数为 10。自定义列表未列出的类型也会补齐默认项，关闭某类通知应明确设置其 `enabled: false`。列表继承按整组处理，不能假定池级只写一项就会与公共列表逐项合并。更多配置见[上游项目](https://github.com/dromara/dynamic-tp)。
 
 ### Wind 发现哪些配置文件
 

@@ -4,7 +4,11 @@
 
 应用决定在哪里开始一条 trace、哪些操作属于子调用，以及跨线程时要带走哪些业务信息。Spring MVC 过滤器、任务装饰器和 HTTP 客户端拦截器分别接入请求、线程池和下游调用。应用显式依赖 `wind-logging` 并使用同批 `wind-server` 时，Logback 事件读取当前 Trace、共享变量和原生 MDC 字段，再交给控制台、文件或 Kafka 输出。
 
+按 traceId 检索日志可以定位同一请求的失败位置；结合额外的耗时、调用结果和采集系统，才能进一步分析慢调用、调用树、调用频率、成功率及 SLA。当前模块提供上下文管理与日志关联，没有内置 span 耗时采集、采样或导出器；源码中的 OpenTelemetry 文档链接不表示已经接入 OpenTelemetry 或 Zipkin。
+
 以下示例使用 JDK 25。先在项目中导入 Wind BOM。独立使用 Tracer 时添加 `com.wind.middleware:wind-tracer`，通过 `wind-server` 接入 HTTP 服务时会同时引入它。[Maven 依赖配置](../getting-started/existing-project.md)
+
+[HTTP 入口](#接入-spring-mvc-服务) · [日志关联](#在日志里显示-traceid) · [线程池传播](#将请求上下文传给线程池) · [下游请求](#将-traceid-传给下游-http-服务) · [后台任务](#在后台任务中使用) · [API 参考](#执行与读取-api-参考)
 
 ## 作用域与父子调用
 
@@ -16,6 +20,8 @@
 | `spanId` | 当前这段执行的标识，同一条 trace 的不同 span 各有自己的 ID |
 | `parentSpanId` | 创建当前 span 时父 span 的 ID，根上下文中为空 |
 | 上下文变量 | 当前 span 附带的键值，例如业务请求编号 |
+
+例如根 span 为 `S001`，它调用的子 span 为 `S002`，再由 `S002` 提交两个经过上下文包装的任务，任务分别产生 `S003` 和 `S004`。四段执行沿用同一 `traceId`；`S002.parentSpanId=S001`，两个任务的 `parentSpanId` 都为 `S002`。这里产生的是同一 Trace 的子 span；普通业务方法调用本身不会自动创建 span。
 
 应用通过 `WindTracer.TRACER` 访问当前上下文。当前默认实现使用 JDK 25 的 `ScopedValue`，把上下文的有效范围限定在 `run`、`call` 执行的函数内。函数结束后会恢复外层的上下文绑定，最外层结束后当前上下文为空。
 
@@ -100,6 +106,10 @@ curl -i -H 'Wind-Trace-Id: demo-42' http://localhost:8080/api/orders/1001
 
 响应头应包含 `Wind-Trace-Id: demo-42`。省略请求头时，过滤器生成 ID 并写入响应头。应用代码可以通过 `WindTracer.TRACER.requireTraceId()` 读取请求对应的 ID。没有得到响应头时，先检查容器里是否注册了 `traceFilter`。[响应头排查](../faq.md#trace-filter)
 
+过滤器注册覆盖 Servlet 的 `REQUEST`、`ASYNC` 和 `ERROR` 分派，重新分派时会在当前处理线程重新建立 Trace 作用域。这不会自动把上下文带入 Spring MVC 的异步 `Callable`、`@Async`、`CompletableFuture` 或其他线程池；实际执行任务的线程仍需要在提交点使用下文的包装器或任务装饰器。
+
+当前过滤器每次执行都从请求头读取 `Wind-Trace-Id`，没有把首次生成的 ID 保存到请求属性供后续分派复用。因此请求头为空时，后续分派会再次生成 ID；需要跨分派保持同一 ID 的应用，应让请求入口提供并保留该头，不能仅依赖响应头。过滤器建立的是本地父子上下文，不从请求头恢复上游 spanId。[分派与入口实现](../../wind-web/src/main/java/com/wind/web/trace/TraceFilter.java)
+
 ## 在日志里显示 traceId
 
 先在应用显式引入 `com.wind.middleware:wind-logging`，并使用同批版本的 `wind-server` 与 `wind-tracer`，保留所需 Logback 后端。若从 `logback-kafka-appender` 迁移，应替换旧依赖，不同时引入两者。使用 Spring Boot 默认 Logback 配置时，在 `application.properties` 加入下面的控制台格式。
@@ -147,6 +157,8 @@ executor.execute(WindTracer.wrap(parent, task));
 
 单参数 `WindTracer.wrap(task)` 和 `WindTaskDecorators.TRACE_ONLY` 在任务实际运行时读取上下文，普通工作线程会因此另起一条 trace。`CONTEXT_PROPAGATION` 捕获的是提交时的父上下文对象，子 span 及其变量拷贝在工作线程执行时才创建。任务排队期间继续修改父对象，会影响任务随后读取到的变量。跨线程共享可变变量时需要由应用保证一致性。[装饰器实现](../../wind-tracer/src/main/java/com/wind/trace/task/ContextPropagationTaskDecorator.java)
 
+默认任务装饰器不捕获或恢复原生 `org.slf4j.MDC` 的 Map 和栈；它们仍属于各自线程。应用若需要把原生 MDC 一同带入任务，应在自己的上下文扩展中显式捕获，并在任务结束时恢复工作线程原有值。Wind Trace 作用域结束不会替应用清理这些原生值。
+
 ## 将 traceId 传给下游 HTTP 服务
 
 在创建 Spring `RestClient` 的位置添加 `HttpTraceRequestInterceptor`。下面的方法放进应用的配置类，`inventory` 地址替换为实际下游服务地址。
@@ -165,7 +177,9 @@ RestClient inventoryClient() {
 }
 ```
 
-通过这个客户端发请求时，拦截器会在出站请求缺少 `Wind-Trace-Id` 时补入当前 ID。下游服务启用相同的请求过滤器后，会把它写入自己的日志。该请求头只携带 `traceId`，下游服务创建自己的 span。[HTTP 拦截器](../../wind-client/wind-restful/src/main/java/com/wind/client/rest/HttpTraceRequestInterceptor.java)
+出站请求缺少 `Wind-Trace-Id` 时，拦截器补入当前 ID。下游启用 `TraceFilter` 后，先核对响应头是否返回同一个 ID。下游还需[接入追踪日志](#在日志里显示-traceid)，并在请求作用域内实际输出一条日志，才能用该 ID 检索。
+
+这个头只携带 `traceId`，下游创建本地 span，无法从中恢复上游 spanId。该拦截器不实现 W3C `traceparent` / `tracestate` 协议。[HTTP 拦截器](../../wind-client/wind-restful/src/main/java/com/wind/client/rest/HttpTraceRequestInterceptor.java)
 
 ## 在后台任务中使用
 
@@ -223,7 +237,7 @@ tracer.run(() -> {
 | `snapshotContextVariables()` | 提交任务的线程 | 读取并复制应用的上下文，返回本次任务需要的值 |
 | `runWithSnapshot(snapshot, action)` | 执行任务的线程 | 在快照所描述的上下文内调用 `action.run()`，结束后恢复此前状态 |
 
-默认装饰器的额外业务快照为空。应用已有的任意 ThreadLocal 需要通过这些钩子显式传递。`runWithSnapshot` 应把上下文绑定限定在任务执行范围内，并在正常返回和异常退出时恢复旧状态。使用 `ScopedValue` 时可把 `action` 传给相应的 `ScopedValue.where(...).run(action)`。使用 `ThreadLocal` 时用 `try/finally` 保存并恢复工作线程此前的值。[扩展钩子](../../wind-tracer/src/main/java/com/wind/trace/task/ContextPropagationTaskDecorator.java) · [上下文恢复示例](../../wind-tracer/src/test/java/com/wind/trace/task/ContextPropagationTaskDecoratorTests.java)
+默认装饰器的额外业务快照为空。`snapshotContextVariables()` 的返回对象会原样传给执行线程，装饰器不会替应用复制或冻结它；需要固定提交时的值时，应在钩子中完成必要复制。该钩子管理额外业务上下文，不改变 Wind Trace 子级在任务执行时才拷贝父变量的时机。应用已有的任意 ThreadLocal 需要通过这些钩子显式传递。`runWithSnapshot` 应把上下文绑定限定在任务执行范围内，并在正常返回和异常退出时恢复旧状态。使用 `ScopedValue` 时可把 `action` 传给相应的 `ScopedValue.where(...).run(action)`。使用 `ThreadLocal` 时用 `try/finally` 保存并恢复工作线程此前的值。[扩展钩子](../../wind-tracer/src/main/java/com/wind/trace/task/ContextPropagationTaskDecorator.java) · [上下文恢复示例](../../tests/src/test/java/com/wind/trace/task/ContextPropagationTaskDecoratorTests.java)
 
 扩展通过 `runWithSnapshot` 管理任务作用域。旧的 `restoreContextVariables`、`clearContextVariables` 钩子已移除，原实现需要把恢复与清理合并到 `runWithSnapshot` 中。自定义装饰器准备好后，在创建应用线程池时用 `setTaskDecorator` 注册它。
 
@@ -240,6 +254,8 @@ tracer.run(() -> {
 | 当前上下文可有可无 | `currentContext()`、`currentTraceId()`、`currentSpanId()`、`currentParentSpanId()` | 返回 `Optional`。根上下文的 parentSpanId 也是空值 |
 | 调用方必须已经建立上下文 | `requireContext()`、`requireTraceId()`、`requireSpanId()` | 缺少上下文时抛出 `IllegalStateException` |
 
+旧接口中的 `trace(...)`、`getTraceId()`、`clear()` 和 `TraceContextTask` 不属于当前 API。新接入通过 `run` / `call` 等执行方法管理绑定与退出，在作用域内用 `requireTraceId()` 读取，允许无上下文的调用用 `currentTraceId()` 判断，跨线程传播使用 `ContextPropagationTaskDecorator`。
+
 当前获取 spanId 的方法名为 `requireSpanId()`。需要读取父 ID 时，可以用 `currentParentSpanId()`，或从 `requireContext().parentSpanId()` 读取。[WindTracer 接口](../../wind-tracer/src/main/java/com/wind/trace/WindTracer.java) · [作用域执行接口](../../wind-tracer/src/main/java/com/wind/trace/ScopeValueTracer.java)
 
 ## 源码中的主要类型
@@ -250,6 +266,7 @@ tracer.run(() -> {
 | `ScopeValueTracer` | 定义 `run`、`call` 及其指定父级、独立创建上下文的执行契约 |
 | `WindTraceContext` | 保存追踪标识和变量，提供根、子上下文工厂。类型为 `final`，附加业务信息可放进上下文变量 |
 | `DefaultScopeValueTracer` | 内置的 ScopedValue 实现，包内可见，供 `TRACER` 使用 |
+| `WindThreadTracer` | 源码保留的 ThreadLocal 实现，包内可见且标记 `@Deprecated(forRemoval = true)`；不是默认入口，也没有自动按 JDK 切换的配置 |
 | `WindMDCAdapter` | wind-logging 提供的标准 MDCAdapter，读取 ReadonlyContextVariables，MDC 写操作保存在独立 ThreadLocal |
 | `ContextPropagationTaskDecorator` | 捕获父 Trace，并为额外业务上下文提供扩展钩子 |
 | `TraceTaskDecorator` | 在任务执行时建立 Trace 作用域 |

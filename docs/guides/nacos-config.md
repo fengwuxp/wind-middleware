@@ -4,7 +4,9 @@ Wind 的配置中心能力负责描述配置、从配置服务读取内容，以
 
 应用配置包含业务开关、功能参数等经常调整的内容，按应用独立维护。数据库、缓存、消息队列等连接配置通常变化较少，也可能由多个应用共用，因此按中间件类型单独存放。部署时通过 Nacos 命名空间选择环境，同一环境中的应用再按分组和名称读取需要的配置。
 
-[接入现有服务](#将服务接入-nacos) · [共享业务配置](#共享业务配置) · [共享中间件配置](#共享中间件配置) · [配置参数](#配置参数与扩展文件)
+[首次接入](#将服务接入-nacos) · [全局配置](#全局配置) · [提供方与分组](#infrastructure-provider) · [文件命名与共享](#中间件与应用配置的命名和共享) · [覆盖顺序](#同名属性的覆盖顺序) · [扩展文件](#配置参数与扩展文件)
+
+[数据库连接池](#配置-hikaricp-连接池) · [Redis 客户端](#配置-redis-客户端) · [刷新](#配置变化如何传到使用方) · [Sentinel 规则](#sentinel-规则的存放和加载) · [配置解密与凭据](#配置加解密与凭据托管) · [加载日志](#从日志核对加载选择)
 
 ## 一份配置如何被使用
 
@@ -79,20 +81,22 @@ wind.infrastructure.provider.group=GLOBAL,APP
 
 分组未设置、为空或全空白时，读取 `GLOBAL` 分组，文件名加 `wind-` 前缀。显式设置分组后，只读取列出的分组，其中显式 `GLOBAL` 的文件名不带这个前缀。提供方名称转为小写，并保留原有下划线，因此 `ALIBABA_CLOUD` 对应 `alibaba_cloud`。
 
-| 分组设置 | Data ID 规则 | 应用 `wind-demo`、提供方 `ALIBABA_CLOUD` 的例子 |
+| 分组设置 | Data ID 规则 | 应用 `winddemo`、提供方 `ALIBABA_CLOUD` 的例子 |
 | --- | --- | --- |
 | 未设置分组 | `GLOBAL / wind-{提供方小写}.properties` | `GLOBAL / wind-alibaba_cloud.properties` |
 | `GLOBAL` | `{提供方小写}.properties` | `GLOBAL / alibaba_cloud.properties` |
-| `APP` | `{公共前缀}-{提供方小写}.properties`，公共前缀默认取应用名 | `APP / wind-demo-alibaba_cloud.properties` |
-| 其他分组，例如 `TRADE` | `{提供方小写}.properties` | `TRADE / alibaba_cloud.properties` |
+| `APP` | `{公共前缀}-{提供方小写}.properties`，公共前缀默认取应用名 | `APP / winddemo-alibaba_cloud.properties` |
+| 自定义分组，例如 `ALIBABA_CLOUD` | `{提供方小写}.properties` | `ALIBABA_CLOUD / alibaba_cloud.properties` |
 
 只有精确的大写 `APP` 使用应用关联的基础设施配置名称作为文件名前缀。这个公共前缀取 `wind.app.infrastructure.config.name`，未设置时取 `spring.application.name`。例如属性为 `shared` 时，APP 分支读取 `shared-alibaba_cloud.properties`。其余显式分组保留配置中的分组名，文件名使用提供方小写名称。公共前缀只在属性未设置时回退，填写空串或空白会直接参与文件名拼接，需要默认值时省略该属性。
 
 默认分组分支与显式 `group=GLOBAL` 采用不同文件名，切换时需要同步调整 Data ID。提供方配置所在的 `GLOBAL` 是分组名，这些文件仍在应用环境阶段读取。bootstrap 阶段读取的全局文件是单独的 `wind-global.properties`。
 
+希望集中管理阿里云公共属性时，可显式设置 `wind.infrastructure.provider.group=ALIBABA_CLOUD`。它是自定义分组名，需要同时选择提供方 `ALIBABA_CLOUD`（或由探测得到）；只在 Nacos 中创建分组不会让应用自动读取它。
+
 ### 阿里云公共配置与应用覆盖
 
-一个应用需要阿里云公共配置，同时维护自己的差异时，可以使用前面的 `GLOBAL,APP` 组合。以下应用名为 `wind-demo`，未设置 `wind.app.infrastructure.config.name`，用示例业务属性展示读取结果。
+一个应用需要阿里云公共配置，同时维护自己的差异时，可以使用前面的 `GLOBAL,APP` 组合。以下应用名为 `winddemo`，未设置 `wind.app.infrastructure.config.name`，用示例业务属性展示读取结果。
 
 在 `GLOBAL / alibaba_cloud.properties` 中发布公共值。
 
@@ -101,7 +105,7 @@ demo.cloud.region=cn-hangzhou
 demo.cloud.connect-timeout=3s
 ```
 
-在 `APP / wind-demo-alibaba_cloud.properties` 中发布应用自己的值。
+在 `APP / winddemo-alibaba_cloud.properties` 中发布应用自己的值。
 
 ```properties
 demo.cloud.connect-timeout=5s
@@ -109,7 +113,7 @@ demo.cloud.connect-timeout=5s
 
 启动后，`Environment` 中的 `demo.cloud.region` 为 `cn-hangzhou`，`demo.cloud.connect-timeout` 为 `5s`。两份文件具有不同的 Data ID，应用文件覆盖公共文件中的同名属性，公共文件独有的属性继续可用。后面读取的中间件、APP 业务配置、APP_SHARE 和扩展配置还可以提供进一步覆盖。
 
-这里的 `demo.*` 用于观察配置取值。阿里云共享身份、产品独立身份和各客户端的实际属性由 Integration 维护，接入时使用其绑定前缀。[Wind Integration 仓库](https://github.com/fengwuxp/wind-integration)，文档入口为 `docs/guides/alibabacloud/index.md`，先阅读统一认证，再按产品接入。
+这里的 `demo.*` 用于观察配置取值。阿里云共享身份、产品独立身份和各客户端的实际属性由 Integration 维护，接入时使用其绑定前缀。先阅读[阿里云认证与产品选择](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/index.md)，再按产品接入。
 
 ### 多提供方与多分组的读取顺序
 
@@ -120,12 +124,12 @@ wind.infrastructure.provider.name=DEFAULT,ALIBABA_CLOUD
 wind.infrastructure.provider.group=GLOBAL,APP
 ```
 
-以应用名 `wind-demo` 且未设置 `wind.app.infrastructure.config.name` 为例，加载器先遍历提供方，再遍历该提供方的所有分组，读取顺序为下面四份文件。
+以应用名 `winddemo` 且未设置 `wind.app.infrastructure.config.name` 为例，加载器先遍历提供方，再遍历该提供方的所有分组，读取顺序为下面四份文件。
 
 1. `GLOBAL / default.properties`
-2. `APP / wind-demo-default.properties`
+2. `APP / winddemo-default.properties`
 3. `GLOBAL / alibaba_cloud.properties`
-4. `APP / wind-demo-alibaba_cloud.properties`
+4. `APP / winddemo-alibaba_cloud.properties`
 
 这是两个列表的全部组合。多个提供方使用相同的分组列表。若每个提供方需要不同的文件名或分组组合，可以用扩展配置逐项指定。对于同名属性，后读取的来源优先，因此例子中的阿里云公共配置也可能覆盖前面自建基础设施的应用配置。不同提供方的属性宜使用各自的业务或客户端前缀。
 
@@ -142,8 +146,8 @@ Nacos 用命名空间隔离环境，用 Group 区分用途，用 Data ID 标识�
 | 配置用途 | Group | Data ID 规则 | 示例 |
 | --- | --- | --- | --- |
 | 同一环境下各应用共用的启动配置 | `GLOBAL` | 固定为 `wind-global.properties` | `wind-global.properties` |
-| Wind 框架配置 | `WIND` | `{名称}-wind.properties` | `wind-demo-wind.properties` |
-| 单个应用的业务配置 | `APP` | `{应用名}.properties` | `wind-demo.properties` |
+| Wind 框架配置 | `WIND` | `{名称}-wind.properties` | `winddemo-wind.properties` |
+| 单个应用的业务配置 | `APP` | `{应用名}.properties` | `winddemo.properties` |
 | MySQL 连接配置 | `MYSQL` | `{名称}-mysql.properties` | `inventory-mysql.properties` |
 | Redis 连接配置 | `REDIS` | `{名称}-redis.properties` | `shared-redis.properties` |
 | 对象存储配置 | `OSS` | `{名称}-oss.properties` | `shared-oss.properties` |
@@ -153,10 +157,10 @@ Nacos 用命名空间隔离环境，用 Group 区分用途，用 Data ID 标识�
 
 应用名取自 `spring.application.name`。中间件配置默认使用公共前缀，读取 `wind.app.infrastructure.config.name`，未设置时取应用名。`wind.mysql.name` 等单个中间件的专用名称优先于公共前缀。普通 `APP / {应用名}.properties` 始终使用应用名。
 
-例如应用名是 `wind-demo`，要与其他应用共享基础设施配置，同时单独选择 MySQL 配置，可以在 `bootstrap.properties` 中设置下面的值。
+例如应用名是 `winddemo`，要与其他应用共享基础设施配置，同时单独选择 MySQL 配置，可以在 `bootstrap.properties` 中设置下面的值。
 
 ```properties
-spring.application.name=wind-demo
+spring.application.name=winddemo
 wind.app.infrastructure.config.name=shared
 wind.infrastructure.provider.name=ALIBABA_CLOUD
 wind.infrastructure.provider.group=APP
@@ -164,7 +168,7 @@ wind.app.middleware.types=MYSQL
 wind.mysql.name=inventory
 ```
 
-此时提供方配置读取 `APP / shared-alibaba_cloud.properties`，Wind 配置读取 `WIND / shared-wind.properties`，MySQL 读取 `MYSQL / inventory-mysql.properties`，应用自己的业务配置继续读取 `APP / wind-demo.properties`。旧键 `wind.server.middleware.share.name` 已停止读取，需迁移到 `wind.app.infrastructure.config.name`；保持相同的值即可继续使用原来的公共配置文件。
+此时提供方配置读取 `APP / shared-alibaba_cloud.properties`，Wind 配置读取 `WIND / shared-wind.properties`，MySQL 读取 `MYSQL / inventory-mysql.properties`，应用自己的业务配置继续读取 `APP / winddemo.properties`。旧键 `wind.server.middleware.share.name` 已停止读取，需迁移到 `wind.app.infrastructure.config.name`；保持相同的值即可继续使用原来的公共配置文件。
 
 普通应用配置使用 Properties 格式。Sentinel 规则使用 JSON。项目使用 Redisson 时，Redis 分支读取 `REDIS / {名称}-redisson.yaml`，并将文本交给 Redisson 配置属性。选择 `DYNAMIC_TP` 后，Wind 根据 classpath 生成 YAML 配置描述并读取属性；Dynamic TP 的线程池注册和运行时刷新还需对应组件参与，接入条件见[异步任务与执行限制](async-tasks.md)。
 
@@ -172,7 +176,7 @@ wind.mysql.name=inventory
 
 ### 共享业务配置
 
-例如 `wind-demo` 和 `orders` 都需要短信发送规则，在 `APP_SHARE` 分组发布 `sms.properties`。
+例如 `winddemo` 和 `orders` 都需要短信发送规则，在 `APP_SHARE` 分组发布 `sms.properties`。
 
 ```properties
 sms.retry-count=3
@@ -189,7 +193,7 @@ wind.app.config.shared-configs[0]=sms
 
 ### 共享中间件配置
 
-例如两个服务共用 MySQL，在各自的 `bootstrap.properties` 中设置 `wind.app.middleware.types=MYSQL` 和 `wind.mysql.name=inventory`，再在 `MYSQL / inventory-mysql.properties` 中维护实际的数据源属性。两个应用各自的业务参数继续分别放在 `APP / wind-demo.properties`、`APP / orders.properties`。
+例如两个服务共用 MySQL，在各自的 `bootstrap.properties` 中设置 `wind.app.middleware.types=MYSQL` 和 `wind.mysql.name=inventory`，再在 `MYSQL / inventory-mysql.properties` 中维护实际的数据源属性。两个应用各自的业务参数继续分别放在 `APP / winddemo.properties`、`APP / orders.properties`。
 
 同一份配置里只有一组数据源属性时，读取它的两个应用会得到相同值。需要不同连接信息时，为服务设置不同的 `wind.mysql.name`。
 
@@ -225,13 +229,59 @@ spring.datasource.hikari.pool-name=ps${spring.application.name}
 
 本节按启动配置说明。修改 Nacos 配置后，还应核对正在运行的数据源参数、实际池名称及连接使用／等待情况；属性已发布或进入 Environment，不代表已创建的连接池自动重新绑定。如何更新或重建池取决于应用已有机制，见[配置变化的传递](#配置变化如何传到使用方)。
 
+连接池参数与查询框架参数分别配置。使用 MyBatis-Flex 并已完成其 Starter 装配的应用，还可在数据库配置中设置：
+
+```properties
+mybatis-flex.configuration.default-fetch-size=1000
+mybatis-flex.configuration.local-cache-scope=statement
+```
+
+`default-fetch-size` 向 JDBC 驱动提供读取结果集的批量提示，不限制查询总行数，也不代替分页；实际行为由驱动决定。`local-cache-scope=statement` 将 MyBatis 本地缓存限制在单次语句执行范围，避免在同一会话的后续查询中复用本地结果。这两个值是可选示例，并非 Wind 默认配置，查询模型与持久层接入见 [Integration 的 MyBatis-Flex 指南](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/mybatis-flex.md)。
+
+### 配置 Redis 客户端
+
+使用 Redisson 时，启动模块添加以下依赖。当前 Wind 父 POM 管理 Redisson `4.0.0`，其 Starter 已带入 `redisson-spring-data-40`；无需再添加旧的 `redisson-spring-data-35`。已有应用应核对自己的依赖树与 Spring Data Redis 版本，避免同时引入不同适配版本。
+
+```xml
+<dependency>
+    <groupId>org.redisson</groupId>
+    <artifactId>redisson-spring-boot-starter</artifactId>
+    <version>4.0.0</version>
+</dependency>
+```
+
+继承当前 Wind 父 POM 时可省略上述版本；只导入 Wind BOM 的应用仍需自行管理第三方版本。在提前加载的启动配置中选择 Redis 文件：
+
+```properties
+wind.app.middleware.types=REDIS
+wind.redis.name=shared
+```
+
+当 classpath 中存在 `RedissonClient` 时，加载器读取 `REDIS / shared-redisson.yaml`，将完整 YAML 放入 `spring.redis.redisson.config`。Starter 解析这段文本，并在应用没有自行提供 `RedissonClient` Bean 时创建客户端。单节点配置示例如下，地址、数据库编号和认证信息按实际环境填写；启动前提供 `REDIS_USERNAME`、`REDIS_PASSWORD` 环境变量，未启用认证时省略对应字段。
+
+```yaml
+singleServerConfig:
+  username: "${REDIS_USERNAME}"
+  password: "${REDIS_PASSWORD}"
+  address: "redis://redis.example.internal:6379"
+  database: 10
+threads: 0
+nettyThreads: 0
+codec: !<org.redisson.codec.Kryo5Codec> {}
+transportMode: "NIO"
+```
+
+`threads` 和 `nettyThreads` 的 `0` 表示按可用处理器数计算线程数，不是禁用线程。`Kryo5Codec` 决定对象的编解码方式，`NIO` 是网络传输模式；修改编码器前需确认现有数据和其他读写方使用相容格式。此配置选中逻辑数据库 10，不会创建独立 Redis 实例。[Redisson 配置说明](https://github.com/redisson/redisson/blob/redisson-4.0.0/docs/configuration.md)
+
+启动时先从 DEBUG 日志确认加载的 Data ID 和 Group，再确认容器中的 `RedissonClient` 及实际连接结果；可在应用已有诊断入口调用 `redissonClient.getBucket("wind:connection-check").isExists()`，返回布尔值即可确认这次只读命令执行成功，键不必存在。连接或鉴权异常时核对地址、端口、认证信息和数据库编号。当前 Redisson 分支不为这段 YAML 建立 Wind 配置订阅，发布新配置后应通过应用已有的客户端重建机制生效，不能仅凭配置中心发布成功就认定连接已切换。
+
 ### 同名属性的覆盖顺序
 
 Wind 依次读取基础设施提供方配置、中间件配置、`APP`、`APP_SHARE`、`imports`，每次将新配置放到该组合属性源的最前面。在属性源名称不同的情况下，后读取的值覆盖前面同名属性，并保留前面独有的属性。`APP_SHARE` 会覆盖 `APP`，扩展配置又会覆盖前面读到的值。同 Data ID 跨分组的整份属性源替换见前文。bootstrap 的 `wind-global.properties` 单独加载，全局、JVM 参数和本地配置还按各自属性源的位置参与取值。[配置加载实现](../../wind-server/src/main/java/com/wind/server/configcenter/WindPropertySourceLoader.java)
 
 ## 将服务接入 Nacos
 
-下面用应用名 `wind-demo` 接入已经能够正常启动的 Spring Boot 服务。准备好 Nacos 地址、命名空间 ID 和具有读取权限的账号。Wind 版本由 `wind-dependencies` 管理。[引入 Wind 依赖](../getting-started/existing-project.md)
+下面用应用名 `winddemo` 接入已经能够正常启动的 Spring Boot 服务。准备好 Nacos 地址、命名空间 ID 和具有读取权限的账号。Wind 版本由 `wind-dependencies` 管理。[引入 Wind 依赖](../getting-started/existing-project.md)
 
 在应用启动模块的 POM 中加入两个依赖。已有 `wind-server` 的项目补 Nacos starter 即可。首次引入 `wind-server` 时，应用还需提供事务管理器。[启动条件](../faq.md#transaction-manager)
 
@@ -252,10 +302,10 @@ Wind 依次读取基础设施提供方配置、中间件配置、`APP`、`APP_SH
 
 ### 本地只保留启动所需的信息
 
-在启动模块的 `src/main/resources/bootstrap.properties` 中设置应用名及要读取的中间件配置。下面表示 `wind-demo` 使用 MySQL，并与其他服务共用 `inventory-mysql.properties`。
+在启动模块的 `src/main/resources/bootstrap.properties` 中设置应用名及要读取的中间件配置。下面表示 `winddemo` 使用 MySQL，并与其他服务共用 `inventory-mysql.properties`。
 
 ```properties
-spring.application.name=wind-demo
+spring.application.name=winddemo
 wind.app.middleware.types=MYSQL
 wind.mysql.name=inventory
 ```
@@ -268,18 +318,19 @@ wind.mysql.name=inventory
 
 Nacos 客户端在 `bootstrap.properties` 加载前创建，地址和命名空间应通过 JVM 启动参数提前提供。仅在该文件中配置 namespace 不会改变客户端已经选定的命名空间；需要按环境拼接 ID 时，在启动脚本中完成。应用名、中间件类型等后续加载范围仍可按前文放在 `bootstrap.properties`。[启动器实现](../../wind-config-center/nacos/src/main/java/com/wind/nacos/WindNacosBootstrapRegistryInitializer.java)
 
-假设应用已有可执行的 `wind-demo.jar`，启动命令如下。先将 `NACOS_NAMESPACE_ID` 设置为实际 ID，地址按部署位置修改。
+下例使用应用名 `winddemo`、可执行包 `wind-demo.jar`，配置文件按应用名查找。启动前将 `NACOS_NAMESPACE_ID` 设置为实际 ID，地址按部署位置修改。示例沿用模板的本地日志设置。需要发送 Kafka 日志时，按[日志启动参数](kafka-logging.md#设置-kafka-地址和-topic)替换禁用开关。
 
 ```sh
 java -Dspring.profiles.active=dev \
+     -Dspring.logging.logback.kafka-appender.enabled=false \
      -Dspring.cloud.nacos.config.server-addr=127.0.0.1:8848 \
      -Dspring.cloud.nacos.config.namespace="$NACOS_NAMESPACE_ID" \
      -jar wind-demo.jar
 ```
 
-从 IDE 启动时，把这三项 `-D` 参数填入 VM options，命名空间直接写实际 ID。开启 Nacos 鉴权时，还需提供 `spring.cloud.nacos.config.username` 和 `spring.cloud.nacos.config.password`。当前版本对大写环境变量的绑定有限制，可使用完整点号名称的 JVM 系统属性。[鉴权参数写法](../faq.md#nacos-credentials)
+从 IDE 启动时，将所需的 `-D` 参数填入 VM options，命名空间直接写实际 ID。JDK、启动模块、主类及三类参数输入的设置见[本地启动与调试](../getting-started/local-development.md)。开启 Nacos 鉴权时，还需提供 `spring.cloud.nacos.config.username` 和 `spring.cloud.nacos.config.password`。当前版本对大写环境变量的绑定有限制，可使用完整点号名称的 JVM 系统属性。[鉴权参数写法](../faq.md#nacos-credentials)
 
-启用 `dev` profile 后，应用配置的 Data ID 仍为 `wind-demo.properties`，环境由所连接的命名空间区分。
+启用 `dev` profile 后，应用配置的 Data ID 仍为 `winddemo.properties`，环境由所连接的命名空间区分。
 
 ### 容器部署时映射客户端 gRPC 端口
 
@@ -305,13 +356,13 @@ Nacos Java 客户端还需要连接服务端的 gRPC 端口。当前依赖的 Na
 
 ### 读取第一项业务配置
 
-在目标命名空间创建 `APP / wind-demo.properties`，配置格式选择 Properties，写入并发布下面的内容。
+在目标命名空间创建 `APP / winddemo.properties`，配置格式选择 Properties，写入并发布下面的内容。
 
 ```properties
 demo.page-size=20
 ```
 
-启动应用，在现有 Spring Bean 中注入 `Environment`，调用 `environment.getProperty("demo.page-size", Integer.class)` 应得到 `20`，也可以用 `@Value("${demo.page-size}")` 注入业务字段。日志 `get config content dataId = wind-demo.properties` 表示 Wind 尝试读取了对应文件。属性为空时，依次核对应用名、命名空间 ID、Group、Data ID 以及是否已发布配置。
+启动应用，在现有 Spring Bean 中注入 `Environment`，调用 `environment.getProperty("demo.page-size", Integer.class)` 应得到 `20`，也可以用 `@Value("${demo.page-size}")` 注入业务字段。日志 `get config content dataId = winddemo.properties` 表示 Wind 尝试读取了对应文件。属性为空时，依次核对应用名、命名空间 ID、Group、Data ID 以及是否已发布配置。
 
 ### 从日志核对加载选择
 
@@ -340,7 +391,17 @@ demo.page-size=20
 
 应用配置引用统一使用 `wind.app.config` 前缀。`shared-configs` 和 `imports` 未配置时均为空列表，也可以在 YAML 中显式设置为 `[]`。共享配置与导入配置的加载顺序保持不变。
 
-旧的 `wind.server.config-center.*` 前缀不再读取，已有配置需迁移到新前缀。其中 `app-share-configs` 改为 `shared-configs`，`extension-configs` 改为 `imports`。Java 配置对象统一使用 `get/setSharedConfigs` 和 `get/setImports`，旧访问方法已移除。
+旧配置需要按下表改名；这些旧键已不再读取。仅更改键名并保留相应值，不需要同步改动已有配置文件名。
+
+| 旧键 | 当前键 |
+| --- | --- |
+| `wind.server.use.middleware` | `wind.app.middleware.types` |
+| `wind.server.middleware.share.name` | `wind.app.infrastructure.config.name` |
+| `wind.server.config-center.app-share-configs` | `wind.app.config.shared-configs` |
+| `wind.server.config-center.extension-configs` | `wind.app.config.imports` |
+| `wind.server.config-center.config-file-type` | `wind.app.config.config-file-type` |
+
+Java 配置对象统一使用 `get/setSharedConfigs` 和 `get/setImports`，旧访问方法已移除。
 
 ### 导入配置和文件格式
 
@@ -355,7 +416,9 @@ wind.app.config.imports[0].refreshable=true
 
 需要文件名带环境或其他标签时，可以再设置 `label`。例如 `label=dev` 会生成 `delivery-policy-dev.yaml`。`refreshable` 默认是 `false`，需要参与配置刷新时显式开启。
 
-当前版本仅设置 `config-file-type=YAML`，标准的提供方、APP、中间件及不带扩展名的共享配置仍会按 Properties 加载。要加载 YAML 或 JSON，用上面的扩展配置明确设置 `file-type`。当前 `HTML` 枚举对应的扩展名为 `json`，因此选择格式时以实际解析内容和扩展名为准。[配置描述和文件类型](../../wind-server/src/main/java/com/wind/server/configcenter/SimpleConfigDescriptor.java) · [类型定义](../../wind-core/src/main/java/com/wind/common/enums/ConfigFileType.java)
+标准提供方、APP、普通中间件和不带扩展名的共享配置按 Properties 读取。仅设置 `config-file-type=YAML` 不会改变这些文件的格式。自行导入 YAML 或 JSON 时，在 `imports` 中明确设置 `file-type`。当前 `HTML` 枚举对应的扩展名为 `json`，选择格式时要核对实际内容和扩展名。[配置描述和文件类型](../../wind-server/src/main/java/com/wind/server/configcenter/SimpleConfigDescriptor.java) · [类型定义](../../wind-core/src/main/java/com/wind/common/enums/ConfigFileType.java)
+
+有专用加载方式的组件沿用各自格式。[Redisson](#配置-redis-客户端) 读取完整 YAML 文本，[Dynamic TP](async-tasks.md#dynamic-tp) 按适配器选择 YAML 文件，[Sentinel 规则](#sentinel-规则的存放和加载)使用 JSON。
 
 ### 中间件依赖探测
 
@@ -373,7 +436,9 @@ wind.app.config.imports[0].refreshable=true
 
 初次读取返回的是当时的配置内容。需要跟随变更的组件可以调用 `ConfigRepository.onChange`，订阅指定描述符。文本监听器接收正文，属性监听器接收解析后的属性源。返回的 `ConfigSubscription` 表示这次订阅，组件结束使用时调用 `unsubscribe()` 释放监听。
 
-Nacos 实现仅为允许刷新的描述符注册监听。标准提供方、应用和中间件配置会被登记到 Nacos 属性源仓库，供 Spring Cloud 的刷新机制使用。业务 Bean 的更新仍取决于它的绑定和生命周期，例如是否放在刷新作用域中。自行保存的对象、缓存或已创建客户端，需要由使用方在变更时重新构造或更新。选择基础设施提供方配置会改变加载的属性来源，客户端是否重建仍由其所属模块决定。
+Nacos 仅为允许刷新的描述符注册监听。按普通属性源加载的提供方、应用和中间件配置会登记到 Nacos 属性源仓库，供 Spring Cloud 刷新。`@RefreshScope` 等绑定和生命周期设置决定 Bean 何时取得新值。应用自行持有的对象、缓存和客户端需要相应的更新或重建逻辑。
+
+[Redisson 的 YAML](#配置-redis-客户端) 通过文本接口读取，Wind 没有为它建立订阅。[Dynamic TP](async-tasks.md#wind-发现哪些配置文件) 可以登记刷新信息，实际调整线程池还需要对应的刷新组件。
 
 直接使用配置仓库的组件可以定义自己的更新方式。Sentinel 数据源在规则变化后重新合并规则。国际化提供者替换对应语言的属性源。它们各自管理生效逻辑和缓存，配置发布成功后应在实际使用位置确认新值。
 
@@ -385,12 +450,12 @@ Sentinel 规则统一放在 `SENTINEL` 分组，使用 JSON 数组。
 
 | 规则作用范围 | Data ID 规则 | 示例 |
 | --- | --- | --- |
-| 应用级规则 | `{应用名}-sentinel.json` | `wind-demo-sentinel.json` |
-| 按中间件组织的规则 | `{应用名}-{中间件名称}.json` | `wind-demo-rocketmq.json` |
+| 应用级规则 | `{应用名}-sentinel.json` | `winddemo-sentinel.json` |
+| 按中间件组织的规则 | `{应用名}-{中间件名称}.json` | `winddemo-rocketmq.json` |
 
 这些名称用于组织规则配置。应用引入 `com.wind.middleware:wind-sentinel` 后，由 `ConfigCenterSentinelDataSource` 读取指定文件并注册到 Sentinel。普通 APP 属性加载与 Sentinel 规则加载分别处理。
 
-例如，发布下面的 `SENTINEL / wind-demo-sentinel.json`，将资源 `orders-api` 的 QPS 阈值设为 20。它对应[服务端限流示例](web-server.md#根据接口资源限流)中 `/api/orders/**` 使用的资源名。
+例如，发布下面的 `SENTINEL / winddemo-sentinel.json`，将资源 `orders-api` 的 QPS 阈值设为 20。它对应[服务端限流示例](web-server.md#根据接口资源限流)中 `/api/orders/**` 使用的资源名。
 
 ```json
 [
@@ -414,12 +479,14 @@ import org.springframework.context.annotation.Bean;
 @Bean(destroyMethod = "close")
 ConfigCenterSentinelDataSource<FlowRule> orderFlowRules(ConfigRepository repository) {
     var descriptor = ConfigRepository.ConfigDescriptor.immutable(
-            "wind-demo-sentinel", "SENTINEL", ConfigFileType.JSON);
+            "winddemo-sentinel", "SENTINEL", ConfigFileType.JSON);
     return new ConfigCenterSentinelDataSource<>(repository, descriptor, FlowRule.class);
 }
 ```
 
-在本地测试命名空间验证时，先确认 `/api/orders/**` 下已有的只读接口正常返回，再临时将这条规则的 `count` 设为 `0` 并发布。规则加载后，再次请求该接口应返回 HTTP 429；恢复 `20` 后，低频请求应正常返回。验证结束后恢复测试规则。此步骤同时检查资源名、规则订阅和 HTTP 拦截器是否接通。
+验证前，按[服务端限流示例](web-server.md#根据接口资源限流)注册 `SentinelWebInterceptor`，把 `/api/orders/**` 映射到 `orders-api`。数据源负责加载规则，拦截器负责让请求进入对应资源。
+
+在独立测试命名空间中，先确认该路径下的只读接口能正常返回。临时将 `count` 改为 `0`，等规则生效后再请求同一接口。使用默认阻断处理器时应返回 HTTP 429，业务方法没有执行。使用自定义处理器时核对其约定响应。最后恢复原规则（本例为 `20`），确认低频请求恢复正常。
 
 需要同时读取应用和中间件规则时，分别创建两个描述符，交给**同一个**接受 `List<ConfigDescriptor>` 的数据源。Wind 按描述符顺序拼接规则列表，不按资源名覆盖；任一文件变更时重新读取全部文件。不要为同一规则类型各建一个数据源，后注册的来源会接管监听，不能自动合并。
 
@@ -447,7 +514,7 @@ String key = System.getenv("WIND_CONFIG_SECRET_KEY");
 String ciphertext = new AesTextEncryptor(key, WindConstants.WIND).encrypt(plainText);
 ```
 
-运行应用时，通过环境变量或 JVM 系统属性提供同一个 `WIND_CONFIG_SECRET_KEY`。旧名称 `WIND_SAE_KEY` 已停止读取，升级前需改用新名称并保留原密钥值。该密钥用于创建解密器，启动后更新密钥需要重启应用。没有提供密钥时，当前默认解密器会原样返回输入内容。解密失败也会返回原内容，因此应检查业务组件是否实际拿到了预期的明文配置。
+运行应用时，通过环境变量或 JVM 系统属性提供同一个 `WIND_CONFIG_SECRET_KEY`；同名值以 JVM 系统属性优先。新键为空白或未设置时，当前实现仍兼容已弃用的 `WIND_SAE_KEY`，迁移时保留原密钥值。该密钥用于创建解密器，启动后更新需要重启应用。没有可用密钥时，默认解密器原样返回输入；解密失败也保留密文，应在实际使用位置确认得到的是明文。[解密器选择](../../wind-config-center/core/src/main/java/com/wind/configcenter/core/ConfigFunctionRootObject.java)
 
 ### 使用 CRE 读取凭据
 
@@ -465,6 +532,8 @@ spring.datasource.password=@{CRE('database-account','password')}
 ```
 
 凭据名称由提供者解释。使用阿里云 KMS 时，Wind Integration 的实现按名称读取托管凭据，返回纯文本或 JSON；其初始访问身份必须由运行环境独立提供，不能依赖这次尚未读取到的凭据。认证方式、端点和默认提供者的装配见 [Integration 的 KMS 接入](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/kms.md)。使用其他凭据服务时，实现下面的提供者接口即可。
+
+表达式参数使用英文单引号，多个参数用英文逗号分隔。表达式求值失败时，加载器保留本次求值的原文本；远程文件按整份文本求值，因此不能假定前面的表达式已经替换成功。失败日志包含异常消息，表达式中不要直接嵌入明文凭据。[表达式求值](../../wind-config-center/core/src/main/java/com/wind/configcenter/core/ConfigFunctionEvaluator.java)
 
 <a id="credentials-provider"></a>
 

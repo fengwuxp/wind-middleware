@@ -55,9 +55,21 @@
 method=<大写方法>&requestPath=<路径>&nonce=<随机串>&timestamp=<毫秒时间戳>
 ```
 
-有非空查询串时追加 `&queryStringMd5=<规范化查询串的 MD5>`；有非空正文时追加 `&requestBodyMd5=<正文的 MD5>`。这里的 MD5 是 UTF-8 字节摘要的 **32 位十六进制文本**，不是 Base64；缺少对应内容时整个字段都省略。最后以共享密钥对完整文本做 HMAC，再对签名字节做 Base64。
+有非空查询串时，追加 `&queryStringMd5=<规范化查询串的 MD5>`。有非空正文时，再追加 `&requestBodyMd5=<正文的 MD5>`。两项都对 UTF-8 字节求 MD5，并写成 **32 位小写十六进制文本**。没有对应内容时省略整个字段。最后对完整文本做 HMAC，将签名字节编码为标准 Base64。
 
 HMAC 的密钥参数按 UTF-8 文本取字节，不会自动把参数当作 Base64 密钥解码。调用方与服务端保存相同的共享密钥。
+
+#### 用固定值核对两端的 HMAC
+
+下面用 `HMAC_SHA256` 做离线对照。请求为 `POST /api/partner/orders?z=2&a=1`，正文是 `{"orderNo":"A-17"}`，没有末尾换行。测试密钥为公开示例字符串 `wind-example-only`，仅用于核对算法。取 `nonce=0123456789abcdef0123456789abcdef`、`timestamp=1700000000000`。在线请求应重新生成这两个值。
+
+先将查询串规范化为 `a=1&z=2`，再分别计算查询串和正文的摘要。拼出的签名文本应为以下一行，末尾不加换行。
+
+```text
+method=POST&requestPath=/api/partner/orders&nonce=0123456789abcdef0123456789abcdef&timestamp=1700000000000&queryStringMd5=98c2f290c59e9251c7af7d9d7f113d27&requestBodyMd5=426d539444b822cbcd891444c022c0dd
+```
+
+两端应得到相同的 Base64 签名 `Bv2Bptc0WMftDXsZTxTRH3yavP4E0KXnc4RhfIz+shs=`。若结果不同，先逐字节比对上面这行文本，再检查密钥编码和算法。
 
 ### SHA256withRSA 签名
 

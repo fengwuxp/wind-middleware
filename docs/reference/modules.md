@@ -33,16 +33,20 @@
 | 构件 | 用途 | 文档或源码 |
 | --- | --- | --- |
 | `wind-core` | 通用异常、分页与游标查询类型、请求签名和基础接口 | [分页与游标指南](../guides/pagination-and-cursors.md) · [核心源码](../../wind-core/) |
-| `wind-common` | Spring 上下文、事务调用、国际化辅助方法及常用工具 | [异步任务与执行限制](../guides/async-tasks.md) · [公共组件源码](../../wind-common/) |
+| `wind-common` | Spring 上下文、事务调用与事件发布、锁、国际化辅助方法及常用工具 | [异步任务与执行限制](../guides/async-tasks.md) · [应用事件](../guides/application-events.md) · [公共组件源码](../../wind-common/) |
 | `wind-jackson` | JSON 读写、对象转换及 Jackson 模块配置 | [调用示例](../getting-started/existing-project.md) |
 | `wind-context-annotations` | 声明方法参数所需上下文变量的注解 | [参数与注解](../guides/web-server.md#注解与可注入范围) · [源码](../../context-variable/annotations/) |
 | `wind-context-injection` | 按注解将上下文变量注入方法参数 | [控制器参数注入](../guides/web-server.md#控制器调用中的上下文与审计) · [源码](../../context-variable/injection/) |
-| `wind-object-mask` | 字符串和对象字段的脱敏规则及输出 | [对象脱敏源码](../../object-mask/) |
+| `wind-object-mask` | 字符串和对象字段的脱敏规则及输出 | [字段规则与使用方式](../guides/data-masking.md) · [源码](../../object-mask/) |
 | `wind-idempotent` | 幂等键存储接口、重复调用控制与结果包装 | [业务幂等](../guides/web-server.md#重试请求与已完成结果的复用) · [源码](../../wind-idempotent/) |
 | `wind-sequence-core` | 数字序号、日期格式与可替换计数来源 | [生成业务序号](../guides/sequence-generation.md) · [源码](../../wind-sequence/core/) |
 | `wind-sequence-jdbc` | 使用 JDBC 存储序号 | [JDBC 接入与事务](../guides/sequence-generation.md#使用-jdbc-保存共享计数) · [源码](../../wind-sequence/jdbc/) |
 | `wind-crypto` | AES、PGP 加解密和密钥加载 | [加解密源码](../../wind-crypto/) |
-| `wind-script` | Spring 表达式、JavaScript 执行和审计日志内容生成 | [审计记录](../guides/web-server.md#审计记录如何形成和保存) · [源码](../../wind-script/) |
+| `wind-script` | 将条件描述转为 SpEL、表达式求值、JavaScript 执行和审计日志内容生成 | [审计记录](../guides/web-server.md#审计记录如何形成和保存) · [源码](../../wind-script/) |
+
+业务异常由 `wind-core` 的 `ExceptionCode` 表达错误码，`BaseException` 携带编码、消息及日志级别，`DefaultExceptionCode` 提供通用编码；可用枚举实现应用自己的编码。`AssertUtils` 用于参数或业务前置条件的断言。HTTP 状态和错误响应如何转换，见[异常怎样转成响应](../guides/web-server.md#异常怎样转成响应)，不按 Java 包名推断 Maven 归属。
+
+JavaScript 执行使用 Javet。`wind-script` 对各平台 Javet 构件声明为可选依赖，使用这项能力时需按运行系统与架构选择相应构件；仅使用 SpEL 或审计模板不要求启用 JavaScript。当前依赖与入口见[模块 POM](../../wind-script/pom.xml)和[JavaScript 执行器](../../wind-script/src/main/java/com/wind/script/javet/JavaScriptExecutor.java)。
 
 ## 开发工具与工程模板
 

@@ -4,6 +4,8 @@
 
 `wind-web` 定义 Web 层共用的类型和工具，包括 `ApiResp`、响应工厂、Trace 过滤器及 HTTP 工具。`wind-server` 在它之上组织 Spring Boot 组件和启动流程。只使用响应类型或 HTTP 工具的项目，可以直接依赖 `wind-web`。需要本文所述服务端装配时，引入 `wind-server`。
 
+[装配组件](#接入与组件装配) · [响应与异常](#响应与错误的约定) · [参数与审计](#控制器调用中的上下文与审计) · [过滤器](#在业务执行前控制请求) · [HTTP 幂等](#http-幂等过滤器的接入条件) · [响应脱敏](#响应写出前处理敏感字段) · [启动与停机](#启动初始化与服务运行) · [配置参考](#配置参考)
+
 ## 一次请求的处理过程
 
 请求进入服务后，依次经过 Servlet 过滤器链、Spring MVC 拦截器和控制器。控制器上的方法增强在业务方法调用前后执行，响应 Advice 在返回值写入 HTTP 响应时执行。应用根据需要选择其中的处理。
@@ -208,7 +210,9 @@ public class ContextPreviewController {
 {"orderNo":"A-17","operatorName":"client-value","displayName":"页面显示名"}
 ```
 
-假设已认证主体名称为 `alice`，返回的 `data` 为 `alice:A-17`。审计正文为“预览订单 A-17，操作者 alice”，资源标识为 `A-17`；备注使用原有的“页面显示名”。省略 `displayName` 时，表达式会用 `alice` 补齐。它是显示字段，不能用保留下来的客户端值决定操作者身份。
+假设已认证主体是 `alice`，响应的 `data` 应为 `alice:A-17`。日志中能看到审计正文“预览订单 A-17，操作者 alice”和资源标识 `A-17`。
+
+示例日志没有输出备注。要验证 `override = false` 的效果，在本地记录器的 `logger.info` 处打断点，查看 `content.getRemark()`。按上面的 JSON 提交时应为“显示名称 页面显示名”。去掉 `displayName` 再提交，应为“显示名称 alice”。两次操作的主体都由登录身份确定，客户端传入的显示名仅用于展示。
 
 本例在 Spring MVC 完成参数绑定后进入 AOP。需要注入的字段不能依赖此前的 `@Valid` 或 `@Validated` 先验证出可信值；认证和上下文缺失由提供者处理，注入后的业务约束在实际使用处检查。
 
@@ -267,7 +271,7 @@ public ApiResp<String> operatorPreview(
 | --- | --- | --- |
 | 请求上下文、`TraceFilter` | 加载配置类后默认开启，随 `trace-filter.enabled` 一起控制 | 绑定请求上下文、生成或沿用 traceId |
 | `IndexHtmlResourcesFilter` | `index-html-filter.enabled=true`，并提供名为 `webIndexHtmlStaticResourceLoader` 的 `Function<String, byte[]>` Bean | 从指定加载器读取 `/index.html` 和静态资源，默认处理 `/web/` 前缀的前端路由 |
-| `HttpRequestIdempotentFilter` | 当前注册条件为 `request-idempotent-filter.enabled=false`，且有 `WindIdempotentKeyStorage` Bean | 按 `Wind-Idempotent-Key` 回放已保存的响应，使用条件见下文 |
+| `HttpRequestIdempotentFilter` | `request-idempotent-filter.enabled=false` 且有 `WindIdempotentKeyStorage` Bean 时注册 | 命中后跳过后续过滤链。启用前确认已完成授权、键隔离与结果捕获，见[HTTP 回放条件](#http-幂等过滤器的接入条件) |
 | `RequestSignFilter` | 由应用手工创建并注册 | 按请求头验签，从应用提供者加载密钥账户 |
 | `IpAccessControlFilter` | 由应用手工创建并注册 | 按应用提供的白名单、黑名单和来源 IP 决定是否放行 |
 
@@ -397,7 +401,7 @@ class OrderFlowConfiguration implements WebMvcConfigurer {
         var interceptor = SentinelWebInterceptor.defaults(request ->
                 SentinelResourceBuilder.httpApi()
                         .urlPattern("orders-api")
-                        .appName("wind-demo")
+                        .appName("winddemo")
                         .build());
         registry.addInterceptor(interceptor).addPathPatterns("/api/orders/**");
     }
@@ -438,9 +442,9 @@ class CustomerView {
 }
 ```
 
-响应 `ApiResp<CustomerView>` 中的 `phone` 应为 `138****5678`。应用已经扫描或导入该 Advice 时，只需在初始化阶段注册规则，保持一个响应脱敏 Advice 实例。也可以用 `@Sensitive` 标记类型和字段，并提供具有公开无参构造方法的 `WindMasker` 实现。
+响应 `ApiResp<CustomerView>` 中的 `phone` 应为 `138****5678`。应用已经扫描或导入该 Advice 时，只需在初始化阶段注册规则，保持一个响应脱敏 Advice 实例。也可以用 `@Sensitive` 声明规则，但须明确指定脱敏器；裸注解默认保留原值。自定义注解脱敏器需要可访问的无参构造方法。
 
-当前 Advice 会原地修改返回对象。将对象放进响应前，需要考虑它是否还被缓存或其他业务逻辑持有。注解、规则注册和 JSON 文本的脱敏能力位于 `object-mask` 模块，HTTP Advice 在响应输出时调用它。[响应脱敏实现](../../wind-server/src/main/java/com/wind/server/web/security/ObjectMaskingResponseBodyAdvice.java) · [对象脱敏实现](../../object-mask/src/main/java/com/wind/mask/ObjectDataMasker.java)
+当前 Advice 会原地修改返回对象。将对象放进响应前，需要考虑它是否还被缓存或其他业务逻辑持有。字段规则、JSON／Map 路径及容器处理范围见[按字段规则隐藏敏感内容](data-masking.md)；HTTP Advice 在响应输出时调用该通用能力。[响应脱敏实现](../../wind-server/src/main/java/com/wind/server/web/security/ObjectMaskingResponseBodyAdvice.java) · [对象脱敏实现](../../object-mask/src/main/java/com/wind/mask/ObjectDataMasker.java)
 
 ## 启动初始化与服务运行
 
@@ -484,7 +488,7 @@ management.endpoint.health.group.readiness.include=readinessState,gracefulShutdo
 | `wind.server.controller-method-aspect.expression` | String，无默认值 | Controller 切点表达式，提供后创建 Advisor |
 | `wind.server.filter.trace-filter.enabled` | Boolean，默认 `true` | 请求上下文和 Trace 过滤器 |
 | `wind.server.filter.index-html-filter.enabled` | Boolean，默认关闭 | 配合资源加载器启用静态资源过滤器 |
-| `wind.server.filter.request-idempotent-filter.enabled` | Boolean，未设置时不注册 | 当前实现仅 `false` 且存在存储 Bean 时注册 |
+| `wind.server.filter.request-idempotent-filter.enabled` | Boolean，未设置时不注册 | 仅 `false` 且存在存储 Bean 时注册。先核对[授权、键隔离与结果捕获](#http-幂等过滤器的接入条件) |
 | `wind.server.health.graceful-shutdown.enabled` | Boolean，默认关闭 | 创建停机标记健康指标 |
 | `wind.server.tomcat.http1-nio2.enabled` | 开关，未设置时关闭 | 加载 `WindWebServerFactoryCustomizer` 后选择 Tomcat NIO2 协议 |
 

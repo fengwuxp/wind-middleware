@@ -12,6 +12,10 @@
 
 2026-12-03 范围调整：查询构建器文章以及 Java 21 → 25、Spring Boot 3.5.x → 4.x、Java 8 → 21 三篇升级教程均不再同步。查询构建器已迁入的正文与导航已删除，三篇升级教程尚未创建；不为这些排除项新建页面或继续取证。既有使用指南中说明当前适用版本的必要内容继续保留。
 
+2026-12-10 范围调整：用户确认《SpringApplicationUtils 使用踩坑记录》只是历史 Bug 修复记录，Wiki 忽略，不迁入正文，也不继续开展该篇的源码分析。文档整理先判断读者需要保留什么，只有使用说明存在具体疑义时才定向查证。
+
+2026-12-10 交付边界：用户确认《平滑部署》的 OSS Secret 加密块保留待核，不影响其他文档交付。该块不解锁、不猜测、不复制凭据；其余已承接内容继续完成目录、导航与文档一致性检查。
+
 ## 组织原则
 
 - 按读者任务组织，先讲背景、概念和协作流程，再引入关键抽象及使用方式。类型名留在接口说明和示例中。
@@ -69,15 +73,15 @@
 
 ## 逐篇来源与初步去向
 
-以下 64 条已核实标题和链接：2026-12-01 补入四篇项目规范子页，2026-12-02 再补入 Git 日志压缩清理脚本。当前数量与首轮首页的 64 篇统计相同，但目录变化及全文覆盖仍需逐项对账，不能仅凭数量一致关闭检查。去向是目录阶段的初步安排，尚未逐篇复读正文或完成源码对齐；不能把“复核并补充”理解为已完成迁移。已验收的小批记录在文末，其他主题（包括此前已承接内容）仍需按最新原文回读差异。
+以下 64 条已核实标题、链接和当前去向：2026-12-01 补入四篇项目规范子页，2026-12-02 补入 Git 日志压缩清理脚本。各条状态按分批承接与验收记录更新，不再使用首轮目录差额判断进度。当前 5 篇排除，58 篇已有承接记录，《平滑部署》的可见内容已承接，OSS Secret 加密块按用户决定单独保留待核。各批证据见文末，源码和运行验证的边界沿对应记录保留。
 
 | 主题 | 语雀原文 | 负责位置 | 初步承接与处理 |
 | --- | --- | --- | --- |
-| 基础与入门 | [Quick Start](https://www.yuque.com/suiyuerufeng-akjad/wind/wua5a6g571qpmk9m) | Middleware | `getting-started/quickstart.md`；复核并补充 |
-| 基础与入门 | [Wind 一个企业级开发框架](https://www.yuque.com/suiyuerufeng-akjad/wind/uo9kf5s1277vi3cg) | Middleware | `overview.md、reference/wind-projects.md`；合并复核 |
-| 基础与入门 | [Features](https://www.yuque.com/suiyuerufeng-akjad/wind/frg18n25vz07swqu) | Middleware | `reference/modules.md`；合并复核 |
-| 配置与中间件 | [从配置中心加载配置启动应用](https://www.yuque.com/suiyuerufeng-akjad/wind/lb2kacr9ch1l70td) | Middleware | `guides/nacos-config.md`；复核并补充 |
-| 配置与中间件 | [Mybatis-Flex-Extends](https://www.yuque.com/suiyuerufeng-akjad/wind/bluiaqx0oy14krfn) | Integration | `guides/mybatis-flex.md、guides/data-isolation.md`；合并复核 |
+| 基础与入门 | [Quick Start](https://www.yuque.com/suiyuerufeng-akjad/wind/wua5a6g571qpmk9m) | Middleware | 全文、八个代码块及 Catalog／端口参考已对账；保留现有操作步骤，补仓库与规范入口，见 5-R |
+| 基础与入门 | [Wind 一个企业级开发框架](https://www.yuque.com/suiyuerufeng-akjad/wind/uo9kf5s1277vi3cg) | Middleware | 全文、23 个代码块及七张表已逐项核去向；入口保留定位与导航，Redis／DTP／查询参数归既有专题，见 5-R |
+| 基础与入门 | [Features](https://www.yuque.com/suiyuerufeng-akjad/wind/frg18n25vz07swqu) | Middleware | 全文、两段代码及两张表已对账；校正模块归属与 Javet，补应用事件指南，见 5-R |
+| 配置与中间件 | [从配置中心加载配置启动应用](https://www.yuque.com/suiyuerufeng-akjad/wind/lb2kacr9ch1l70td) | Middleware | 全文、十段代码、三张表与 IDEA 图已对账；校正旧键及解密回退，补客户端配置与导航，见 5-R |
+| 配置与中间件 | [Mybatis-Flex-Extends](https://www.yuque.com/suiyuerufeng-akjad/wind/bluiaqx0oy14krfn) | Integration | 全文、33 个代码块与 23 张表已对账；查询、隔离和诊断归既有三篇指南，旧消费者专用代码与通用语义分别处理；见 5-P |
 | 配置与中间件 | [数据库相关](https://www.yuque.com/suiyuerufeng-akjad/wind/az5bsbqop0r6g3gd) | Middleware（连接池配置） | 全文仅六项 HikariCP 属性，已并入 `guides/nacos-config.md` 的连接池小节；见 5-J 记录 |
 | 异步与任务 | [Dynamic Thread Pool 集成](https://www.yuque.com/suiyuerufeng-akjad/wind/is2iu6bhpfgp0liq) | Middleware | 已并入 `guides/async-tasks.md` 的可选 DTP、配置发现与兼容条件；见 3-A 记录 |
 | 异步与任务 | [Sentinel 集成 & 扩展](https://www.yuque.com/suiyuerufeng-akjad/wind/rzhymfyxz14v6x8g) | Middleware | 九个代码／输出块已完整读取，新增 `guides/flow-control.md` 承接资源、存储轮询及指标；保留 HTTP／Nacos／MQ 使用入口，见 5-I 记录 |
@@ -85,15 +89,15 @@
 | 异步与任务 | [Elasticjob 集成](https://www.yuque.com/suiyuerufeng-akjad/wind/naysf7lkyxzy9h6e) | Middleware | 已并入 `guides/scheduled-jobs.md`，含注册、分片、参数及执行职责；见 3-B 记录 |
 | 跨项目组件 | [对象存储 （OSS）集成](https://www.yuque.com/suiyuerufeng-akjad/wind/pc1gu9ukxahqwqe1) | Integration | 正文与七块代码已完整对账，含展开的客户端及桶模板接口；公共概念由 `guides/common-apis.md` 承接，操作与限制补入 `guides/alibabacloud/oss.md`，见 5-N |
 | 跨项目组件 | [KMS （秘钥管理）集成](https://www.yuque.com/suiyuerufeng-akjad/wind/re1g3mtumxczglfe) | Integration | 概念、方法表与十七块代码／配置已对账；公共概念、认证迁移、KMS 与文本包装各归既有指南，纠正旧默认顺序和能力泛化，见 5-N |
-| 观测与诊断 | [Wind-Tracer](https://www.yuque.com/suiyuerufeng-akjad/wind/mrzvfd5pz4e8fgd3) | Middleware | `guides/request-tracing.md`；合并复核 |
-| 观测与诊断 | [Trace 相关介绍](https://www.yuque.com/suiyuerufeng-akjad/wind/hbxwcuu4hym4887q) | Middleware | `guides/request-tracing.md`；合并概念说明 |
-| 接口与安全 | [数据脱敏支持](https://www.yuque.com/suiyuerufeng-akjad/wind/oa8ikxo30elb0t0v) | Middleware | `guides/web-server.md；通用脱敏章节待定`；等待并行改造基线确认 |
-| 接口与安全 | [多因素认证（MFA）支持](https://www.yuque.com/suiyuerufeng-akjad/wind/bgcf8hcd1ga1sxq0) | Security | `guides/captcha-and-mfa.md`；按修复后行为复核 |
+| 观测与诊断 | [Wind-Tracer](https://www.yuque.com/suiyuerufeng-akjad/wind/mrzvfd5pz4e8fgd3) | Middleware | 正文、五块代码、接口表和原图已对账；按当前 ScopedValue／run／call API 校正，见 5-Q |
+| 观测与诊断 | [Trace 相关介绍](https://www.yuque.com/suiyuerufeng-akjad/wind/hbxwcuu4hym4887q) | Middleware | 概念表与父子／兄弟 span 图已对账，区分日志关联和完整观测平台能力；见 5-Q |
+| 接口与安全 | [数据脱敏支持](https://www.yuque.com/suiyuerufeng-akjad/wind/oa8ikxo30elb0t0v) | Middleware | 正文、五块代码与原图关系已对账；新增 `guides/data-masking.md`，HTTP／日志保留各自接线；见 5-Q |
+| 接口与安全 | [多因素认证（MFA）支持](https://www.yuque.com/suiyuerufeng-akjad/wind/bgcf8hcd1ga1sxq0) | Security | 全文、28 个代码／流程块、三张表及两处相同流程图已对账；在 `guides/captcha-and-mfa.md` 与模块参考中补绑定、状态与接线边界，见 5-O |
 | 接口与安全 | [通过签名方式访问接口](https://www.yuque.com/suiyuerufeng-akjad/wind/zl1ygpq3pitl00qp) | Middleware | 已并入 `guides/request-signing.md` 的双端协议与接入流程；见 2-C 记录 |
 | 接口与安全 | [摘要签名](https://www.yuque.com/suiyuerufeng-akjad/wind/yfc5dmdpnxrtsmfu) | Middleware | 已并入同页 HMAC 文本、算法与示例章节；见 2-C 记录 |
 | 接口与安全 | [Sha256 With Rsa 签名](https://www.yuque.com/suiyuerufeng-akjad/wind/soqzi3epvmbau6fr) | Middleware | 已并入同页 RSA 文本、密钥与验签章节；见 2-C 记录 |
-| 观测与诊断 | [Logback 日志脱敏支持](https://www.yuque.com/suiyuerufeng-akjad/wind/yot7d1065gzc60kh) | Middleware | `guides/kafka-logging.md或日志专题`；等待并行日志改造基线确认 |
-| 观测与诊断 | [Logback日志写入 Kafka](https://www.yuque.com/suiyuerufeng-akjad/wind/gsmux788atxgbghc) | Middleware | `guides/kafka-logging.md`；保留JVM参数时机，复核当前版本 |
+| 观测与诊断 | [Logback 日志脱敏支持](https://www.yuque.com/suiyuerufeng-akjad/wind/yot7d1065gzc60kh) | Middleware | 正文与两块代码已对账，校正显式规则、容器与各层失败输出；见 5-Q |
+| 观测与诊断 | [Logback日志写入 Kafka](https://www.yuque.com/suiyuerufeng-akjad/wind/gsmux788atxgbghc) | Middleware | 正文、五块配置及九个参考入口已对账，补字段、路由和队列边界，保留 JVM 启动参数；见 5-Q |
 | 接口与安全 | [操作（审计）日志记录支持](https://www.yuque.com/suiyuerufeng-akjad/wind/hlgnav5g047zfccb) | Middleware | 已并入 `guides/web-server.md` 的审计流程、表达式与持久化职责；见 2-D 记录 |
 | 构建与测试 | [Jacoco 测试覆盖率采集](https://www.yuque.com/suiyuerufeng-akjad/wind/fs5w4ahlinrw17gm) | Middleware | 两段完整 XML 已承接到 `development/testing.md`，补 agent 参数、采集／合并／报告与排查；见 5-H 记录 |
 | 构建与测试 | [H2 Mysql 数据库模式自定义函数](https://www.yuque.com/suiyuerufeng-akjad/wind/ul1xwnvczi1oernw) | Middleware | 两段代码和一张接入图已承接到测试指南，补函数注册、SQL 结果、扩展和初始化范围；见 5-H 记录 |
@@ -107,7 +111,7 @@
 | 接口与查询 | [控制器方法参数注入支持](https://www.yuque.com/suiyuerufeng-akjad/wind/lrvdwhq9fpdy0nmh) | Middleware | 已并入 `guides/web-server.md` 的可信上下文、参数注入与执行顺序；见 2-D 记录 |
 | 跨项目组件 | [Excel 处理支持](https://www.yuque.com/suiyuerufeng-akjad/wind/bybcrpnoq5g9tq9t) | Integration | 已并入 Integration `guides/excel.md`，统一入口已连接；见 3-D 记录 |
 | 跨项目组件 | [即时通讯(IM) 支持](https://www.yuque.com/suiyuerufeng-akjad/wind/uvy1wi99vbi4nqy2) | Integration | 已并入 Integration `guides/instant-messaging.md`；模型、连接与事件接线及宿主职责见 3-E 记录 |
-| 观测与诊断 | [请求链路 、日志Trace](https://www.yuque.com/suiyuerufeng-akjad/wind/cwozn40mr41f4ea7) | Middleware | `guides/request-tracing.md`；合并跨进程传播说明 |
+| 观测与诊断 | [请求链路 、日志Trace](https://www.yuque.com/suiyuerufeng-akjad/wind/cwozn40mr41f4ea7) | Middleware | 正文、三块代码及参数表已对账；补跨线程／分派和仅传 traceId 的边界；见 5-Q |
 | 观测与诊断 | [SpringBoot端点暴露、监控](https://www.yuque.com/suiyuerufeng-akjad/wind/tuy0lhfmgmxl0ace) | Middleware | 已并入 `operations/observability.md`，与服务端端点接线互引；见 4-A 记录 |
 | 观测与诊断 | [挂载 Arthas 排查问题](https://www.yuque.com/suiyuerufeng-akjad/wind/kift6fmdh9fhzar8) | Middleware | 已并入 `operations/troubleshooting.md`，保留附加前提与诊断路径；见 4-A 记录 |
 | 镜像与部署 | [Graalvm 镜像构建 Dockerfile](https://www.yuque.com/suiyuerufeng-akjad/wind/gx44t1ybl7uig1lp) | Middleware | 已并入 `operations/java-base-images.md`，保留 Ubuntu 构建路线与历史 Java 21 差异；见 4-C 记录 |
@@ -118,7 +122,7 @@
 | 镜像与部署 | [滚动更新、优雅停机](https://www.yuque.com/suiyuerufeng-akjad/wind/pyai8zd7ycibgldh) | Middleware | 已并入 `operations/kubernetes.md`，串联探针、摘流、关闭与发布验证；见 4-B 记录 |
 | 镜像与部署 | [通过云效部署应用到 K8s](https://www.yuque.com/suiyuerufeng-akjad/wind/iohfighh8z37pza3) | Middleware | 已并入 `operations/aliyun-devops.md`；通用 JVM 内容补入 `operations/container-images.md`，见 4-D 记录 |
 | 镜像与部署 | [应用启动时 JIT 预热](https://www.yuque.com/suiyuerufeng-akjad/wind/mg6du3o45igngi7v) | Middleware | 已并入 `operations/startup-warmup.md`；完整承接两段探针配置，区分启动宽限、就绪与实际预热，见 4-E 记录 |
-| 前端工程 | [平滑部署](https://www.yuque.com/suiyuerufeng-akjad/wind/eikxnugxphc3646a) | Middleware（工程实践） | 可见正文、配置、脚本和目录图已并入 `frontend/deployment.md`；OSS Secret 加密块未读取，保留待核；见 5-F 记录 |
+| 前端工程 | [平滑部署](https://www.yuque.com/suiyuerufeng-akjad/wind/eikxnugxphc3646a) | Middleware（工程实践） | 可见正文、配置、脚本和目录图已并入 `frontend/deployment.md`；OSS Secret 加密块未读，2026-12-10 用户确认保留待核、不影响其余交付；见 5-F 记录 |
 | 前端工程 | [云效发布部署流水线](https://www.yuque.com/suiyuerufeng-akjad/wind/grxglqie07hp07zl) | Middleware（工程实践） | 已并入 `frontend/deployment.md`，保留容器／资源发布职责、参数及备注要求；见 5-F 记录 |
 | 前端工程 | [多 UI (皮肤)开发模式](https://www.yuque.com/suiyuerufeng-akjad/wind/kd8g9pl4y750euc4) | Middleware（工程实践） | 已并入 `frontend/theming.md`，按构建选择、运行时品牌、主题版本及页面定制组织；见 5-E 记录 |
 | 前端工程 | [Service Worker](https://www.yuque.com/suiyuerufeng-akjad/wind/wc3wdivc2besrvhf) | Middleware（工程实践） | 正文与两组代码已读取，承接到 `frontend/service-worker.md`；见 5-F 记录 |
@@ -131,18 +135,18 @@
 | 规范与协作 | [日志打印规范](https://www.yuque.com/suiyuerufeng-akjad/wind/zfxdtuea1doh3nxx) | Middleware | 已并入 `development/logging.md`，与日志组件接入分开；见 5-C 记录 |
 | 规范与协作 | [前端开发规范](https://www.yuque.com/suiyuerufeng-akjad/wind/gqxigd2aanwlg7sk) | Middleware（工程实践） | 已并入 `frontend/conventions.md`，保留强制／建议分级与适用条件；见 5-E 记录 |
 | 规范与协作 | [Git 开发协作流程简述](https://www.yuque.com/suiyuerufeng-akjad/wind/lzlu3zy821p1amvr) | Middleware | 已并入 `development/git-workflow.md`，完整承接分支流程与发布责任；见 5-C 记录 |
-| 规范与协作 | [Git 日志压缩清理脚本](https://www.yuque.com/suiyuerufeng-akjad/wind/wtqz7vau2q7f95vh) | Middleware（工程维护） | 可见正文、安装命令及完整脚本已读取，承接到 `development/git-history-maintenance.md`；原页另有无法读取的嵌入内容，保留待核；见 5-D 记录 |
+| 规范与协作 | [Git 日志压缩清理脚本](https://www.yuque.com/suiyuerufeng-akjad/wind/wtqz7vau2q7f95vh) | Middleware（工程维护） | 正文、安装命令与 39 行脚本已承接；2026-12-10 确认原失败提示仅为 GitHub 书签预览，无缺失正文，关闭该待核项；见 5-D 记录 |
 | 前端工程 | [react-awesome-query-builder 集成说明](https://www.yuque.com/suiyuerufeng-akjad/wind/llqrdbaaemhrbnq7) | 忽略 | 2026-12-03 用户明确排除；已删除迁入正文和公开导航，不再迁移或补写 |
 | 升级与故障 | [从 Java21 升级到 25](https://www.yuque.com/suiyuerufeng-akjad/wind/vh8ehz7rtopv9fig) | 忽略 | 2026-12-03 用户排除升级教程，不再同步；未创建正文 |
 | 升级与故障 | [Springboot 3.5.x 升级到 4.x](https://www.yuque.com/suiyuerufeng-akjad/wind/qq0qvki5w2oz4lb9) | 忽略 | 2026-12-03 用户排除升级教程，不再同步；未创建正文 |
 | 升级与故障 | [从 Java8 升级到 Java21](https://www.yuque.com/suiyuerufeng-akjad/wind/ib8uk5q1i4twyc7p) | 忽略 | 2026-12-03 用户排除升级教程，不再同步；未创建正文 |
-| 升级与故障 | [SpringApplicationUtils 使用踩坑记录](https://www.yuque.com/suiyuerufeng-akjad/wind/sndou2fqzmxw0g4i) | Middleware | 尚未读取；暂不列入下一批，先处理组件使用说明与测试指南的已确认缺口 |
+| 升级与故障 | [SpringApplicationUtils 使用踩坑记录](https://www.yuque.com/suiyuerufeng-akjad/wind/sndou2fqzmxw0g4i) | 忽略 | 2026-12-10 用户明确排除历史 Bug 修复记录；未迁入公开正文，不再整理或取证 |
 
 ## 尚待核清
 
-- 当前已识别 64 个来源条目，其中查询构建器和三篇升级教程已明确忽略；后续按其余条目逐篇核对去向，不再沿用首轮“仍差 5 篇”的数量判断，也不以数量一致代替完整性验收。
+- 2026-12-10 按逐篇账本核对：64 个来源，5 篇明确忽略；纳入范围的 59 篇中，58 篇已有承接记录，1 篇《平滑部署》仍含未读的 OSS Secret 加密块。用户已确认该块保留待核、不阻塞其余文档交付；以后取得允许使用的脱敏内容时再补充。Git 书签预览待核项已关闭。此统计复用各批验收记录，不代表本轮重新验收全库。
 - 前端文章对应的实际工程、依赖与版本，以及旧 Java 21 镜像和当前 JDK 25 的承接方式；这些工程实践的正文归本项目。
-- 并行日志、脱敏改造完成后的正式代码基线。当前计划不据未提交实现扩写能力保证。
+- Trace、日志和脱敏已按 2026-12-09 当前源码完成来源对账（5-Q）；相关 Maven 构件的远程发布和消费者运行状态不在本轮验证范围。
 
 ## 分批进度
 
@@ -180,6 +184,10 @@
 | 5-L：三仓综合审查与修订 | 全文审查 68 篇公开文档，按事实、操作路径、检索与文风修正十项问题 | 16 篇正文定向修订、独立复核及链接检查完成；历史内容保留，未运行真实应用或外部资源 |
 | 5-M：国际化来源对账 | 完整读取来源，对照本地／远程消息、异常与响应字段翻译；在原页和 FAQ 修正必要边界 | 当前 Wind 与本机框架源码核对、技术与读者独立回读完成；代码示例未变，未运行应用或 Nacos |
 | 5-N：OSS／KMS 来源对账 | 两篇来源完整读取，补公共概念、对象操作、密钥／凭据与扩展职责，更新 Integration 五篇既有指南 | 独立复核、应用指纹与定向链接检查通过；保留原代码块及多身份示例，未访问云资源或修改实现 |
+| 5-O：验证码／MFA 来源对账 | 完整读取 MFA 原文及流程图，结合当前验证码与 MFA 实现更新 Security 指南和模块参考 | 独立验收、原示例保全与落地指纹通过；未发送验证码、扫码绑定、运行服务或修改实现 |
+| 5-P：MyBatis-Flex／数据隔离来源对账 | 全文及表格、代码逐项核去向，更新查询、隔离和诊断三篇现有指南 | 原示例保留，新增查询片段编译与独立验收通过；未运行数据库或业务权限流程 |
+| 5-Q：Trace／日志与脱敏来源对账 | 六篇正文、代码、表格与三张图逐项核去向；新增通用脱敏指南并修订追踪、日志及相关入口 | 独立审阅、示例编译凭据与链接检查通过；未运行应用、发送 Kafka 或修改实现 |
+| 5-R：入门／能力入口与配置中心来源对账 | 四篇来源完整核去向；补事务后事件、Redis 客户端与 DTP 告警配置，维护已有入口 | 入口与契约独立验收、代码块保全及 XML／YAML／链接检查通过；未运行模板、服务或外部资源 |
 
 HTTP 首批保留原文声明式接口和客户端组配置的主线，以当前 API 模块处理分页泛型，去掉原例中返回 null 的签名提供者和私有项目包名；可选签名、日志的前提另行说明。未进行真实下游、TLS、完整应用扫描或可选组件组合验证。
 
@@ -566,3 +574,68 @@ Integration 的 `common-apis.md` 补对象／Bucket、密钥与凭据托管的�
 证据位于 `/private/tmp/wind-oss-kms-reconciliation-20261208/`，包含 `source-coverage.md`、两份专项契约及源码／SDK 清单、`acceptance-review.md`、`candidate-check.json`、`applied.json` 和 `final-check.json`。五篇文档的 75 个本地及跨仓映射链接／锚点检查通过，27 个原代码块逐字保留；没有新增或运行测试，也没有取密、加解密、上传下载、云资源或生产操作。远程发布状态未验证，Git 暂存状态未改。期间 Middleware 的测试文件迁移属于并行工作，保留且未纳入本批准出结论。
 
 本批两篇来源完成对账，整体迁移仍按剩余来源逐篇收口。下一入口为验证码／MFA 来源与 Security 指南的差异复核；已排除文章不恢复。
+
+### 2026-12-09：5-O 验证码／MFA 来源差异对账
+
+浏览器页面仅显示标题，重载仍未返回正文；通用抓取也失败。随后读取同一公开页面及其实际引用的 reader 脚本，按文档自身的只读接口取得完整 Lake 正文，未使用账号凭据、编辑接口或权限绕过。完整读取 28 个代码／流程块、三张表及两处流程图；两图字节相同，经视觉核对承接绑定验证与登录挑战两条路径。无未读加密块或附件。
+
+Security 的现有指南补充 MFA 与额外因子校验的区别、TOTP 默认时间步和窗口、绑定二维码的保存副作用、待确认与重绑流程。默认状态期限、应用／租户隔离、并发、撤销及因子适用策略均明确归宿主；按当前 AOP 区分状态键和 IP 限流参数，保留实际请求上下文条件。源码没有自动消费成功 TOTP，也不默认要求所有因素逐个通过，原文的固定五分钟、默认 TOTP 和安全性绝对排名未写成实现保证。
+
+验证码部分补接收方规范化、发送失败保留已写状态、裸 Base64 图片展示和二维码生成器手动装配，以及缓存 TTL、验证码有效期和原子消费的区别；保留 SMS 现名及 mobile-phone 配置前缀。异常说明限定到实际限流执行块，未将前置上下文失败或后续业务异常说成全部经过同一包装。模块参考同步默认装配范围，原有 Advisor、HTTP、JSON 与 BOM 示例全部保留。
+
+两位源码核对者分别核验证码与 MFA/TOTP，独立 Checker 全文回读候选、来源和流程图，并对关键事实重新读源码。验收后以两个文件白名单、修改前指纹及审阅后指纹，经工具层限定许可写入 Security。最终两页与审阅内容一致，五个代码块未变，五个本地及跨仓映射链接／锚点检查通过，63 个相关源码／配置／归档文件指纹无漂移，差异空白检查通过。
+
+证据在 `/private/tmp/wind-mfa-reconciliation-20261209/`，包括 `source-coverage.md`、完整读取材料、两份源码契约及指纹、`acceptance-review.md` 和 `final-check.json`。本批只修改 Security 两篇文档与本迁移记录，未修改实现、安装依赖、运行测试、发送短信／邮件、扫码绑定或执行 Git 写操作；不代表实际业务认证或部署通过。下一入口是 MyBatis-Flex／数据隔离来源与 Integration 现有指南的差异复核。
+
+### 2026-12-09：5-P MyBatis-Flex／数据隔离来源差异对账
+
+读取指定公开页面及其文档只读接口，取得完整 Lake 内容，标题、文档标识和知识库匹配。完整对账 33 个代码块、23 张表和全部正文；未见图片、加密块或附件。来源中的查询、树处理、字段转换、插入监听、隔离、缓存及诊断分别由现有三篇指南承接，不重新合成一篇长文。
+
+旧业务项目的专用范围类、注册代码与当时的接线状态不作为 Wind 当前 API 迁入，也不背书该消费者仍按原例运行。工单处理人与实际提交人、独立目标租户、当前任职半开区间、部门树在请求准备阶段解析等通用语义用匿名场景保留；业务专属名称与代码处置逐项记在临时来源对账中。无绑定、空范围和解析失败继续按宿主契约区分，不把旧消费者行为推广为 Wind 默认授权。
+
+查询页对齐 Boot 4.1.3，并明确环境值取 `spring.profiles.active` 完整字符串。隔离页更新可信关系条件对 NOT／IS NOT TRUE、最多两层及直接父层关联的支持，保留原业务 SQL 的独立限制；新增完整分组复用、NULL 补集和本次查询附加条件的用法。异步说明改为执行时继承所捕获父上下文的变量，不再承诺提交时冻结归属快照。诊断表及现有测试入口同步。审查中将“旧构造兼容”误认为无参构造的判断已撤回，最终仅澄清普通有参构造的兼容范围。
+
+三篇候选经独立审阅通过，保留 37 个原代码块、原锚点及必要条件，新增一个按实际 QueryContext 编译条件并计数的片段。片段逐字提取后仅补最小声明包装，使用现有 target/classes 和本地依赖，以 JDK 25 javac 编译通过；没有运行片段、Maven、H2 或真实数据库。三篇文档的 78 个本地及跨仓映射链接／锚点、差异空白和来源／隐私标记检查通过。限定三文件应用后指纹与审过版本一致，54 个相关非文档源码／配置文件未漂移，Git 暂存状态未变。
+
+证据位于 `/private/tmp/wind-mybatis-reconciliation-20261209/`：`source-coverage.md` 逐项记录来源去向及旧消费者内容处置，专项契约与指纹记录当前实现，`compile/receipt.md` 说明编译范围，`acceptance-review.md`、`applied.json` 和 `final-check.json` 记录验收及落地。未修改源码、POM、权限规则或业务数据，也未提交或推送。后续对账进入 Trace／日志及脱敏来源，先核其当前基线；已排除文章不恢复。
+
+
+### 2026-12-09：5-Q Trace／日志与脱敏来源差异对账
+
+完整读取六篇来源，共 20 个代码／配置块、三张表、三张图和九个参考书签。两张 Trace PNG 已视觉核对；脱敏 SVG 读取原 XML 及嵌入图模型，核对全部文字与 15 条关系，没有将源模型解析记作栅格视觉审阅。未发现未读的加密块或附件。来源中的概念、使用条件和可用示例按当前实现承接；旧 API、过时 XML 和示意图错误不作为当前契约复制。
+
+`guides/request-tracing.md` 补齐父子与兄弟 span、Servlet 重新分派、原生 MDC 的线程边界及异步快照时机，修复测试链接。明确请求头仅传 traceId，普通方法调用不自动建 span，日志关联不等于已经提供采样、耗时和导出器。源码仍保留已弃用、包内可见的 ThreadLocal 实现，本轮据当前文件说明，没有沿用旧记录中“已删除”的判断。
+
+`guides/kafka-logging.md` 补齐 JSON 字段、Producer 参数、应用／中间件文件路由、异步队列及 key 策略。Kafka 地址与最终 topic 继续使用 JVM 启动参数；分别说明 XML 读取已加载 Environment 和 Java 缺值补取的时机。脱敏失败按转换器、对象打印器与反射分支区分，避免把所有失败写成同一种回退。九个原有参考入口保留其用途，不把旧文中的依赖或配置当成 Wind 当前方案。
+
+新增 `guides/data-masking.md` 承接独立的字符串、JSON、Map 和 DTO 处理任务，说明替换策略、手动／注解规则、原地修改与复制，以及容器、路径和异常的实际范围。明确裸 `@Sensitive` 默认不隐藏值，字段注解无需空类标记，`MapObjectMasker` 以 Map 为根。HTTP、日志、开发规范和两处导航只补必要接线及互链，不重复铺开通用规则。
+
+三位独立审阅者分别核对 Trace／脱敏、日志契约及静态链接与保全。审查发现的 Map 根类型歧义与失败输出泛化均已修正。三个新 Java 示例按文中代码提取，已用 JDK 25 与本机 target/classes 编译通过；本轮没有运行示例、测试、服务或 Kafka，也没有把本地 target 与当前源码的等同性当作已证明。源码结论另由只读核对支持。
+
+本批限定七份公开文档和本迁移记录，公开正文没有语雀依赖，保留此前已有内容及不相关改动。来源、配图、代码块、契约、编译凭据与独立审阅记录位于 `/private/tmp/wind-trace-logging-reconciliation-20261209/`；落地指纹与最终检查见该目录验证记录。没有修改源码、POM、运行配置或 Git 暂存区。后续优先对账 Quick Start、项目介绍、Features 与配置中心四篇入口来源；未读的故障记录和此前受限嵌入内容仍单独保留，不据本批验收关闭全部迁移。
+
+
+### 2026-12-09：5-R 入门、能力入口与配置中心来源差异对账
+
+完整读取 Quick Start、项目介绍、Features 与配置中心四篇原文，共 43 个代码／配置块、12 张表和一张 IDEA 截图。读者操作、配置字段与概念逐项核对到现有专题，来源专用名称脱敏。原图中的运行配置入口、主类、classpath、profile 和 VM options 已由本地启动指南承接；旧 JDK 8 与私有项目名称不随截图发布。Features 原有四个 NUL 空段不作为内容迁入。
+
+Quick Start 的已有步骤已覆盖主要需求，本轮仅补 Middleware 仓库、已有工程与开发规范入口及背景参考资料。概览和项目导航补工程规范、部署实践与独立脱敏入口；模块参考按当前构件说明异常、表达式及 Javet，保持 Security／Integration 专属正文归属。没有把介绍中的全部示例集中堆入首页，也没有新建 examples 工程。
+
+来源对账发现四项实质遗漏。新增 `guides/application-events.md`，说明普通事件的立即／提交后／异步时机，按当前实现纠正“最后一次去重”为“首次”，并明确回滚残留、嵌套事务、持久事件与宿主恢复职责。Nacos 指南补 Redisson 单节点 YAML、依赖与文件到客户端的过程，按当前 Redisson 4.0.0 与 Spring Data 40 适配核对，不继续推荐旧 35 适配器；MyBatis 的 fetch-size 与本地缓存两项作为可选配置保留，不当作 Wind 默认。DTP 指南补完整通知示例，按当前 1.2.2-x 用 silencePeriod／period／count 替代旧 interval 及次数 threshold，区分公共默认与 Tomcat 专属设置，保留实际兼容和热更新尚未验证的限制。
+
+配置中心原文的自定义 ALIBABA_CLOUD 分组、旧键迁移、全局与提供方配置顺序均有承接。当前解密实现仍在新键为空白时回退 WIND_SAE_KEY，因此修正“已停止读取”的旧结论，说明 JVM 同名值优先及表达式失败的整份文本回退。Kafka broker 与最终 topic 继续使用 JVM 启动参数，未改成依赖后加载的 Nacos APP 配置。
+
+本批八份公开文档分别经过入口／事件和配置契约的独立验收；静态检查复用两份验收中已经通过的结果，合入前另核文件指纹和工作区范围。当前源码、模板和本机固定版本依赖作为依据。原代码块和旧锚点保留，新增 XML／YAML 语法及本地／跨仓映射链接通过。未编译或执行新增事件调用片段，未生成模板、启动 Spring、访问 Redis／Nacos／Kafka、发送告警或进行生产验证。POM 和源码均未修改，Git 暂存区保持进入本轮时的状态。
+
+证据位于 `/private/tmp/wind-entry-reconciliation-20261209/`：`source-inventory.json` 与原文快照记录来源，四组 coverage 及 event-coverage 记录实际去向，专项 evidence、entry-acceptance、config-acceptance、static-aggregate 与最终落地记录限定验证范围。继续保留上批未提交改动。下一入口是尚未读取的 SpringApplicationUtils 故障记录；前端加密块与 Git 文章受限嵌入内容仍待核，不以本批通过宣布全部来源迁移完成，也不恢复用户已排除的查询构建器和升级教程。
+
+
+### 2026-12-10：文档层面收尾验收
+
+按用户最新要求，本轮只检查文档，不继续历史 Bug 分析，也不重新开展实现审查。用户确认 OSS Secret 加密块保留待核，不影响其他文档交付；只有以后取得允许使用的脱敏内容时才继续该项。SpringApplicationUtils 历史修复记录维持忽略，其他既定排除项不恢复。
+
+两名独立审阅者分别核对阅读结构和静态链接。三仓共 70 份公开 Markdown：Middleware 44、Integration 19、Security 7，包含根 README，排除内部 design 记录。已有工程与新建服务入口、三项目正文归属、阿里云适用条件及新增事件／脱敏主题的导航均通过；没有需要重写、合并或新增的正文。937 个本地与跨仓映射链接及目标锚点有效，356 个代码围栏成对；各仓根 README 均可到达所属公开页，没有孤页。
+
+本轮仅更新迁移台账，公开正文保持进入本轮时的内容，保留三仓已有未提交及暂存改动。静态路径核对不证明远程 main 已同步；141 处外部参考链接未联网验证，未执行文中示例、测试或服务。运行状态、兼容验证及来源加密块仍按已记录边界处理。
+
+证据位于 `/private/tmp/wind-wiki-document-closeout-20261210/`：`navigation-review.md`、`link-review.md` 与 `link-check.json` 记录独立结论，`baseline.json` 和最终检查记录保护既有文档与改动。已纳入且可读取内容的迁移整理在此收口；后续按实际文档变更维护，无须为推进而逐轮重复审查。

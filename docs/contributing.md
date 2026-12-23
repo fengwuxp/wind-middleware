@@ -2,7 +2,9 @@
 
 修改 Wind 源码、在本地安装构件，或更新工程模板时，使用本页中的命令。运行前通过 `mvn -version` 确认 Maven 使用 JDK 25。以下路径均相对于 Wind Middleware 仓库根目录。
 
-模块、命名、接口和数据库变更按[Java 与项目开发规范](development/conventions.md)核对；选择测试范围、装配上下文和检查执行结果时，参见[测试指南](development/testing.md)。
+可直接跳到[安装本地构件](#local-install)、[运行测试](#运行测试)、[构建工程模板](#archetype)或[维护文档](#文档目录与命名)。
+
+模块、命名、接口和数据库变更按[Java 与项目开发规范](development/conventions.md)核对。选择测试范围、装配上下文和检查执行结果时，参见[测试指南](development/testing.md)。
 
 编写日志时参见[日志规范](development/logging.md)；组织提交、评审和发布记录时参见 [Git 协作流程](development/git-workflow.md)。
 
@@ -20,38 +22,43 @@ mvn -pl wind-dependencies,wind-jackson -am -P发布版本 -Dmaven.test.skip=true
 
 ## 运行测试
 
-项目默认跳过测试，且默认允许忽略测试失败。检查代码修改时，显式开启测试并让失败反映在命令退出状态中。下面只运行 `WindJsonTests`。
+项目默认跳过测试，并允许忽略测试失败。下面显式开启测试，让失败反映在命令退出状态中。[WindJsonTests](../tests/src/test/java/com/wind/jackson/WindJsonTests.java) 验证 `wind-jackson`，测试类放在仓库根目录的 `tests` 模块。
 
 ```sh
-mvn -pl wind-jackson -am -Dmaven.test.skip=false \
+mvn -pl tests -am -Dmaven.test.skip=false -DskipTests=false \
     -Dtest=WindJsonTests -Dsurefire.failIfNoSpecifiedTests=false \
     -Dtest.ignore.failure=false test
 ```
 
-`-Dsurefire.failIfNoSpecifiedTests=false` 允许依赖模块没有这个测试类。测试报告位于对应模块的 `target/surefire-reports/`。[测试配置](../pom.xml)
+`-Dsurefire.failIfNoSpecifiedTests=false` 允许依赖模块没有这个测试类，选错模块也可能构建成功。确认本次生成或更新了 `tests/target/surefire-reports/TEST-com.wind.jackson.WindJsonTests.xml`，且 `tests - skipped > 0`，`failures`、`errors` 和 `skipped` 均为 0。[测试配置](../pom.xml)
 
 <a id="archetype"></a>
 
 ## 构建和发布工程模板
 
-先安装模板工程及其依赖，再生成 Archetype。
+在 Wind Middleware 根目录运行以下命令。先构建模板工程及其依赖，再生成 Archetype。`clean` 会清理所选模块的构建产物，避免误用上次生成的模板。
 
 ```sh
-mvn -pl wind-archetype/tests,wind-archetype/bootstrap -am -P发布版本 -Dmaven.test.skip=true install
-cd wind-archetype
-mvn archetype:create-from-project -Darchetype.properties=./archetype.properties
+unset archetype_pom
+(
+  test -f wind-archetype/archetype.properties &&
+  mvn -pl wind-archetype,wind-archetype/tests,wind-archetype/bootstrap -am \
+      -P发布版本 -Dmaven.test.skip=true clean install &&
+  cd ./wind-archetype &&
+  mvn archetype:create-from-project -Darchetype.properties=./archetype.properties &&
+  test -s target/generated-sources/archetype/pom.xml
+) && archetype_pom="$PWD/wind-archetype/target/generated-sources/archetype/pom.xml"
 ```
 
-生成结果位于 `wind-archetype/target/generated-sources/archetype/`。在同一终端中继续执行，安装模板到本机 Maven 仓库。
+任一步失败都会中止后续步骤。成功后在同一终端打开 `$archetype_pom` 指向的 POM，核对 `groupId`、`artifactId` 和 `version` 是否分别对应 `wind-archetype/archetype.properties` 中的 `archetype.groupId`、`archetype.artifactId` 和 `archetype.version`。确认后执行安装。
 
 ```sh
-cd target/generated-sources/archetype
-mvn install
+mvn -f "${archetype_pom:?请先成功生成并核对模板}" install
 ```
 
-模板的发布坐标取自 `wind-archetype/archetype.properties`。向团队仓库发布时，在生成工程中配置好仓库目标和 Maven 凭据，再执行 `mvn deploy`。使用本地模板创建业务工程的命令见[创建 Spring Boot 应用](getting-started/quickstart.md)。
+向团队仓库发布时，将仓库地址和 ID 配在生成工程的 `distributionManagement` 中。凭据放在 `~/.m2/settings.xml` 或由 CI 注入的 Maven settings 中，`server.id` 与仓库 ID 一致。核对发布目标后，对同一份 POM 执行 `mvn -f "${archetype_pom:?请先成功生成并核对模板}" deploy`。
 
-生成后检查业务工程的父版本、目录及启动配置。工程结构和启动步骤统一维护在 Wiki 的[创建应用](getting-started/quickstart.md)中。
+按[快速开始](getting-started/quickstart.md)用本地模板创建应用，检查生成工程的父版本、目录和启动配置。
 
 <a id="source-code-loading"></a>
 

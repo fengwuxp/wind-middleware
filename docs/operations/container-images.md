@@ -4,6 +4,8 @@
 
 当前 Wind 分支使用 Spring Boot 4.1、JDK 25。仓库 [Dockerfile](../../k8s/docker/Dockerfile)仍引用 `wind-java:21-jdk`，相邻 `wind-k8s-imags` 仓库的 Java 镜像源码也主要对应 Java 8 和 21。这些模板保留了目录与启动约定，使用本分支构件前必须选择并验证 JDK 25 运行镜像，不能直接沿用旧标签。
 
+[打包 JAR](#把启动模块打成可执行-jar) · [构建上下文](#准备一个明确的构建上下文) · [启动参数](#启动参数与环境) · [构建与试运行](#构建和试运行) · [内存与日志](#内存gc-和日志) · [验证镜像](#核对构建与运行结果)
+
 ## 把启动模块打成可执行 JAR
 
 普通 Maven JAR 不会自动携带 Spring Boot 启动器和全部运行依赖。启动模块需要执行 `spring-boot-maven-plugin` 的 `repackage`，得到能够用 `java -jar` 启动的产物。业务库模块继续生成普通 JAR，不在每个模块重复打包可执行应用。
@@ -37,14 +39,20 @@
 
 `finalName` 放在 Maven 的 `build` 下，指定产物名为 `bootstrap.jar`。`repackage` 默认绑定 `package` 阶段，并由插件重写 manifest 的 `Main-Class`、`Start-Class`；未指定 classifier 时，重新打包的 JAR 替换主产物，普通归档通常保留为 `.original`，后者不能当作本例运行产物。[Boot 4.1 打包说明](https://docs.spring.io/spring-boot/4.1/maven-plugin/packaging.html)
 
-Archetype 自身仍声明 Java 21 的业务源码编译级别。使用当前 Wind 库时，将生成工程中的 Java 编译配置与 JDK 25 对齐，并用 `mvn -version`、effective POM 核对实际工具链；把业务源码编译为 21 并不会降低它所依赖的 Wind 库的运行要求。完成项目规定的测试后，在生成应用的根目录打包并检查内容：
+Archetype 自身仍声明 Java 21 的业务源码编译级别。使用当前 Wind 库时，将生成工程中的 Java 编译配置与 JDK 25 对齐，并用 `mvn -version`、effective POM 核对实际工具链。把业务源码编译为 21 并不会降低它所依赖的 Wind 库的运行要求。
+
+完成项目规定的测试后，在生成应用的根目录打包。以下步骤使用同一个 Bash 终端。先用 `clean package` 重新生成 JAR，只有打包、列出内容和读取清单都成功后，才将路径保存在 `app_jar` 中。
 
 ```bash
-mvn -version
-mvn -B -pl bootstrap -am \
-  -Dmaven.test.skip=false -DskipTests=false -Dtest.ignore.failure=false package
-jar tf bootstrap/target/bootstrap.jar
-unzip -p bootstrap/target/bootstrap.jar META-INF/MANIFEST.MF
+unset app_jar app_image
+(
+  [[ -f pom.xml && -f bootstrap/pom.xml ]] &&
+  mvn -version &&
+  mvn -B -pl bootstrap -am \
+    -Dmaven.test.skip=false -DskipTests=false -Dtest.ignore.failure=false clean package &&
+  jar tf bootstrap/target/bootstrap.jar &&
+  unzip -p bootstrap/target/bootstrap.jar META-INF/MANIFEST.MF
+) && app_jar="$PWD/bootstrap/target/bootstrap.jar"
 ```
 
 命令显式覆盖父 POM 默认的跳过测试和忽略测试失败设置；`-pl bootstrap -am` 只选择启动模块及其依赖，独立测试模块仍按项目要求执行。检查 `BOOT-INF/classes/`、`BOOT-INF/lib/` 和 manifest 中的启动器、`Start-Class` 是否对应应用。不要仅以文件名判断它已经完成 repackage。`-U` 可要求 Maven 检查更新的 SNAPSHOT 和缺失的 release；只在需要更新依赖时使用，不把跳过测试作为默认打包步骤。
@@ -66,7 +74,7 @@ unzip -p bootstrap/target/bootstrap.jar META-INF/MANIFEST.MF
 
 下面展示应用层的最小接线。先选择一个**已经验证的 JDK 25 Linux 基础镜像**：具备 Bash、可用的 Java 命令、UID/GID 1001 的运行权限，以及该用户可写的 `/home/admin/nas`。需要 `Asia/Shanghai` 等命名时区或字体时，基础镜像也应提供相应资源。基础镜像地址通过构建参数传入，不假定本机已经存在 `wind-java:25-jdk`。
 
-在应用工程新建专用构建目录 `image-context/`，放入以下 `Dockerfile`、下一节的 `startup.sh`，以及打包后的 `bootstrap.jar`：
+在应用工程的 `image-context/` 下保存以下 `Dockerfile` 和下一节的 `startup.sh`。构建时再把这两个文件和刚检查过的 `bootstrap.jar` 复制到本次专用的临时目录。
 
 ```dockerfile
 ARG JAVA_BASE_IMAGE
@@ -138,17 +146,21 @@ JDK 25 默认字符集通常为 UTF-8，本例显式约定文件编码。历史�
 
 ### 构建和试运行
 
-以下命令在应用工程中执行。`JAVA_BASE_IMAGE` 要先设置为团队已经验证的镜像引用，发布时可固定到摘要。构建上下文只包含前述输入，不放凭据文件。
+确认打包输出中的启动类和依赖正确后，留在应用根目录继续执行。`JAVA_BASE_IMAGE` 要先设置为团队已经验证的镜像引用，发布时可固定到摘要。构建上下文只包含前述三份输入，不放凭据文件。
 
 ```bash
-cp bootstrap/target/bootstrap.jar image-context/bootstrap.jar
-docker build \
-  --build-arg "JAVA_BASE_IMAGE=${JAVA_BASE_IMAGE:?请先设置已验证的 JDK 25 基础镜像}" \
-  --build-arg SPRING_APPLICATION_NAME=example \
-  -t example:1.0.0-test image-context/
+unset app_image
+[[ ${app_jar:-} == "$PWD/bootstrap/target/bootstrap.jar" ]] &&
+  context=$(mktemp -d "${TMPDIR:-/tmp}/wind-image.XXXXXXXX") &&
+  cp image-context/Dockerfile image-context/startup.sh "$app_jar" "$context/" &&
+  docker build \
+    --build-arg "JAVA_BASE_IMAGE=${JAVA_BASE_IMAGE:?请先设置已验证的 JDK 25 基础镜像}" \
+    --build-arg SPRING_APPLICATION_NAME=example \
+    -t example:1.0.0-test "$context" &&
+  app_image=example:1.0.0-test
 ```
 
-命令最后的 `image-context/` 指定 context；在该目录内构建时，末尾的 `.` 表示同一件事。`--no-cache` 用于不复用构建层缓存，不等于更新基础镜像；需要重新检查基底时使用对应的拉取策略，并核对最终摘要。无需用通配符删除工作目录中的 JAR 来清理构建输入。
+`"$context"` 指向新建的构建目录，在该目录内构建时也可用 `.`。确认镜像构建成功后才会设置 `app_image`，复制或构建失败时不会沿用旧标签试运行。临时目录保留在 `$context`，按本次构建的工作目录管理，无需用通配符删除 JAR。`--no-cache` 只控制构建层缓存，需要重新检查基底时使用对应的拉取策略，并核对最终摘要。
 
 试运行前，准备好应用实际依赖的数据源、配置中心及认证配置；[快速开始](../getting-started/quickstart.md#项目启动)中的启动前提仍然成立。下面使用部署方准备的 `runtime.env`，以及已经允许容器 UID 1001 写入的日志目录；文件和目录均不放入镜像。示例的 1 GiB 容器限制与 512 MiB 最大堆只用于说明两者分别设置，不是容量承诺。
 
@@ -160,7 +172,7 @@ docker run --rm --name example \
   --mount "type=bind,src=${APP_LOG_DIR:?请设置已准备好的绝对日志路径},dst=/home/admin/nas" \
   -p 127.0.0.1:8080:8080 \
   -p 127.0.0.1:8899:8899 \
-  example:1.0.0-test \
+  "${app_image:?请先完成本次镜像构建}" \
   --server.port=8080 --management.server.port=8899
 ```
 

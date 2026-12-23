@@ -171,7 +171,7 @@ docker build --platform "$BASE_PLATFORM" \
 | 只设置 `LANG`、`LC_ALL` | 旧三阶段示例未生成 locale；当前仓库的 Ubuntu JDK 源码已有 `locale-gen`。本文在共用运行层显式生成 |
 | `jdk.sh` | 当前 `java/21/jdk.sh` 固定 `/opt/java/openjdk` 和 `jdk-21.0.7+6`，不适用于 `/opt/graalvm`。直接 exec 不加载它，登录 Shell 若 source 却会覆盖正确环境；本文不复制这份过期文件 |
 | `useradd -u 1001`、`USER admin` | 只固定 UID，不能推断数字 GID。本文显式建立 `1001:1001`；已有镜像应核对实际用户组 |
-| 清理命令后的 `|| true` | 可能掩盖前面下载或解压失败。构建失败应保留，不把整条准备链的错误当作可以忽略的清理结果 |
+| 清理命令后的 `\|\| true` | 可能掩盖前面下载或解压失败。构建失败应保留，不把整条准备链的错误当作可以忽略的清理结果 |
 | `apt-get purge -y` 却没有包名 | 不能用来证明工具已移除；需要说明要移除哪些实际包，并核对最终结果 |
 
 ## 证书、入口和运行权限要接在一起

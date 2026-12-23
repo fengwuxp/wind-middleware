@@ -1,10 +1,12 @@
 # 编写能验证业务结果的测试
 
-测试应回答一个明确问题：给定这些输入和状态，调用后应该得到什么结果，失败时又应保留什么。先确定这个行为需要哪些真实组件，再选择测试范围。目录、服务契约和模型职责见[开发规范](conventions.md)；不要仅为了采用同一种基类而启动整套应用。
+给定这些输入和状态，调用后应该得到什么结果，失败时又应保留什么？根据被测行为依赖的组件选择测试范围，避免只为复用基类就启动整套应用。目录、服务契约和模型职责见[开发规范](conventions.md)。
+
+编写用例时先[按依赖选择最小上下文](#按依赖选择最小上下文)。已有用例可直接[运行并核对报告](#运行并确认实际执行了测试)，或[采集 JaCoCo 覆盖率](#采集并查看-jacoco-覆盖率)。
 
 ## 测试放在哪里
 
-业务应用的跨模块服务测试集中放在 `tests` 模块，便于组合服务、持久化和测试数据；只验证一个组件的测试可以放在该组件的 `src/test/java`。当前 Wind 同时存在这两种位置，不需要为迁移规范把所有组件测试搬到顶层。
+业务应用的跨模块服务测试集中放在 `tests` 模块，便于组合服务、持久化和测试数据。只验证一个组件的测试可以放在该组件的 `src/test/java`。Wind Middleware 的部分组件测试也在根目录的 `tests`，运行时按测试类所在目录选择 Maven 模块。
 
 | 位置 | 适合验证的内容 |
 | --- | --- |
@@ -162,26 +164,28 @@ Archetype 的 [AbstractControllerTest](../../wind-archetype/tests/src/test/java/
 
 ## 运行并确认实际执行了测试
 
-先用 `mvn -version` 确认 Maven 使用 JDK 25。根 POM 存在默认跳过测试及允许忽略失败的设置，验证时明确覆盖；实际激活的 profile 和测试配置仍要结合当前工程核对。
+先用 `mvn -version` 确认 Maven 使用 JDK 25。根 POM 默认跳过测试，并允许忽略失败，以下命令显式覆盖这些设置。运行前记下目标测试报告的修改时间，避免读到上次的结果。
 
-例如，在 **Wind Middleware 仓库根目录**只运行现有组件用例：
+在 **Wind Middleware 仓库根目录**运行 [AssertUtilsTest](../../tests/src/test/java/com/wind/common/exception/AssertUtilsTest.java)。测试类位于 `tests`，被测的 [AssertUtils](../../wind-core/src/main/java/com/wind/common/exception/AssertUtils.java) 位于 `wind-core`。
 
 ```sh
-mvn -pl wind-common -am \
+mvn -pl tests -am \
     -Dmaven.test.skip=false -DskipTests=false -Dtest.ignore.failure=false \
     -Dtest=AssertUtilsTest -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
-`-am` 同时构建依赖模块；`failIfNoSpecifiedTests=false` 允许这些模块没有该指定用例，因此仍要确认 `wind-common` 报告中实际执行了 `AssertUtilsTest`，不能把零测试的构建成功当作验证完成。
+`-am` 同时构建依赖模块。`surefire.failIfNoSpecifiedTests=false` 允许这些模块没有匹配的用例，选错模块也可能显示 `BUILD SUCCESS`。确认本次生成或更新了 `tests/target/surefire-reports/TEST-com.wind.common.exception.AssertUtilsTest.xml`。检查其中的 `tests - skipped > 0`，并确认 `failures`、`errors` 和 `skipped` 均为 0。
 
-在采用七模块结构的**生成应用根目录**验证跨模块测试时，可按实际模块名运行：
+在七模块结构的**生成应用根目录**，`tests` 指应用自己的测试模块。以下命令选取模板中的服务测试。若生成后已改名，请替换为实际测试类名。
 
 ```sh
 mvn -pl tests -am \
-    -Dmaven.test.skip=false -DskipTests=false -Dtest.ignore.failure=false verify
+    -Dmaven.test.skip=false -DskipTests=false -Dtest.ignore.failure=false \
+    -Dtest=WindObjectDigestObjectMaskPrinterExampleServiceImplTests \
+    -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
-当前 Surefire 执行普通测试；Failsafe 已绑定 `integration-test` 和 `verify`，`package` 不能替代后者。两者当前都匹配 `Test`／`Tests`，不能根据类数直接推算执行次数。查看相关模块的 `target/surefire-reports`、`target/failsafe-reports`，核对用例总数、失败、错误及跳过项。
+以上命令都运行到 `test`，按相同标准核对 Surefire 报告。若要同时运行 Failsafe，需要执行到 `verify`，`package` 会提前结束。当前配置让两者都匹配 `Test`／`Tests`，并排除 `Abstract*`／`Base*`。`-Dtest` 只限定 Surefire，执行 `verify` 时另用 `-Dit.test` 指定 Failsafe 用例，并核对 `target/failsafe-reports` 中的本轮结果。只需 Surefire 时加 `-DskipITs=true`。
 
 ## 采集并查看 JaCoCo 覆盖率
 
@@ -203,15 +207,19 @@ mvn -pl tests -am \
 
 自定义属性为空时，当前 Surefire 仍可能从默认 `argLine` 取得 agent，不能只凭名称不同判定采集失败。容易漏采的情况是给 `jacoco-coverage-agent` 填入非空 JVM 参数，却没有保留 agent：测试可以成功，覆盖数据却不产生。使用 `@{argLine}` 可以在测试执行时取到 JaCoCo 准备的值；它与 Maven 较早展开的 `${argLine}` 有不同的求值时机。[JaCoCo agent 配置](https://www.jacoco.org/jacoco/trunk/doc/prepare-agent-mojo.html) · [Surefire argLine](https://maven.apache.org/surefire/maven-surefire-plugin/test-mojo.html#argLine)
 
-下面在 **Wind Middleware 根目录**选择一个已有组件用例，显式启用覆盖率配置并保留 agent：
+在没有旧 `.exec` 数据的 **Wind Middleware 仓库根目录**运行下列命令。只选 `AssertUtilsTest`，跳过 Failsafe，执行到 `verify` 以生成聚合报告。
 
 ```sh
-mvn -pl wind-common -am -P测试覆盖率采集,Surefire-Tests-Default \
+mvn -pl tests -am -P测试覆盖率采集,Surefire-Tests-Default \
     -Dmaven.test.skip=false -DskipTests=false -DskipITs=true \
     -Dtest.ignore.failure=false -Djacoco.skip=false \
     '-Djacoco-coverage-agent=@{argLine}' \
-    -Dtest=AssertUtilsTest -Dsurefire.failIfNoSpecifiedTests=false test
+    -Dtest=AssertUtilsTest -Dsurefire.failIfNoSpecifiedTests=false verify
 ```
+
+1. 按[测试报告检查步骤](#运行并确认实际执行了测试)核对本次 `AssertUtilsTest` 的 XML，确认实际执行数大于 0，且无失败、错误或跳过。
+2. 确认测试进程写出了本次的 `tests/target/jacoco.exec`。
+3. 打开根目录下本次生成的 `target/site/jacoco/index.html`，进入 `wind-core` → `com.wind.common.exception` → `AssertUtils`，查看测试实际调用的 `isTrue(boolean, String, Object[])` 重载。其他同名重载可能仍显示零覆盖。[tests 聚合配置](../../tests/pom.xml)
 
 `Surefire-Tests-Default` 将 fork 数设为 1，这里使用一个独立测试 JVM 加载 agent；不要改成 `forkCount=0` 后期待同样的采集方式。显式选择一个 profile 可能使同一 POM 中默认激活的 profile 不再生效，所以这里同时写出覆盖率 profile，并覆盖跳过测试的设置。
 
@@ -219,15 +227,17 @@ mvn -pl wind-common -am -P测试覆盖率采集,Surefire-Tests-Default \
 
 当前 Surefire／Failsafe 为 3.5.6，Surefire HTML 报告插件另为 3.5.4；后者的 `report` 目标可能再次触发测试生命周期，不能把日志中的重复执行按不同用例计数。JaCoCo 0.8.13 对 Java 25 字节码属于实验支持，遇到类版本或插桩错误时核对工具兼容性，不把报告为空理解为“没有覆盖到代码”。[JaCoCo 版本支持](https://www.jacoco.org/jacoco/trunk/doc/changes.html)
 
-### 先查看单模块报告
+<a id="先查看单模块报告"></a>
 
-确认 `wind-common` 的目标测试实际执行，并生成本轮 `target/jacoco.exec` 后，再生成报告：
+### 测试与被测类在同一模块时
+
+若应用将测试与生产代码放在同一模块，确认该模块已有本轮 `target/jacoco.exec` 和对应的 `target/classes`，再进入该模块的 POM 所在目录运行单模块报告。上面的 `AssertUtilsTest` 跨模块执行，直接看聚合报告即可。
 
 ```sh
-mvn -pl wind-common org.jacoco:jacoco-maven-plugin:0.8.13:report
+mvn org.jacoco:jacoco-maven-plugin:0.8.13:report
 ```
 
-结果位于 `wind-common/target/site/jacoco/index.html`，同目录还有 `jacoco.xml` 和 `jacoco.csv`。这个目标只读取已有执行数据和编译产物，不会替你重新运行测试。[单模块报告](https://www.jacoco.org/jacoco/trunk/doc/report-mojo.html)
+结果位于该模块的 `target/site/jacoco/index.html`，同目录还有 `jacoco.xml` 和 `jacoco.csv`。这个目标只读取已有执行数据和编译产物，不会重新运行测试。[单模块报告](https://www.jacoco.org/jacoco/trunk/doc/report-mojo.html)
 
 打开报告后，先找到本次用例确实调用过的类和方法，再看行与分支计数。行被执行不等于该行所有分支都执行过；一条 if 的单侧通过，仍应能看到另一侧未覆盖。结合测试报告的执行数、失败、错误和跳过项判断本轮结果，不只看一个总百分比。
 
@@ -242,7 +252,7 @@ mvn -pl wind-common org.jacoco:jacoco-maven-plugin:0.8.13:report
 
 跨模块测试往往放在 `tests` 模块，但被测代码位于它依赖的业务模块。`report-aggregate` 按参与当前 reactor 的项目依赖收集源码、class 和执行数据，不能只看根 POM 的 `<modules>` 列表。compile、runtime、provided 依赖可贡献代码和数据；test scope 依赖只贡献执行数据。默认不把报告项目自身作为被测代码加入。[聚合报告](https://www.jacoco.org/jacoco/trunk/doc/report-aggregate-mojo.html)
 
-在已确认测试范围和依赖环境后，可以使用前文的 `mvn -pl tests -am ... verify` 路线，并加上覆盖率 profile 与保留 agent 的参数。verify 会包含已绑定的 Surefire 和 Failsafe，两者当前都匹配 `Test`／`Tests`，并排除 `Abstract*`／`Base*`，并不是分别只运行 `Test` 和 `IT`。若分别选择用例，Surefire 使用 `-Dtest`，Failsafe 使用 `-Dit.test`；一次构建到底运行哪些用例，按实际配置和报告确认。
+本仓的 `tests` 直接依赖 `wind-core`，因此聚合报告能将 `tests` 记录的执行数据与 `wind-core` 的类对应起来。生成应用时，按应用的 `tests/pom.xml` 核对被测模块及其依赖范围。
 
 | 工程位置 | 当前配置的输出位置 |
 | --- | --- |

@@ -23,6 +23,7 @@ Middleware 的文档入口是本仓库的 [Wiki](../README.md)，另外两个项
 | 从 Nacos 读取配置、分组和共享配置 | Middleware 的 [Nacos 配置](../guides/nacos-config.md) | 配置中的 `CRE` 表达式调用凭据 SPI，KMS 凭据实现由 Integration 提供 |
 | 从请求追到线程池和下游日志 | Middleware 的 [请求追踪](../guides/request-tracing.md) | 应用和各适配组件在执行入口传递 Trace 上下文 |
 | 国际化、统一响应、控制器拦截、响应脱敏 | Middleware 的 [服务端接入](../guides/web-server.md)与[国际化](../guides/i18n.md) | 当前登录用户由 Security 或应用提供，参数注入组件读取这些已存在的上下文 |
+| 直接处理字符串、JSON、Map 或 DTO 的敏感字段 | Middleware 的[通用脱敏指南](../guides/data-masking.md) | HTTP 与日志使用各自的处理入口和规则注册表；独立调用无需先接入 Security |
 | 用户登录、JWT、角色和权限判断 | Security 的[认证与 HTTP 授权](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authentication.md)及[功能权限与对象访问](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authorization.md) | 应用提供账号及权限数据，HTTP 错误响应可使用 Middleware 的响应模型 |
 | 图片、短信、邮箱和二维码验证码 | Security 的[验证码与 MFA](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/captcha-and-mfa.md) | 验证码生成、存储与校验由 Security 处理，短信或邮件的实际投递由应用接入发送器 |
 | OSS 上传下载、KMS 加解密和托管凭据 | Integration 的[公共接口](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/common-apis.md)与[阿里云接入](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/index.md) | 云凭据、区域、实例和供应商客户端由 Integration 的适配模块装配 |
@@ -31,6 +32,7 @@ Middleware 的文档入口是本仓库的 [Wiki](../README.md)，另外两个项
 | 指标、金额、工作流和即时消息 | Integration 的[共享业务模型与计算](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#共享业务模型与计算) | 按具体模块的 API 和装配要求接入 |
 | API 签名校验 | Middleware 的[请求加签与验签](../guides/request-signing.md) | 应用负责访问标识和密钥来源，登录身份和角色授权继续由安全组件处理 |
 | 通用加解密 | Middleware 的 [wind-crypto 模块](modules.md#通用库) | 调用云 KMS 管理的密钥时使用 Integration 的 KMS 接口与实现 |
+| 统一开发约定、构建镜像和发布流程 | Middleware 的[开发规范](../development/conventions.md)及[运行与排查](../README.md#运行与排查) | 这些是团队可采用的工程实践，实际流水线和运行资源由应用团队维护 |
 
 ## 组合使用时的配置归属
 

@@ -83,7 +83,7 @@ kubectl --kubeconfig "$kubeconfig_path" -n "$namespace" \
 
 | 对象 | 缓存与路由原则 |
 | --- | --- |
-| HTML、运行时公开配置 | 使用重新验证或适当的短缓存，确保新访问能取得当前入口 |
+| HTML、同名更新的运行时公开配置 | 每次使用前重新验证。让 Service Worker 的预缓存和运行时缓存都跳过 `/config.js` |
 | 内容哈希／不可变路径的静态文件 | 可以长缓存；相同 URL 的内容不能被后续发布改写 |
 | `sw.js` | 保持稳定注册地址并允许更新检查；文件缺失必须返回真实 404，不能返回 SPA 的 HTML |
 | SPA 页面路由 | 可以回退到 HTML，但不能把缺失的脚本和样式也返回为 HTML |
@@ -97,6 +97,11 @@ root /usr/share/nginx/html/default;
 index index.html;
 
 location = /index.html {
+    add_header Cache-Control "no-cache";
+}
+
+location = /config.js {
+    try_files $uri =404;
     add_header Cache-Control "no-cache";
 }
 
@@ -115,7 +120,9 @@ location / {
 }
 ```
 
-这不是完整 Nginx 配置，还要放入站点的 `server` 块，并检查真实产物中的脚本、字体等 URL 都被相应规则覆盖。Umi 的 `hash: true` 不意味着产物自动位于 `/assets/`。合并 `add_header` 时检查目标 Nginx 版本的继承行为，避免丢掉上层安全响应头。已启用 Service Worker 的站点，还要核对它是否绕过网络返回了另一个版本的入口。[Service Worker 缓存与更新](service-worker.md)
+把片段放入站点的 `server` 块，检查真实产物中的脚本、字体等 URL 都被相应规则覆盖。Umi 的 `hash: true` 不意味着产物自动位于 `/assets/`。合并 `add_header` 时检查目标 Nginx 版本的继承行为，避免丢掉上层安全响应头。
+
+同名更新 `/config.js` 时，新旧页面都要能使用更新后的配置。若配置与页面版本必须配套，给配置文件加内容哈希，让各版 HTML 引用并保留各自的文件。HTTP 缓存头无法阻止旧 worker 直接返回缓存的入口或配置。发布时按 [Service Worker 验证步骤](service-worker.md#发布和缓存一起验证)检查旧页面第一次普通刷新实际加载的版本。
 
 修改 Nginx 配置后，对明确的集群、命名空间、Pod 和容器先执行 `nginx -t`，成功后再 `nginx -s reload`，最后验证站点。旧命令通过 Pod 名包含 `-ui` 批量重载，未固定命名空间且使用交互 TTY，容易遗漏或命中无关目标；应按应用标签和实际副本清单操作。重载配置不等于上传或更新资源包。
 

@@ -91,7 +91,9 @@ server.shutdown=graceful
 spring.lifecycle.timeout-per-shutdown-phase=20s
 ```
 
-已有 readiness 成员时追加 `gracefulShutdown`，不要覆盖原业务检查。`GracefulShutdownHealthIndicator` 在独立调度线程中按 3 秒固定延迟检查 `/tmp/8899`，文件存在时报告 DOWN；路径不随管理端口配置变化。它不退出进程、不直接拒绝业务请求，也不清理标记。不能把标记放在所有副本共用的位置；新实例启动前还要避免遗留标记导致持续不就绪。[健康指标源码](../../wind-server/src/main/java/com/wind/server/actuator/health/GracefulShutdownHealthIndicator.java) · [Bean 开关](../guides/web-server.md#参与停机与服务器配置)
+已有 readiness 成员时追加 `gracefulShutdown`，不要覆盖原业务检查。`GracefulShutdownHealthIndicator` 在独立调度线程中按 3 秒固定延迟检查 `/tmp/8899`，文件存在时报告 DOWN，路径不随管理端口配置变化。它不退出进程、不直接拒绝业务请求，也不清理标记。[健康指标源码](../../wind-server/src/main/java/com/wind/server/actuator/health/GracefulShutdownHealthIndicator.java) · [Bean 开关](../guides/web-server.md#参与停机与服务器配置)
+
+优先把标记留在当前容器独享、随容器重建的可写层。若 `/tmp` 挂载了 `emptyDir` 等在同一 Pod 内容器重启后仍保留数据的卷，旧标记会影响下一次 readiness。本模板的 startup 也检查同一路径，可能因此反复重启。确需保留卷时，先确认路径专属于该应用容器、旧进程已退出，再由启动脚本在 JVM 启动前只处理本应用遗留的标记。不要让副本共用标记，也不要在共享目录中无条件删除文件。
 
 下面是替换模板中 `spec.template.spec` 对应字段的示例片段，其余镜像、标签、资源和探针仍保留。它直接调用已有 Shell，不依赖镜像中的停机脚本名：
 
@@ -110,7 +112,9 @@ spec:
 
 将 `order-api` 换成实际容器名，在已有 Deployment 的相应位置修改，不把这个不完整片段作为独立资源提交。镜像需有 `/bin/sh`、`touch`、`sleep`，应用用户需能写该路径。这个 hook 只创建标记并等待，返回后由平台发送终止信号；不会主动调用 shutdown 端点。15 秒是演示值，应以健康检查、探针判断和实际路由传播的观测来决定，不能据此承诺此时已无新请求。
 
-在测试环境先验证“标记存在 → readiness 返回非成功 → Pod 不就绪”的实际链路，并确认 liveness 未被这个标记错误拖为失败。再验证正常发布时新请求逐步转移、原实例继续处理在途请求、hook 返回后应用收到终止信号。仅检查文件是否创建不构成接线完成。
+在测试环境先验证“标记存在 → readiness 返回非成功 → Pod 不就绪”的实际链路，并确认 liveness 未被这个标记错误拖为失败。再验证正常发布时新请求逐步转移、原实例继续处理在途请求、hook 返回后应用收到终止信号。
+
+另测一次带停机标记的同 Pod 容器重启。核对 Pod UID 不变、容器重启计数增加，确认新进程启动时没有遗留标记，startup 通过、readiness 恢复，且观察多个检查周期后仍然就绪。仅替换整个 Pod 无法验证卷中标记是否会残留。
 
 ### 给整个关闭过程留预算
 

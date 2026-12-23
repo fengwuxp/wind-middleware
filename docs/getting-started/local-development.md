@@ -39,7 +39,7 @@
 | Program arguments | Spring Boot 参数可写为 `--server.port=8081`；它与 VM options 不是同一个输入框 |
 | Active profiles | 选择 Spring profile；与 `-Dspring.profiles.active` 二选一设置，避免配置冲突 |
 
-本地运行使用 Wind 日志组件时，VM options 可先设置：
+本地 JDBC 示例将数据库参数写在 `application-dev.properties` 中，请先启用 `dev`。沿用 Wind 日志组件时，再加上第二行参数关闭 Kafka 发送。
 
 ```text
 -Dspring.profiles.active=dev
@@ -82,10 +82,10 @@ spring.datasource.password=${LOCAL_DB_PASSWORD}
 
 保留模板的 `@SpringBootApplication`，不要排除数据源及 JDBC 事务自动配置。未自行提供 `DataSource`、`XADataSource` 或 R2DBC `ConnectionFactory` 时，Boot 可按上述连接配置创建 Hikari 数据源；存在单个数据源候选（或多个数据源中有明确的 `@Primary`）且尚无 `TransactionManager` 时，JDBC 事务自动配置会提供匹配的 `PlatformTransactionManager`。已有事务管理器时复用它，并确认它管理应用实际使用的资源。仅填写连接属性不会补齐这些依赖与装配条件。连接池参数见[HikariCP 配置](../guides/nacos-config.md#配置-hikaricp-连接池)。
 
-纯本地配置路线将应用名放在启动模块的 `application.properties` 中，例如 `bootstrap/src/main/resources/application.properties`，也可通过 `-Dspring.application.name=wind-demo` 提前提供：
+纯本地配置路线将应用名放在启动模块的 `application.properties` 中，例如 `bootstrap/src/main/resources/application.properties`，也可通过 `-Dspring.application.name=winddemo` 提前提供：
 
 ```properties
-spring.application.name=wind-demo
+spring.application.name=winddemo
 ```
 
 当前 Wind Nacos 初始化入口不会用 `spring.cloud.nacos.config.enabled=false` 或 `wind.app.config.enabled=false` 来跳过连接创建。已有应用包含该 starter 时，不能只加这两个参数就认定它已离线；不需要 Nacos 的本地运行应选择不包含该初始化入口的应用依赖组合，或使用应用已经实现并验证的隔离配置。
@@ -97,14 +97,14 @@ spring.application.name=wind-demo
 启动模块引入 `wind-nacos-spring-cloud-config-starter`，并按[Nacos 接入](../guides/nacos-config.md#将服务接入-nacos)完成依赖与配置。连接信息需要在早期初始化时可用，可以放在 VM options：
 
 ```text
--Dspring.application.name=wind-demo
+-Dspring.application.name=winddemo
 -Dspring.cloud.nacos.config.server-addr=<本机可达的主机:端口>
 -Dspring.cloud.nacos.config.namespace=<开发环境命名空间ID>
 -Dspring.cloud.nacos.config.username=<测试账号>
 -Dspring.cloud.nacos.config.password=<本地提供的密码>
 ```
 
-尖括号内容都需要替换，不能作为字面值使用。profile 决定应用配置选择，Nacos namespace 决定远程配置范围；选择 `dev` 不会自动替你选中开发命名空间。应用名为 `wind-demo` 时，先确认所选命名空间中有 `APP / wind-demo.properties`，以及应用需要的中间件配置。
+尖括号内容都需要替换，不能作为字面值使用。profile 决定应用配置选择，Nacos namespace 决定远程配置范围；选择 `dev` 不会自动替你选中开发命名空间。应用名为 `winddemo` 时，先确认所选命名空间中有 `APP / winddemo.properties`，以及应用需要的中间件配置。
 
 Wind Nacos 初始化还会创建默认配置求值器，并通过 Java SPI 获取 `WindCredentialsProvider`；即使本次配置没有使用 CRE，也要满足该初始化前提。提供者由应用实际凭据方案实现，不是填一个任意密码或仅声明 Spring Bean 即可。[凭据提供者](../guides/nacos-config.md#credentials-provider)
 
@@ -120,12 +120,12 @@ Wind Nacos 初始化还会创建默认配置求值器，并通过 Java SPI 获�
 
 先核对启动模块的 `logback-spring.xml`。当前 Archetype 引用 Wind 日志 XML，而 `wind-server` 对 `wind-logging` 的依赖是 optional；采用这套配置时，应用要显式提供日志组件及其配套依赖。选择自有 Logback 配置或 Boot 默认日志时，应确认旧资源不再从构建输出被加载。[日志接入](../guides/kafka-logging.md)
 
-本地只看控制台或文件日志时，保留前面的 `-Dspring.logging.logback.kafka-appender.enabled=false`。需要联调 Kafka 日志时，换成以下 VM options，并提供实际可达的 broker 和明确的 topic：
+本地只看控制台或文件日志时，保留 `-Dspring.logging.logback.kafka-appender.enabled=false`。联调 Kafka 时，只把这个开关改成 `true`，再追加 broker 和 topic。保留原有的 profile、应用名和 Nacos 连接参数，以下仅列出与 Kafka 有关的三项。
 
 ```text
 -Dspring.logging.logback.kafka-appender.enabled=true
 -Dspring.kafka.log.bootstrap-servers=localhost:9092
--Dspring.kafka.log.topic=wind-demo-logs
+-Dspring.kafka.log.topic=winddemo-logs
 ```
 
 地址只是本机 Kafka 的示例。topic 写最终字符串，不在 VM options 中期待 `${spring.application.name}-logs` 被 Spring 自动展开。当前 appender 的补取逻辑先查同名 JVM 系统属性，再查同名进程环境变量，不会自动转换成大写下划线名称；最直接的本地配置方式是使用上述 `-D`。普通进程启动脚本如采用自己的环境变量，也应显式把值传给这些 JVM 属性。

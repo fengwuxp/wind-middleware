@@ -152,7 +152,14 @@ profile 还配置了 `gitDescribe.skip=false`、`always=false`、`dirty=-dirty`�
 
 ### 临时调整日志级别
 
-只查询日志级别时，给 `loggers` 配置 `access=read-only` 即可。需要临时修改时，将它改为 `unrestricted`，在现有暴露列表中追加 `loggers`，并让应用的授权规则只允许指定运维主体执行 POST。若全局 `max-permitted=read-only`，单个端点的设置不能突破该上限。
+通过 HTTP 查询日志级别时，在现有暴露列表中追加 `loggers`，并在管理网络和应用安全规则中允许指定诊断人员访问对应的 GET 路径。沿用前面的只读监控配置时，保留原有四个端点。
+
+```properties
+management.endpoint.loggers.access=read-only
+management.endpoints.web.exposure.include=health,info,metrics,prometheus,loggers
+```
+
+临时修改级别时，保留 HTTP 暴露配置，把上面的 `read-only` 改为 `unrestricted`，并单独授权指定运维主体执行 POST。若全局 `max-permitted=read-only`，单个端点的设置不能突破该上限。
 
 ```properties
 management.endpoint.loggers.access=unrestricted

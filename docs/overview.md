@@ -4,6 +4,8 @@
 
 Wind Middleware 主要承担服务开发与运行中的公共机制。Wind Security 围绕身份验证、认证状态和访问许可组织能力。Wind Integration 提供可复用的应用模型、执行机制及外部系统适配。每个项目都包含抽象与实现，部分能力通过跨项目接口连接。[项目分工与文档位置](reference/wind-projects.md)
 
+配套文档还整理了研发规范、测试、日志、Git 协作和发布部署实践，用来统一工程约定、减少重复沟通。组件提供执行能力，规范帮助团队约定用法；数据库、消息服务、日志平台和部署环境仍由使用团队准备。可以从一个模块开始接入，不需要同时采用全部组件或改成同一种工程结构。
+
 ## 从业务用例理解公共能力
 
 以“查询一笔订单并发送通知”为例，业务服务负责判断订单状态、确定返回内容及是否发送通知。围绕这个业务处理，应用还需要完成下列工作。
@@ -72,3 +74,5 @@ Wind 用默认值和约定减少重复配置，例如 Nacos 的 Group/Data ID �
 - 使用 Wind 工程结构创建服务，先看 [应用模板](getting-started/quickstart.md)。
 - 按服务运行过程学习，依次阅读 [配置加载](guides/nacos-config.md)、[HTTP 处理](guides/web-server.md)、[请求追踪](guides/request-tracing.md)和[日志输出](guides/kafka-logging.md)。
 - 认证、验证码、云资源、指标等能力的所属项目和入口，见 [Wind 项目分工](reference/wind-projects.md)。
+- 团队约定从[Java 与项目开发规范](development/conventions.md)、[日志编写](development/logging.md)、[Git 协作](development/git-workflow.md)及[前端规范](frontend/conventions.md)进入。
+- 发布服务时，依次核对[应用镜像](operations/container-images.md)、[滚动发布与优雅下线](operations/kubernetes.md)；使用阿里云云效的团队再按[云效构建与部署](operations/aliyun-devops.md)配置流水线。

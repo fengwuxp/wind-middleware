@@ -1,10 +1,14 @@
 package com.wind.web.util;
 
 import com.wind.common.exception.BaseException;
+import com.wind.common.exception.DefaultExceptionCode;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,6 +17,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
+
+import static com.wind.web.util.MultipartFileUploadUtils.Mode.INFER_MISSING_EXTENSION;
+import static com.wind.web.util.MultipartFileUploadUtils.Mode.KEEP_ORIGINAL;
 
 /**
  * 上传回调只能观察到已校验且可完整读取的文件，临时文件由工具清理。
@@ -23,6 +30,85 @@ import java.util.concurrent.atomic.AtomicReference;
 class MultipartFileUploadUtilsTests {
 
     private static final byte[] PDF = "%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF".getBytes(StandardCharsets.UTF_8);
+
+    @Test
+    void testKeepOriginalPreservesExtensionAndAllowsMissingExtension() throws IOException {
+        Set<String> allowedTypes = Set.of("application/pdf");
+        String original = KEEP_ORIGINAL.withCheckedFile(file("report.PDF", PDF), allowedTypes, (path, type, suffix) -> suffix);
+        Assertions.assertEquals("PDF", original);
+        String missing = KEEP_ORIGINAL.withCheckedFile(file("report", PDF), allowedTypes, (path, type, suffix) -> suffix);
+        Assertions.assertNull(missing);
+    }
+
+    @Test
+    void testKeepOriginalStillChecksContentAndAllowlist() {
+        Assertions.assertThrows(BaseException.class, () -> KEEP_ORIGINAL.withCheckedFile(file("report.png", PDF),
+                Set.of("application/pdf", "image/png"), (path, type, suffix) -> Assertions.fail("后缀不匹配不得上传")));
+        Assertions.assertThrows(BaseException.class, () -> KEEP_ORIGINAL.withCheckedFile(file("report", PDF),
+                Set.of("image/png"), (path, type, suffix) -> Assertions.fail("白名单外的文件不得上传")));
+    }
+
+    @Test
+    void testMissingExtensionIsInferredOnlyWhenRequested() throws IOException {
+        String extension = INFER_MISSING_EXTENSION.withCheckedFile(file("report", PDF), Set.of("application/pdf"),
+                (path, mimeType, suffix) -> {
+                    Assertions.assertEquals("application/pdf", mimeType);
+                    Assertions.assertArrayEquals(PDF, Files.readAllBytes(path));
+                    return suffix;
+                });
+        Assertions.assertEquals("pdf", extension);
+        Assertions.assertThrows(BaseException.class, () -> INFER_MISSING_EXTENSION.withCheckedFile(file("report.png", PDF),
+                Set.of("application/pdf", "image/png"), (path, type, suffix) -> Assertions.fail("不得覆盖已有的不匹配后缀")));
+        Assertions.assertThrows(BaseException.class, () -> INFER_MISSING_EXTENSION.withCheckedFile(file("report", PDF),
+                Set.of("image/png"), (path, type, suffix) -> Assertions.fail("无后缀文件仍需校验白名单")));
+        Assertions.assertThrows(BaseException.class, () -> INFER_MISSING_EXTENSION.withCheckedFile(file("report.", PDF),
+                Set.of("application/pdf"), (path, type, suffix) -> Assertions.fail("不得覆盖已有的空后缀")));
+    }
+
+    @Test
+    void testMissingExtensionWithoutMappingStillReachesHandler() throws IOException {
+        byte[] content = "{\\rtf1 Example}".getBytes(StandardCharsets.US_ASCII);
+        String result = INFER_MISSING_EXTENSION.withCheckedFile(file("report", content), Set.of("application/rtf"),
+                (path, mimeType, extension) -> {
+                    Assertions.assertEquals("application/rtf", mimeType);
+                    Assertions.assertNull(extension);
+                    Assertions.assertArrayEquals(content, Files.readAllBytes(path));
+                    return "uploaded";
+                });
+        Assertions.assertEquals("uploaded", result);
+    }
+
+    @Test
+    void testDetectionFailureRetainsOriginalErrorContract() {
+        byte[] invalidZip = {0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0};
+        BaseException error = Assertions.assertThrows(BaseException.class, () -> MultipartFileUploadUtils.withCheckedFile(
+                file("report.zip", invalidZip), Set.of("application/zip"), (path, type, suffix) -> Assertions.fail("损坏文件不得进入上传回调")));
+        Assertions.assertEquals(DefaultExceptionCode.COMMON_FRIENDLY_ERROR, error.getCode());
+        Assertions.assertInstanceOf(IOException.class, error.getCause());
+    }
+
+    @Test
+    void testExtensionIsAFileSuffixAndNotAUrl() {
+        for (String name : new String[]{"report.pdf?x", "report.pdf#page1"}) {
+            Assertions.assertThrows(BaseException.class, () -> MultipartFileUploadUtils.withCheckedFile(file(name, PDF),
+                    Set.of("application/pdf"), (path, type, suffix) -> Assertions.fail("不能把查询参数或片段带入后缀")));
+        }
+    }
+
+    @Test
+    void testJpegFilenameAliasesRemainAllowed() throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        Assertions.assertTrue(ImageIO.write(new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB), "jpeg", output));
+        byte[] jpeg = output.toByteArray();
+        for (String suffix : new String[]{"jpg", "jpeg", "jpe", "jfif"}) {
+            byte[] uploaded = MultipartFileUploadUtils.withCheckedFile(file("picture." + suffix, jpeg), Set.of("image/jpeg"), (path, mimeType, extension) -> {
+                Assertions.assertEquals("image/jpeg", mimeType);
+                Assertions.assertEquals(suffix, extension);
+                return Files.readAllBytes(path);
+            });
+            Assertions.assertArrayEquals(jpeg, uploaded);
+        }
+    }
 
     @Test
     void testCheckedFileCanBeReadTwiceAndIsDeletedAfterReturn() throws IOException {

@@ -97,7 +97,11 @@ RSA 使用下面五行文本。每行以 LF（`\n`）结束，包括最后一行
 
 下游已有 `POST /api/partner/orders`，接受 `{"orderNo":"A-17"}`。以下配置分别放在调用方和服务端的已有 Spring Boot 应用中，配置类均位于应用扫描范围。示例只为这一个下游服务选择账号，扩展多个下游时分别装配，不能将同一个账号作为所有目标的默认身份。
 
-应用已经导入 Wind BOM：调用方增加 `com.wind.middleware:wind-restful`，服务端使用 `com.wind.middleware:wind-server`。服务端需满足已有[服务端装配条件](web-server.md#接入与组件装配)，并启用[请求 Trace 过滤器](request-tracing.md#接入-spring-mvc-服务)，让失败响应也能关联日志。已有组件无需重复引入。
+导入 Wind BOM 后，调用方增加 `com.wind.middleware:wind-restful`，服务端使用 `com.wind.middleware:wind-server` 并满足[服务端装配条件](web-server.md#接入与组件装配)。已有组件无需重复引入。
+
+让 [`TraceFilter`](request-tracing.md#接入-spring-mvc-服务) 先于验签过滤器执行。验签过滤器直接返回 HTTP 400 时，可从响应头 `Wind-Trace-Id` 取得本次请求的 ID。若抛出异常并触发 `ERROR` 分派，原请求未携带该头时可能重新生成 ID。
+
+要按 ID 查找失败日志，显式引入与 `wind-server` 同版本的 `wind-logging`，按[追踪日志配置](request-tracing.md#在日志里显示-traceid)输出 traceId，并确认失败分支在本次 Trace 作用域内写出了日志。
 
 在双方启动模块的 `src/main/resources/application.properties` 中配置下面三项。同一版本的账号在两端使用相同的非空共享密钥，`PARTNER_SIGNING_SECRET` 由部署环境提供。
 

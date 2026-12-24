@@ -114,6 +114,8 @@ registry.example.com/demo/example:example-${CI_COMMIT_SHA}
 | `LIMIT_CPU`、`LIMIT_MEMORY` | 按运行容量填写 | 容器资源上限，与堆大小分别设置 |
 | `TIME_ZONE` | 例如 `Asia/Shanghai` | 渲染为容器 `TZ`，由启动脚本消费 |
 
+应用名含下划线时，先按 [Kubernetes 命名示例](kubernetes.md#先把模板接成同一个应用)修改应用仓库中的两份模板。以 `demo_app` 为例，保留容器的 `SPRING_APPLICATION_NAME=demo_app` 和 Nacos 业务配置 `APP / demo_app.properties`，另用 `demo-app` 作为资源名前缀和 `application` 标签值。当前模板共用一个变量，只在 Flow 中新增变量不会自动完成映射。
+
 旧配置示例曾使用 CPU 请求 `0.2`、内存请求 `1Gi`，CPU 上限 `1`、内存上限 `2Gi`。这些只是当时的输入，不是所有应用的容量基线。固定堆、百分比堆、G1 参数以及历史区间见[内存配置说明](container-images.md#固定堆与按内存比例设置堆)，不要把旧 Java 8 CMS 参数直接交给 JDK 25。
 
 `POD_NAME`、`POD_IP` 由当前模板的 Downward API 在运行时取得，不需要从流水线猜值。`EXPOSE_PORT` 只属于旧 Dockerfile 的构建参数，不会修改 `server.port`、Service 或探针端口。当前部署模板也没有注入 `SPRING_APPLICATION_OPTS`；仅在云效新增同名变量，不会把它自动送入容器。

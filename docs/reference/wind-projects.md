@@ -10,7 +10,7 @@ Wind 为后端服务提供工程约定、公共组件和基础设施接入能力
 | Wind Security | Spring Security 认证与访问控制、JWT、验证码、MFA，以及角色和权限相关接口 | `com.wind.security` / `wind-security-dependencies` |
 | Wind Integration | 面向业务应用的共享能力与外部系统接入。包含资源与消息接口、供应商实现、基础设施与持久层扩展，以及指标、金额、流程和即时消息模型及执行组件 | `com.wind.integration` / `wind-integration-dependencies` |
 
-Middleware 的文档入口是本仓库的 [Wiki](../README.md)，另外两个项目分别从 [Security 开发者指南](https://github.com/fengwuxp/wind-security/blob/main/docs/README.md)和 [Integration 开发者指南](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md)开始，组件的具体说明由所属项目维护。
+各项目分别维护自己的组件指南。按上表选择项目后，进入 [Wind Middleware 开发者 Wiki](../README.md)、[Wind Security 开发者 Wiki](https://github.com/fengwuxp/wind-security/blob/main/docs/README.md) 或 [Wind Integration 开发者 Wiki](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md)。
 
 三个项目当前均以 `4.1.0-SNAPSHOT` 为开发版本。Security 和 Integration 的根 POM 继承 Middleware 的父 POM，Integration 还管理 Security 依赖。使用某个具体模块时，根据其 POM 和所属 BOM 选择依赖。
 

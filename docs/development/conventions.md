@@ -308,7 +308,9 @@ MyBatis-Flex 查询不使用 `LambdaQueryWrapper`，按项目生成的 `XxxNameR
 | `insertOrUpdate(entity)` | 按主键是否有值选择插入或更新，不先查询记录是否存在；不忽略 null |
 | `insertOrUpdateSelective(entity)` | 同样按主键分支，并忽略 null |
 
-更新时通常使用 selective 语义表达“未提供的字段保持原值”；插入时忽略 null 则让数据库按默认值或其他约束处理该列。业务明确清空字段时需要显式处理，不能依赖忽略 null。选择不忽略 null 的更新时，逐项确认允许写入的列，避免顺带清空 `gmt_modified` 等字段。完整调用与组件装配以 [Integration MyBatis-Flex 指南](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/mybatis-flex.md)为准。
+更新时通常使用 selective 语义表达“未提供的字段保持原值”。插入时忽略 null 则让数据库按默认值或其他约束处理该列。业务明确清空字段时需要显式处理，不能依赖忽略 null。选择不忽略 null 的更新时，逐项确认允许写入的列，避免顺带清空 `gmt_modified` 等字段。
+
+插入实体时需要自动填充租户、工作空间等字段，见 Wind Integration 的[插入监听器](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/mybatis-flex.md#insert-listeners)。
 
 ### 时间类型和格式要对应实际语义
 

@@ -58,7 +58,7 @@ class WindWebConfiguration {
 
 ## 响应与错误的约定
 
-接口用 `ApiResp<T>` 同时携带业务结果和 HTTP 状态。`data` 保存业务数据，`success`、`errorCode` 和 `errorMessage` 表示业务结果，`traceId` 关联这次处理的日志。控制器调用 `RestfulApiRespFactory` 创建返回值，响应 Advice 负责把内部状态写入 HTTP 响应。下面的类放在应用已扫描的业务包中。
+接口用 `ApiResp<T>` 同时携带业务结果和 HTTP 状态。`data` 保存业务数据，`success`、`errorCode` 和 `errorMessage` 表示业务结果，`traceId` 取自当前 Trace 上下文。控制器调用 `RestfulApiRespFactory` 创建返回值，响应 Advice 负责把内部状态写入 HTTP 响应。下面的类放在应用已扫描的业务包中。
 
 ```java
 import com.wind.server.web.restful.RestfulApiRespFactory;
@@ -76,7 +76,9 @@ class GreetingController {
 }
 ```
 
-向 `/greeting?name=Wind` 发送请求，响应的 `data` 为 `Hello Wind`，`success` 为 `true`，`errorCode` 为 `0`。响应还有 `errorMessage` 和 `traceId`，后者取自当前 Trace 上下文。接入请求追踪后可以用同一个 ID 检索服务日志。[请求追踪](request-tracing.md)
+向 `/greeting?name=Wind` 发送请求，响应的 `data` 为 `Hello Wind`，`success` 为 `true`，`errorCode` 为 `0`。启用 [`TraceFilter`](request-tracing.md#接入-spring-mvc-服务) 后，本例响应体的 `traceId` 与响应头 `Wind-Trace-Id` 一致。
+
+示例方法本身没有写日志。要按这个 ID 查找服务日志，需显式引入与 `wind-server` 同批的 `wind-logging`，在 [Logback 输出格式](request-tracing.md#在日志里显示-traceid)中加入 `%X{__traceId__}`，并在请求的 Trace 作用域内写出日志。
 
 | 返回场景 | 工厂方法 | 响应携带的 HTTP 状态 |
 | --- | --- | --- |
@@ -119,7 +121,7 @@ wind.server.controller-method-aspect.expression=execution(* com.example.demo.web
 
 下面用一个只返回预览文本的接口演示，不执行订单变更。应用已经完成认证，`HttpServletRequest.getUserPrincipal()` 返回当前主体；客户端提交的操作者字段不能替代它。已有 `ContextVariableProvider` 时，在现有提供者中补充变量，不再重复创建同类 Bean。
 
-在应用的 `src/main/java/com/example/demo/web/ControllerContextConfiguration.java` 中注册变量提供者、注入器与审计记录器。示例记录器把审计文本写到应用日志，便于观察结果；需要持久保存时，由应用用数据库或其他存储实现 `AuditLogRecorder.write(...)`。
+在应用的 `src/main/java/com/example/demo/web/ControllerContextConfiguration.java` 中注册变量提供者、注入器与审计记录器。示例日志只记录操作名和记录器是否收到异常。正文和备注可能含用户名或异常消息，留在本地调试时查看。需要持久保存审计记录时，应用可用数据库或其他存储实现 `AuditLogRecorder.write(...)`。[日志脱敏约定](../development/logging.md#脱敏覆盖实际输出不只覆盖模板)
 
 ```java
 package com.example.demo.web;
@@ -158,8 +160,8 @@ public class ControllerContextConfiguration {
     @Bean
     AuditLogRecorder auditLogRecorder() {
         var logger = LoggerFactory.getLogger("example.audit");
-        return (content, throwable) -> logger.info("审计 operation = {}, resourceId = {}, text = {}",
-                content.getOperation(), content.getResourceId(), content.getLog());
+        return (content, throwable) -> logger.info("审计 operation = {}, hasException = {}",
+                content.getOperation(), throwable != null);
     }
 }
 ```
@@ -210,9 +212,9 @@ public class ContextPreviewController {
 {"orderNo":"A-17","operatorName":"client-value","displayName":"页面显示名"}
 ```
 
-假设已认证主体是 `alice`，响应的 `data` 应为 `alice:A-17`。日志中能看到审计正文“预览订单 A-17，操作者 alice”和资源标识 `A-17`。
+假设已认证主体是 `alice`，响应的 `data` 应为 `alice:A-17`。示例记录器输出 `审计 operation = PREVIEW, hasException = false`。业务方法返回后，[审计写入也可能失败](#审计记录如何形成和保存)，因此不能仅凭 `hasException` 判断业务结果。
 
-示例日志没有输出备注。要验证 `override = false` 的效果，在本地记录器的 `logger.info` 处打断点，查看 `content.getRemark()`。按上面的 JSON 提交时应为“显示名称 页面显示名”。去掉 `displayName` 再提交，应为“显示名称 alice”。两次操作的主体都由登录身份确定，客户端传入的显示名仅用于展示。
+在本地记录器的 `logger.info` 处打断点，查看 `content.getLog()` 和 `content.getRemark()`。按上面的 JSON 提交时，正文应为“预览订单 A-17，操作者 alice”，备注应为“显示名称 页面显示名”。去掉 `displayName` 再提交，正文不变，备注应为“显示名称 alice”。`override = false` 保留客户端提供的显示名，操作者始终取自登录身份。
 
 本例在 Spring MVC 完成参数绑定后进入 AOP。需要注入的字段不能依赖此前的 `@Valid` 或 `@Validated` 先验证出可信值；认证和上下文缺失由提供者处理，注入后的业务约束在实际使用处检查。
 

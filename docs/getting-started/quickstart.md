@@ -193,7 +193,7 @@ Nacos 使用容器或端口转发时，还要提供客户端可达的 gRPC 端�
 
 使用外部存储、密钥或通知服务时，先确定实际服务，再选择公共 API 与实现。业务模块依赖 API，`infrastructure` 封装资源访问，`bootstrap` 装配客户端。Wind Integration 提供阿里云 OSS、KMS、DirectMail 和钉钉实现；使用其他服务时，可继续使用已有 SDK，或将它适配到公共接口。
 
-只有选择阿里云产品时，才引入相应产品 JAR 和阿里云凭据配置。OSS、邮件使用 Spring 自动装配时，再加入阿里云 Starter；KMS 按产品页选择显式装配或启动期 SPI。共享身份、独立身份、端点与资源参数见[阿里云认证与产品选择](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/index.md)。其他模块从 [Integration 开发者指南](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md)选择。
+使用阿里云 OSS、DirectMail 或 KMS 时，引入所选产品的实现 JAR 并配置访问身份。OSS、邮件使用 Spring 自动装配时，再加入阿里云 Starter。KMS 可显式装配或通过启动期 SPI 接入。共享身份、独立身份和资源参数见[阿里云认证与产品选择](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/index.md)。钉钉群机器人使用自己的 token 和加签密钥。其他模块见 [Wind Integration 开发者 Wiki](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md)。
 
 ## Wind Payment Plugin 接入
 

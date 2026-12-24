@@ -142,6 +142,6 @@ java -jar arthas-boot.jar
 
 `.attach_pid*` 是请求启动监听器的标记，`.java_pid*` 是预期的 Attach socket 路径；等待 2 秒或看到文件都不等于 Arthas 已附加成功。跨命名空间时 PID 和文件路径关系会变化，不能直接照搬。HotSpot 未接受标记时，SIGQUIT 可能只产生线程转储；目标不是 HotSpot 时信号行为还可能完全不同。此方法也不能绕过被禁用的 Attach、动态 Agent 限制或用户校验。需要处理遗留标记时，仅处理已经确认由自己创建的文件，不删除现有 Attach socket 或其他诊断会话的文件。[官方容器诊断](https://arthas.aliyun.com/doc/docker.html) · [OpenJDK Attach Listener](https://github.com/openjdk/jdk/blob/master/src/hotspot/os/posix/attachListener_posix.cpp)
 
-本页已对照当前项目配置和官方命令说明，并检查 Shell 片段语法；没有安装 Arthas、附加现有 JVM 或执行上述信号步骤。实际附加、容器权限、目标分发版本及应用开销需在对应环境验证。
+启动器报告附加成功后，核对 PID，再在 Arthas 提示符下用 `version` 确认分发版本、用 `jvm` 核对目标 JVM 的版本和启动时间。附加失败时先查日志和容器权限，不要反复发送信号。观察期间对照应用的 CPU 和请求延迟，开销超出预期时[结束当前观察](#结束当前观察并退出)。
 
 [返回 Wiki](../README.md)

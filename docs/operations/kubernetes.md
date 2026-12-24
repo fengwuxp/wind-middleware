@@ -17,6 +17,12 @@
 | `REQUEST_CPU`、`REQUEST_MEMORY`、`LIMIT_CPU`、`LIMIT_MEMORY` | 调度资源与运行上限，还要容纳发布时增加的实例 |
 | `JAVA_OPTS`、`SPRING_CLOUD_OPTS`、`TIME_ZONE` | JVM、配置中心相关参数和运行时区；避免把凭据直接写进发布记录 |
 
+当前模板用 `SPRING_APPLICATION_NAME` 同时填写资源名、选择器和容器中的应用名。`demoapp` 可以直接共用。`demo_app` 符合[应用命名约定](../development/conventions.md#应用构件和包的命名)，但 Deployment 和 Service 名不能含下划线。为这个应用新建部署时，先在应用的模板中把资源名与 Spring 应用名分开，再核对渲染结果。
+
+- 容器保留 `SPRING_APPLICATION_NAME=demo_app`，应用的 `spring.application.name` 仍为 `demo_app`，Nacos 业务配置仍读 `APP / demo_app.properties`。
+- Deployment 和容器可命名为 `demo-app`，Service 可命名为 `demo-app-svc`。调用方使用实际的 Service 名。
+- Deployment 的 `spec.selector.matchLabels`、Pod 模板的 `metadata.labels` 和 Service 的 `spec.selector` 都使用 `application: demo-app` 和相同的环境标签。已有 Deployment 要保留原选择器。
+
 模板通过 Downward API 注入 Pod 名和 IP，业务端口为 8080、管理端口为 8899。Service 是 ClusterIP，按标签选择 Pod，将端口 80 转发到 8080；它没有暴露管理端口，也没有自动创建公网 Ingress。探针直接访问 Pod 的 8899，不要求 Service 先暴露这个端口。容器 `ports` 中只声明 8080 也不会阻止应用监听 8899，实际监听、访问授权和网络策略仍须满足探针要求。
 
 Prometheus 注解只是提供发现信息，需采集器实际消费；`imagePullPolicy: IfNotPresent` 也不能保证复用标签时节点拉到新镜像。发布前应在渲染结果中核对镜像标识、选择器、数值类型、资源和端点，不直接提交仍含占位符的文件。
@@ -174,8 +180,10 @@ wrk -t2 -c10 -d90s -s ./wrk-test.lua --latency \
 
 非 200 计数只适用于这里约定返回 200 的接口，其他成功状态应按接口契约调整。还要看 wrk 的连接、读写、超时错误和延迟；没有 HTTP 响应的失败不会进入 response 回调，HTTP 200 内的业务失败也不会自动被本脚本识别。自定义 response 回调本身有处理成本，单次 90 秒没有报错不能证明所有发布、长请求和故障情况都无损。
 
-验收时至少确认：新实例真正接流量后旧实例才退出；旧实例不再接到新业务流量时，在途请求仍能完成；应用在终止期限内退出；故意延长请求或引入短暂启动失败时，平台和应用的结果仍符合既定规则。记录异常窗口和业务结果，不能只以 rollout 完成或探针 UP 作为成功证明。
+验收时按时间对照请求记录、端点变化和容器日志，标出异常窗口及受影响的业务请求。仅看 rollout 完成或探针 UP 无法确认以下结果。
 
-本页已核对模板、健康指标及脚本，并对示例做静态检查；未连接 Kubernetes、创建停机标记、执行停机脚本或发送测试流量。实际路由传播、信号转发、排空和强停行为需在目标环境验证。
+- 新实例实际接到流量后旧实例才退出。对照端点变化和旧实例最后收到新请求的时间，检查路由更新期间是否仍有流量到达旧实例。
+- 旧实例停止接收新流量后，在途请求仍能完成。核对 hook 结束、应用收到终止信号和进程退出的时间，确认是否在终止期限内正常退出或被强制终止。
+- 在隔离测试环境中分别延长请求、模拟短暂启动失败，检查请求结果和滚动进度是否符合预定策略。
 
 [返回 Wiki](../README.md)

@@ -6,7 +6,7 @@ Service Worker 在浏览器中拦截受控页面的请求，按规则从网络�
 
 ## 先决定哪些内容可以缓存
 
-下面的配置缓存公共导航页面、JS／CSS 和图片／字体，未设置业务 API 缓存规则。对同名更新的运行时配置 `/config.js`，既要从 `GenerateSW` 的预缓存清单排除，也要让它先于通用 JS 规则走网络。只改其中一处，浏览器仍可能先读到旧配置。
+下面的配置缓存公共导航页面、JS／CSS 和图片／字体，未设置业务 API 缓存规则。将入口 `index.html` 排除在预缓存之外，让导航请求优先走网络。对同名更新的运行时配置 `/config.js`，既要从 `GenerateSW` 的预缓存清单排除，也要让它先于通用 JS 规则走网络。只改其中一处，浏览器仍可能先读到旧配置。
 
 这套配置适合已经确认可缓存的公共页面和静态资源。导航响应可能包含当前用户的私人 HTML，即使 HTTP 状态为 200，也不表示可以安全共享或离线保存。浏览器 Cache API 不会自动按 HTTP `Cache-Control: no-store` 排除这些写入；含私密内容的页面应从预缓存和运行时规则中明确排除，或另行设计并验证缓存边界，不能直接照搬宽泛的导航匹配。[Cache API](https://developer.mozilla.org/en-US/docs/Web/API/Cache)
 
@@ -28,7 +28,7 @@ export default {
       skipWaiting: true,
       clientsClaim: true,
       cleanupOutdatedCaches: true,
-      exclude: [/\.map$/, /^manifest.*\.js$/, /(^|\/)config\.js$/],
+      exclude: [/\.map$/, /^manifest.*\.js$/, /(^|\/)index\.html$/, /(^|\/)config\.js$/],
       runtimeCaching: [
         {
           urlPattern: ({ url }) =>
@@ -89,7 +89,11 @@ export default {
 | URL 以 `.js`、`.css` 结尾 | `StaleWhileRevalidate`，`assets-cache` | 30 条、7 天 | 有缓存时先返回缓存，同时请求网络更新；首次没有缓存时仍需网络 |
 | URL 以列出的图片／字体扩展名结尾 | `CacheFirst`，`image-font-caches` | 50 条、15 天 | 有可用缓存时优先使用，否则请求网络并尝试缓存 |
 
-`NetworkFirst` 的 10 秒不是请求取消超时：缓存未命中时仍可能继续等待网络，也不会因此终止网络请求。数量与过期时间用于限制缓存，清理存在按访问触发的时机，浏览器还可能按配额清除存储；这些值不承诺所有页面和资源始终离线可用。[Workbox 策略](https://developer.chrome.com/docs/workbox/modules/workbox-strategies)
+入口和同名配置按[站点缓存头](deployment.md#配置入口与静态资源的缓存)设置 `Cache-Control: no-cache`，在线复用 HTTP 缓存前先重新验证。`NetworkFirst` 等待 10 秒仍未收到响应时，可以先返回 `pages` 中的旧页面，网络请求仍会继续。没有可用缓存时仍需等待网络。离线时即使能打开缓存的入口，`/config.js` 也没有离线回退。
+
+如果每次导航都必须成功验证入口，将导航规则的 `handler` 改为 `NetworkOnly`，移除该规则的整个 `options`，仍排除入口预缓存。这样在断网时不会回退到旧 HTML。
+
+数量与过期时间用于限制缓存，清理存在按访问触发的时机，浏览器还可能按配额清除存储；这些值不承诺所有页面和资源始终离线可用。[Workbox 策略](https://developer.chrome.com/docs/workbox/modules/workbox-strategies)
 
 ### 预缓存和 URL 匹配会改变实际命中的规则
 
@@ -140,9 +144,11 @@ Service Worker 要求安全上下文，通常是 HTTPS，本地可信开发来�
 
 在允许测试的独立环境中，分别检查首次访问、已有缓存访问、网络慢或断开、从旧版本更新，以及退出账号后切换用户的结果。观察实际命中的 worker、缓存名称和响应来源，同时确认未命中缓存的旧 chunk 仍可从服务器取得；只看到 `sw.js` 或注册成功日志，不代表这条链路完成。
 
-同名配置更新时，先确认新 worker 的预缓存清单没有 `/config.js`。保留由旧 worker 控制的标签页和已有缓存，发布带可辨认版本值的新配置后，**第一次普通刷新**就检查控制页面的 worker、响应来源和页面实际使用的配置值。不要先清缓存、强制刷新或绕过 worker。新 worker 接管后再复查，并验证仍打开的旧页面能否继续使用。
+1. 确认新 worker 的预缓存清单没有 `index.html` 和 `config.js`。保留由旧 worker 控制的标签页和已有缓存，发布带可辨认版本值的新入口和配置。
+2. 在线访问 `/`、`/index.html` 和实际页面路由。在**第一次普通刷新**时确认哪个 worker 控制页面，检查浏览器是否向服务器请求入口和配置，并核对页面实际使用的版本。不要先清缓存、强制刷新或绕过 worker。新 worker 接管后再复查，并验证仍打开的旧页面能否继续使用。
+3. 对已访问的同一页面，分别模拟网络等待超过 10 秒和断网。`NetworkFirst` 有可用缓存时可返回旧入口，`NetworkOnly` 不应返回旧入口。单独检查 `/config.js` 的响应来源，确认断网时没有读到 worker 缓存的配置。
 
-如果首次刷新仍用旧配置，后续刷新才正确，先前的 worker 可能仍在返回缓存。`skipWaiting`／`clientsClaim` 无法改写已返回的响应。上线前应解决首次访问的版本兼容问题，必要时改用版本化配置。需要清理时只针对本应用拥有的 registration 和缓存，等待异步操作结果，不能遍历注销同源全部 worker 或删除所有缓存。
+如果网络正常时首次刷新仍用旧入口或旧配置，后续刷新才正确，先前的 worker 可能仍在返回缓存。`skipWaiting`／`clientsClaim` 无法改写已返回的响应。上线前应解决首次访问的版本兼容问题，必要时改用版本化配置。需要清理时只针对本应用拥有的 registration 和缓存，等待异步操作结果，不能遍历注销同源全部 worker 或删除所有缓存。
 
 缓存命中率、离线可用范围和版本兼容都以目标环境结果为准。服务端保留资源解决“旧页面还能否取得旧文件”，Service Worker 决定“浏览器这次采用哪个响应”，两者需要共同设计。
 

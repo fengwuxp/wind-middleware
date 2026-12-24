@@ -73,11 +73,13 @@ public class LocalSequenceExample {
 
 表中的入口属于 `TemporalSequenceFactory`。不带 Next 的方法返回可复用生成器，带 Next 的方法直接返回一个编号。日期按服务系统默认时区格式化；多实例共同发号应统一时区，并按业务要求处理时钟调整。
 
-默认 `TemporalSequenceFactory` 的内存键是“时间粒度＋类型名”，**不包含当天、当月等实际时间段**。同粒度、同类型名的多个生成器共用进程内计数，换日期只改变输出前缀，不会自动将数字重置为 1；不同 JVM 或进程重启则不能延续这份内存计数。仅使用这个默认实现不能满足跨实例或重启后的唯一性要求。
+默认 `TemporalSequenceFactory` 的内存键是“时间粒度＋类型名”，**不包含当天、当月等实际时间段**。同一类加载器下，粒度与类型名相同的生成器共用计数。换日期只改变输出前缀，数字不会自动重置为 1。
+
+两个应用即使运行在同一个 JVM 中，若各自独立加载了 `TemporalSequenceFactory`，计数也相互独立。需要跨实例共享计数或重启后继续取号时，按下文选择 JDBC 或 Redis 并核对存储条件。
 
 `DateTimeSequenceGenerator` 也只在所传生成器结果前添加当前时间。要按真实周期重置，计数来源必须用相应时间段隔离计数；不能只调用 `day(...)` 就认定已经完成隔离。
 
-`TemporalSequenceFactory.setCounter(...)` 可替换进程内静态计数策略。应在任何业务取号前完成装配；已有生成器每次取号也会读取当前策略，运行中切换可能改变它的数值来源。时间前缀与自定义计数器还可能分别读取时钟，跨周期时不保证两次取时落在同一时间段；需要严格周期唯一性时必须验证这个边界，不能只验证日常连续调用。[时间工厂](../../wind-sequence/core/src/main/java/com/wind/sequence/time/TemporalSequenceFactory.java) · [日期前缀](../../wind-sequence/core/src/main/java/com/wind/sequence/time/DateTimeSequenceGenerator.java)
+`TemporalSequenceFactory.setCounter(...)` 替换当前类加载器中该工厂的静态计数器。已有生成器每次取号也会读取当前策略，因此应在首次取号前完成装配。时间前缀与自定义计数器可能分别读取时钟，跨周期时两次取时可能落在不同时间段。要求编号唯一时，还要验证周期切换前后的取号结果。[时间工厂](../../wind-sequence/core/src/main/java/com/wind/sequence/time/TemporalSequenceFactory.java) · [日期前缀](../../wind-sequence/core/src/main/java/com/wind/sequence/time/DateTimeSequenceGenerator.java)
 
 随机序列入口还提供带 prefix 的重载和返回生成器的工厂，例如 `randomNumericGenerator("TMP", 8)`。长度参数只指随机部分；随机生成不保存已分配值，不保证无碰撞或递增。
 

@@ -4,7 +4,13 @@ Wind 面向 Java 后端与多端应用开发，将跨项目重复出现的运行
 
 ## 周天星象与项目分工
 
-《晋书·天文志上》载箕宿“主八风”，《尚书·尧典》（传世孔传本析入《舜典》）言“在璿玑玉衡，以齐七政”。Wind 取传统天文学“观象授时、辨方正位、各司其职”的秩序意象，以周天星官作为各服务端独立项目的中文展示名：
+> 风起箕宿，象列周天；律度相契，文明以止。
+
+![Wind · 周天生态架构全景，展示多端请求、宿主装配、七个服务端项目的契约协作与新旧选型](../assets/wind-zhoutian-panorama.svg)
+
+[查看高清 PNG](../assets/wind-zhoutian-panorama.png)
+
+《史记·天官书》载“杓携龙角”，北斗天枢居中运转，斗柄牵引东方青龙七宿（角、亢、氐、房、心、尾、箕）之首，青龙摆尾于箕宿而鼓荡八风（《尚书·洪范》孔传言“箕星好风，毕星好雨”，《晋书·天文志上》载箕宿“主八风”）；《尚书·尧典》（传世孔传本析入《舜典》）言“在璿玑玉衡，以齐七政”，《周易·贲·彖》言“刚柔交错，天文也；文明以止，人文也”。Wind 取传统天文学“观象授时、辨方正位”与经典“律度相契、各守其止”的秩序意象，以周天星官作为各服务端独立项目的中文展示名：
 
 - **中文星官名**用于 README、开发者 Wiki、控制台与架构介绍，表达项目在生态中的职责边界（如“璇玑司时，玉衡司度”）。
 - **英文工程标识**（仓库名、Maven `groupId` / `artifactId`、Java 包名、配置前缀与协议字段）保持稳定技术语义，不随展示名改变。
@@ -57,8 +63,8 @@ Wind 正在将早期重度依赖外部中间件的封装模块收敛为边界更
 | 邮件、钉钉等消息发送 | Integration（阁道）的[消息接口](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/common-apis.md#调用与实现装配)与[供应商适配](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#供应商实现与-spring-装配) | 业务应用决定内容和收件人，发送器负责调用目标渠道 |
 | MyBatis-Flex 查询扩展与数据隔离 | Integration（阁道）的[MyBatis-Flex 查询](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/mybatis-flex.md)与[数据隔离](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/data-isolation.md) | 业务和安全层提供可信的访问范围，持久层按配置应用查询约束 |
 | 指标、金额、Excel 与工作流路径 | Integration（阁道）的[共享业务模型与计算](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#共享业务模型与计算) | 按具体模块的 API 和装配要求接入 |
-| 分布式定时、分片与游标批处理作业 | 新服务：[Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)；存量 ElasticJob：Middleware [分片定时任务](../guides/scheduled-jobs.md) | 业务只依赖 `wind-job-core` 编写幂等处理器，Starter 自动贯通 `traceId` 与作业 MDC |
-| 实时通信、客服会话与多节点消息路由 | 新服务：[Wind Socket.IO · 河鼓](https://github.com/fengwuxp/wind-socketio)；存量 `wind-im`：Integration [即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | 业务实现会话成员与持久化 SPI，Starter 可选桥接 `wind-tracer` 与 `wind-security` 令牌 |
+| 分布式定时、分片与游标批处理作业 | 新服务：[Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)；存量 ElasticJob：Middleware [分片定时任务](../guides/scheduled-jobs.md) | 业务只依赖 `wind-job-core` 编写幂等处理器。Worker 执行分片时将 `traceId` 等写入 SLF4J MDC，结束后恢复原值。节点通信鉴权由 `WindTransportAuthenticator` 负责 |
+| 实时通信、客服会话与多节点消息路由 | 新服务：[Wind Socket.IO · 河鼓](https://github.com/fengwuxp/wind-socketio)；存量 `wind-im`：Integration [即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | 宿主提供会话成员关系，按需实现消息持久化。Starter 默认接入 `wind-tracer`。宿主未自定义安全上下文仓储时，可引入 `wind-security-authentication` 并提供 `AuthenticationTokenCodecService` Bean 以复用天关令牌校验 |
 | 资金账户、复式记账、限额与清结算 | Funds（玉衡）的 [wind-funds](https://github.com/fengwuxp/wind-funds) | 宿主保存业务交易单与外部渠道回执，玉衡保障借贷核平、留置守恒与账期封账 |
 | 支付宝、微信支付渠道对接 | Payment Plugin（市楼）的[支付渠道接入](../guides/payment-plugin.md) | 插件处理渠道协议与通知验签；宿主维护支付单状态并衔接玉衡记账 |
 | API 签名校验与多端客户端调用 | 服务端：Middleware [请求加签与验签](../guides/request-signing.md)；前端/移动端：[wind-framework-ts](https://github.com/fengwuxp/wind-framework-ts) / [wind_framework_dart](https://github.com/fengwuxp/wind_framework_dart) | 应用负责访问标识和密钥来源，登录身份和角色授权继续由安全组件处理 |

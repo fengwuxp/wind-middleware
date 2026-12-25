@@ -1,0 +1,379 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1408" viewBox="0 0 1920 1408" xml:lang="zh-CN" role="img" aria-labelledby="title description">
+  <title id="title">Wind · 周天｜生态架构全景</title>
+  <desc id="description">Web、Node.js、React Native、Taro 与 Flutter 应用访问宿主。宿主按需装配河鼓、天关、阁道、璇玑、市楼、玉衡与天枢。河鼓使用天枢追踪和可选的天关令牌适配。宿主依据身份与授权提供可读范围，阁道执行查询隔离，另可为天枢实现 KMS 凭据 SPI。璇玑的 Worker 从独立调度服务长轮询领取任务。市楼核验渠道通知，宿主核对订单与流水后调用玉衡记账。右栏列出可选工程及外部系统。</desc>
+  <style>
+    text {font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;fill:#182d44;font-size:17px;font-weight:400}
+    .title {font-size:44px;font-weight:720;letter-spacing:-1px}
+    .head {font-size:31px;font-weight:640;letter-spacing:1px}
+    .sub {font-size:17px;fill:#455d74}
+    .version {font-size:18px;font-weight:650;fill:#234f77}
+    .eyebrow {font-family:Arial,"PingFang SC",sans-serif;font-size:14px;font-weight:650;letter-spacing:1.65px;fill:#577490}
+    .section {font-size:19px;font-weight:670;fill:#234e74}
+    .index {fill:#305f8c}
+    .indexText {font:700 14px Arial,sans-serif;fill:white}
+    .project {font-size:23px;font-weight:650;letter-spacing:-.32px}
+    .astro {font-size:14px;fill:#48637e;font-weight:550}
+    .coord {font-family:"Helvetica Neue",Arial,"PingFang SC",sans-serif;font-size:15.5px;fill:#335e84;font-weight:500}
+    .label {font-size:17px;font-weight:650;fill:#254e73}
+    .client {font-size:20px;font-weight:660}
+    .body {font-size:17px}
+    .info {font-size:16px;fill:#344e67}
+    .small {font-size:15px;fill:#435f78}
+    .port {font-size:16px;fill:#20517d;font-weight:570}
+    .link {font-size:15px;fill:#2b577d;font-weight:600}
+    .mini {font-size:14px;fill:#355b7c;font-weight:560}
+    .asset {font-size:18px;font-weight:650}
+    .green {font-size:16px;fill:#006e69;font-weight:600}
+    .tagText {font-size:14px;fill:#006b61;font-weight:640}
+    .blueText {font-size:14px;fill:#23567f;font-weight:620}
+    .tag {fill:#e3f5f0;stroke:#a4d8cb}
+    .soft {fill:#e6f0fa;stroke:#acbed4}
+    .card {fill:#fff;stroke:#aebfd2;stroke-width:1.45}
+    .consumer {fill:#f7fafd;stroke:#a4bacf;stroke-width:1.5}
+    .host {fill:#eef5fc;stroke:#85a9c9;stroke-width:1.5}
+    .panel {fill:#edf3f9;stroke:#adc5da;stroke-width:1.4}
+    .portbox {fill:#edf5fc;stroke:#bfd4e8;stroke-width:1.15}
+    .option {fill:#fafcfe;stroke:#91acc3;stroke-width:1.5;stroke-dasharray:7 5}
+    .resource {fill:#f5fafb;stroke:#accdcf;stroke-width:1.4}
+    .rule {stroke:#c5d4e2;stroke-width:1.2}
+    .separator {stroke:#bed7d9;stroke-width:1.2}
+    .icon,.iconTeal {fill:none;stroke:#2c5d8a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .iconTeal {stroke:#007e77}
+    .wire {fill:none;stroke-linejoin:round;stroke-linecap:round}
+    .call,.rail {stroke:#365a7c;stroke-width:2}
+    .spi {stroke:#365a7c;stroke-width:2;stroke-dasharray:6 5}
+    .ext {stroke:#007f79;stroke-width:2}
+    .legend {font-size:16px;fill:#304d68}
+  </style>
+  <defs>
+    <marker id="core" markerWidth="12" markerHeight="12" refX="11" refY="6" viewBox="0 0 12 12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0 1 L11 6 L0 11 Z" fill="#365a7c"/>
+    </marker>
+    <marker id="open" markerWidth="12" markerHeight="12" refX="11" refY="6" viewBox="0 0 12 12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M1 1 L11 6 L1 11 Z" fill="#fff" stroke="#365a7c" stroke-width="1.5"/>
+    </marker>
+    <marker id="teal" markerWidth="12" markerHeight="12" refX="11" refY="6" viewBox="0 0 12 12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0 1 L11 6 L0 11 Z" fill="#007f79"/>
+    </marker>
+    <path id="ico-web" d="M4 3H20Q22 3 22 5V16Q22 18 20 18H4Q2 18 2 16V5Q2 3 4 3Z M2 8H22 M6 5.5H6.2 M9 5.5H9.2 M9 21H15 M12 18V21"/>
+    <path id="ico-phone" d="M7 1.8H17Q19 1.8 19 4V20Q19 22.2 17 22.2H7Q5 22.2 5 20V4Q5 1.8 7 1.8Z M10 5H14 M11 19H13"/>
+    <path id="ico-host" d="M2 7L12 2L22 7L12 12Z M2 12L12 17L22 12 M2 17L12 22L22 17"/>
+    <path id="ico-socket" d="M9 9Q6 12 9 15 M5.6 5.8Q0 12 5.6 18.2 M15 9Q18 12 15 15 M18.4 5.8Q24 12 18.4 18.2 M10.4 12a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0 M12 14V21"/>
+    <path id="ico-security" d="M12 2L21 5V11Q21 18 12 22Q3 18 3 11V5Z M8 11L11 14L16.5 8.5"/>
+    <path id="ico-integration" d="M2 9H8V15H2Z M16 2H22V8H16Z M16 16H22V22H16Z M8 12H12 M12 5V19 M12 5H16 M12 19H16"/>
+    <path id="ico-job" d="M3.5 8A9 9 0 1 1 3 15 M2 3.5L3 9L8 7 M12 6V12L16 14"/>
+    <path id="ico-payment" d="M4 4H20Q22 4 22 6V18Q22 20 20 20H4Q2 20 2 18V6Q2 4 4 4Z M2 9H22 M6 15H11 M17 15H18"/>
+    <path id="ico-funds" d="M12 4V21 M7 21H17 M2 7L22 5 M6 7L2 15H10L6 7 M2 15Q6 20 10 15 M18 6L14 14H22L18 6 M14 14Q18 19 22 14 M10 3H14"/>
+    <path id="ico-middleware" d="M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z"/>
+    <path id="ico-project" d="M2 6Q2 4 4 4H10L13 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22"/>
+    <path id="ico-cube" d="M2 7L12 2L22 7V17L12 22L2 17Z M2 7L12 12L22 7 M12 12V22"/>
+    <path id="ico-book" d="M12 6Q8 3 2 4V19Q8 18 12 21Q16 18 22 19V4Q16 3 12 6V21"/>
+    <path id="ico-db" d="M3 6C3 1 21 1 21 6C21 11 3 11 3 6V18C3 23 21 23 21 18V6 M3 12C3 17 21 17 21 12"/>
+    <path id="ico-config" d="M3 5H8 M12 5H21 M3 12H14 M18 12H21 M3 19H6 M10 19H21 M8 3H12V7H8Z M14 10H18V14H14Z M6 17H10V21H6Z"/>
+    <path id="ico-cloud" d="M6 19C0 19 0 10 5 10C6 1 18 2 18 10C24 10 24 19 18 19Z"/>
+    <path id="ico-events" d="M3 4H16 M3 10H21 M3 16H13 M3 22H18 M18 14L22 17L18 20"/>
+    <path id="ico-lock" d="M6 10H18Q20 10 20 12V20Q20 22 18 22H6Q4 22 4 20V12Q4 10 6 10 M7 10V7A5 5 0 0 1 17 7V10 M12 15V17"/>
+  </defs>
+  <rect width="1920" height="1408" fill="#fff"/>
+  <!-- 01 / 多端消费者与宿主业务边界 -->
+  <g id="header" aria-label="Wind 生态总览与适用基线">
+    <rect x="44" y="18" width="52" height="5" rx="2.5" fill="#305f8c"/>
+    <text x="42" y="74" class="title">Wind · 周天</text>
+    <line x1="306" y1="39" x2="306" y2="78" class="rule"/>
+    <text x="330" y="73" class="head">生态架构全景</text>
+    <text x="560" y="71" class="eyebrow">SYSTEM ARCHITECTURE</text>
+    <text x="44" y="112" class="sub">七个服务端项目的职责、装配关系与新旧选型</text>
+    <text x="1878" y="49" class="eyebrow" text-anchor="end">主力基线    /    BASELINE</text>
+    <text x="1878" y="80" class="version" text-anchor="end">Wind 4.1     ·     JDK 25     ·     Spring Boot 4.1</text>
+    <text x="1878" y="108" class="small" text-anchor="end">河鼓、璇玑、玉衡采用独立版本</text>
+    <line x1="44" y1="128" x2="1878" y2="128" class="rule"/>
+  </g>
+  <g id="consumers" aria-label="多端客户端请求与宿主业务责任">
+    <rect class="index" x="84" y="139" width="32" height="24" rx="5"/>
+    <text x="100" y="157" class="indexText" text-anchor="middle">01</text>
+    <text x="128" y="158" class="section">多端与宿主业务域</text>
+    <text x="305" y="158" class="eyebrow">CLIENTS &amp; HOST</text>
+    <rect class="consumer" x="84" y="176" width="670" height="112" rx="10"/>
+    <line x1="438" y1="192" x2="438" y2="272" class="rule"/>
+    <use href="#ico-web" transform="translate(105 195) scale(1)" class="icon"/>
+    <text x="142" y="215" class="client">wind-framework-ts</text>
+    <text x="106" y="246" class="info">Web / Node.js / React Native / Taro</text>
+    <text x="106" y="271" class="info">声明式 HTTP 客户端与请求加签</text>
+    <use href="#ico-phone" transform="translate(459 195) scale(1)" class="icon"/>
+    <text x="496" y="215" class="client">wind_framework_dart</text>
+    <text x="460" y="246" class="info">Flutter / Dart</text>
+    <text x="460" y="271" class="info">HTTP 客户端与请求加签</text>
+    <path class="wire call" d="M754 233 L894 233" marker-end="url(#core)" aria-label="客户端调用宿主 HTTP 接口"/>
+    <text x="824" y="220" class="link" text-anchor="middle">HTTP 请求</text>
+    <rect class="host" x="894" y="176" width="674" height="112" rx="10"/>
+    <use href="#ico-host" transform="translate(916 194) scale(1.1)" class="icon"/>
+    <text x="954" y="217" class="project">宿主业务应用</text>
+    <text x="1116" y="215" class="coord">Host application</text>
+    <text x="1546" y="215" class="label" text-anchor="end">Spring Boot 4.1  /  JDK 25</text>
+    <text x="916" y="246" class="body">定义业务路由，维护账号与授权事实，划定业务事务边界。</text>
+    <text x="916" y="272" class="body">保存订单、支付流水与渠道回执，核对支付结果并发起记账。</text>
+  </g>
+  <!-- 装配主线从宿主分支到各项目，各层按需接入。 -->
+  <g id="assembly" aria-label="宿主按需装配七个项目，圆点表示分支">
+    <path class="wire rail" d="M946 288 L946 342 M1333 342 L44 342 L44 1140"/>
+    <circle cx="298" cy="342" r="3.6" fill="#365a7c"/>
+    <circle cx="812" cy="342" r="3.6" fill="#365a7c"/>
+    <circle cx="946" cy="342" r="3.6" fill="#365a7c"/>
+    <path class="wire call" d="M298 342 L298 365" marker-end="url(#core)" aria-label="装配河鼓"/>
+    <path class="wire call" d="M812 342 L812 365" marker-end="url(#core)" aria-label="装配天关"/>
+    <path class="wire call" d="M1333 342 L1333 365" marker-end="url(#core)" aria-label="装配阁道"/>
+    <text x="962" y="320" class="link">宿主按需引入项目契约、实现或 Starter</text>
+    <path class="wire rail" d="M44 734 H104 M120 734 H1319"/>
+    <circle cx="44" cy="734" r="3.6" fill="#365a7c"/>
+    <circle cx="354" cy="734" r="3.6" fill="#365a7c"/>
+    <circle cx="847" cy="734" r="3.6" fill="#365a7c"/>
+    <path class="wire call" d="M354 734 L354 756" marker-end="url(#core)" aria-label="装配璇玑"/>
+    <path class="wire call" d="M847 734 L847 756" marker-end="url(#core)" aria-label="装配市楼"/>
+    <path class="wire call" d="M1319 734 L1319 756" marker-end="url(#core)" aria-label="装配玉衡"/>
+    <path class="wire call" d="M44 1140 L84 1140" marker-end="url(#core)" aria-label="宿主装配天枢"/>
+  </g>
+  <g id="boundary" aria-label="边界、通道与实时通信">
+    <rect class="index" x="84" y="302" width="32" height="24" rx="5"/>
+    <text x="100" y="320" class="indexText" text-anchor="middle">02</text>
+    <text x="128" y="321" class="section">边界、通道与实时通信</text>
+    <text x="340" y="321" class="eyebrow">ACCESS &amp; CONNECTIVITY</text>
+    <g id="wind-socketio" aria-label="河鼓 / Socket.IO v5 连接与实时会话">
+      <rect class="card" x="84" y="365" width="442" height="305" rx="10"/>
+      <use href="#ico-socket" transform="translate(104 382) scale(1.1)" class="icon"/>
+      <text x="142" y="404" class="project" data-max="372">Wind Socket.IO · 河鼓</text>
+      <text x="507" y="402" class="astro" text-anchor="end">牛宿 · 旗鼓传信</text>
+      <text x="104" y="431" class="coord" data-max="402">com.wind.socketio  /  wind-socketio-dependencies</text>
+      <line x1="104" y1="447" x2="506" y2="447" class="rule"/>
+      <text x="104" y="479" class="body" data-max="402">虚拟线程  ·  Socket.IO v5  ·  EIO=4, websocket</text>
+      <text x="104" y="508" class="body">Netty 独立端口与 Servlet 复用端口可并存</text>
+      <text x="104" y="537" class="body">Redis 跨节点路由，宿主实现 IM 会话契约</text>
+      <text x="104" y="566" class="label">Starter 可选适配天关令牌服务</text>
+      <text x="104" y="593" class="info">默认通过 WindTracer 传播追踪上下文</text>
+      <rect class="portbox" x="100" y="610" width="410" height="43" rx="7"/>
+      <rect class="tag" x="109" y="618" width="80" height="26" rx="13"/>
+      <text x="149.0" y="636" class="tagText" text-anchor="middle" data-max="68">现行主力</text>
+      <text x="200" y="638" class="info" data-max="300">存量维护  wind-im / wind-websocket</text>
+    </g>
+    <g id="wind-security" aria-label="天关 / 身份验证与访问控制">
+      <rect class="card" x="614" y="365" width="396" height="305" rx="10"/>
+      <use href="#ico-security" transform="translate(634 382) scale(1.1)" class="icon"/>
+      <text x="672" y="404" class="project" data-max="326">Wind Security · 天关</text>
+      <text x="991" y="402" class="astro" text-anchor="end">毕宿 · 守出入</text>
+      <text x="634" y="431" class="coord" data-max="356">com.wind.security  /  wind-security-dependencies</text>
+      <line x1="634" y1="447" x2="990" y2="447" class="rule"/>
+      <text x="634" y="479" class="body">Spring Security 认证过滤链与路由授权</text>
+      <text x="634" y="508" class="body">RS256 JWT  ·  可选设备指纹 device_fp</text>
+      <text x="634" y="537" class="body">验证码与方法级 MFA</text>
+      <text x="634" y="568" class="port">AuthenticationTokenCodecService</text>
+      <rect class="portbox" x="630" y="586" width="364" height="67" rx="7"/>
+      <text x="646" y="611" class="port">WindDataAccessOperations</text>
+      <text x="646" y="637" class="info">宿主判定对象读写权限，另行提供可读范围</text>
+    </g>
+    <g id="wind-integration" aria-label="阁道 / 资源适配、查询隔离与共享业务组件">
+      <rect class="card" x="1098" y="365" width="470" height="305" rx="10"/>
+      <use href="#ico-integration" transform="translate(1118 382) scale(1.1)" class="icon"/>
+      <text x="1156" y="404" class="project" data-max="400">Wind Integration · 阁道</text>
+      <text x="1549" y="402" class="astro" text-anchor="end">奎宿 · 飞阁通道</text>
+      <text x="1118" y="431" class="coord" data-max="430">com.wind.integration  /  wind-integration-dependencies</text>
+      <line x1="1118" y1="447" x2="1548" y2="447" class="rule"/>
+      <text x="1118" y="474" class="port" data-max="428">wind-oss-api  /  wind-kms-api  /  wind-message-api</text>
+      <text x="1118" y="498" class="info">阿里云 OSS、KMS、邮件推送及钉钉机器人</text>
+      <text x="1118" y="525" class="info">wind-sanitizer  ·  不可信文本、HTML 与 URI 净化</text>
+      <text x="1118" y="550" class="info" data-max="428">wind-metrics  /  wind-workflow  /  wind-office-excel</text>
+      <text x="1118" y="575" class="info">wind-money  ·  同币种金额值运算（纯内存）</text>
+      <rect class="portbox" x="1114" y="586" width="438" height="67" rx="7"/>
+      <text x="1130" y="611" class="port">DataIsolationQueryInterceptor</text>
+      <text x="1130" y="637" class="info">mybatis-flex-extends  ·  多维数据读隔离</text>
+    </g>
+    <path class="wire spi" d="M526 563 L614 563" marker-end="url(#open)" aria-label="河鼓在满足条件时适配天关令牌服务"/>
+    <text x="570" y="550" class="mini" text-anchor="middle">可选</text>
+    <text x="570" y="587" class="mini" text-anchor="middle">令牌适配</text>
+    <path class="wire spi" d="M1010 619 L1098 619" marker-end="url(#open)" aria-label="宿主根据天关主体与授权事实解析可读范围，显式传给阁道查询策略"/>
+    <text x="1054" y="606" class="mini" text-anchor="middle">宿主传入</text>
+    <text x="1054" y="643" class="mini" text-anchor="middle">可信范围</text>
+  </g>
+  <!-- 跨项目契约沿两侧布线。左侧拱桥为跨线，圆点为分支。 -->
+  <g id="contracts" aria-label="跨项目契约，方向为使用方或实现方指向契约">
+    <path class="wire spi" d="M112 670 L112 1100" marker-end="url(#open)" aria-label="河鼓 Starter 桥接 WindTracer"/>
+    <path class="wire" d="M99 734 C106 734 105 724 112 724 C119 724 118 734 125 734" style="stroke:white;stroke-width:7"/>
+    <path class="wire rail" d="M94 734 H99 C106 734 105 724 112 724 C119 724 118 734 125 734 H130"/>
+    <path class="wire spi" d="M1540 670 L1540 1100" marker-end="url(#open)" aria-label="阁道通过 Java SPI 实现天枢 WindCredentialsProvider"/>
+    <text x="1522" y="708" class="port" text-anchor="end">阁道 KMS  ·  DefaultKmsCredentialsProvider</text>
+    <text x="1522" y="1080" class="link" text-anchor="end">实现 WindCredentialsProvider SPI</text>
+    <text x="130" y="1080" class="link">河鼓 Starter 接入 WindTracer</text>
+  </g>
+  <g id="platform" aria-label="时序调度、支付渠道与资金底座">
+    <rect class="index" x="142" y="691" width="32" height="24" rx="5"/>
+    <text x="158" y="709" class="indexText" text-anchor="middle">03</text>
+    <text x="186" y="710" class="section">时序调度、支付渠道与资金底座</text>
+    <text x="477" y="710" class="eyebrow">SCHEDULING &amp; FINANCE</text>
+    <g id="wind-job" aria-label="璇玑 / 分布式作业与独立部署的调度服务">
+      <rect class="card" x="142" y="756" width="424" height="284" rx="10" data-container="true"/>
+      <use href="#ico-job" transform="translate(162 773) scale(1.1)" class="icon"/>
+      <text x="200" y="795" class="project" data-max="354">Wind Job · 璇玑</text>
+      <text x="547" y="793" class="astro" text-anchor="end">北斗二、三 · 司时</text>
+      <text x="162" y="822" class="coord" data-max="384">com.wind.job  /  wind-job-core</text>
+      <line x1="162" y1="838" x2="546" y2="838" class="rule"/>
+      <text x="162" y="862" class="body" data-max="384">单机、静态分片、定向广播与游标批处理</text>
+      <text x="162" y="888" class="info">核心不依赖 Spring、Jackson 或 Netty</text>
+      <text x="162" y="913" class="info" data-max="384">Starter 启动 Worker，分片 traceId 写入 MDC</text>
+      <rect class="host" x="162" y="925" width="113" height="39" rx="6"/>
+      <text x="218.5" y="950" class="port" text-anchor="middle" data-max="103">宿主 Worker</text>
+      <rect class="card" x="354" y="925" width="79" height="39" rx="6"/>
+      <text x="393.5" y="950" class="port" text-anchor="middle" data-max="69">Server</text>
+      <rect class="card" x="469" y="925" width="77" height="39" rx="6"/>
+      <text x="507.5" y="950" class="port" text-anchor="middle" data-max="67">Console</text>
+      <path class="wire call" d="M275 949 L354 949" marker-end="url(#core)" aria-label="Worker 通过 HTTP 长轮询领取任务"/>
+      <text x="314" y="939" class="mini" text-anchor="middle">长轮询</text>
+      <path class="wire call" d="M469 949 L433 949" marker-end="url(#core)" aria-label="Console 调用 Server 管理 API"/>
+      <text x="162" y="988" class="info" data-max="384">Server 与 Console 独立部署，无需注册中心</text>
+      <rect class="tag" x="162" y="998" width="80" height="26" rx="13"/>
+      <text x="202.0" y="1016" class="tagText" text-anchor="middle" data-max="68">现行主力</text>
+      <text x="254" y="1017" class="info">存量维护  wind-elasticjob</text>
+    </g>
+    <g id="wind-payment-plugin" aria-label="市楼 / 支付渠道适配与核验">
+      <rect class="card" x="590" y="756" width="514" height="186" rx="10"/>
+      <use href="#ico-payment" transform="translate(610 773) scale(1.1)" class="icon"/>
+      <text x="648" y="795" class="project" data-max="444">Wind Payment Plugin · 市楼</text>
+      <text x="1085" y="793" class="astro" text-anchor="end">天市垣 · 司市易</text>
+      <text x="610" y="822" class="coord" data-max="474">com.wind.payment  /  wind-payment-plugin-dependencies</text>
+      <line x1="610" y1="838" x2="1084" y2="838" class="rule"/>
+      <text x="610" y="869" class="body">支付宝、微信支付  ·  适配渠道请求与响应</text>
+      <text x="610" y="898" class="body">预下单、查单、退款与异步通知验签</text>
+      <text x="610" y="925" class="info">预下单结果用于拉起支付，付款状态以渠道核验为准</text>
+    </g>
+    <g id="wind-funds" aria-label="玉衡 / 账户、账本、清分与结算">
+      <rect class="card" x="1128" y="756" width="382" height="186" rx="10"/>
+      <use href="#ico-funds" transform="translate(1148 773) scale(1.1)" class="icon"/>
+      <text x="1186" y="795" class="project" data-max="312">Wind Funds · 玉衡</text>
+      <text x="1491" y="793" class="astro" text-anchor="end">北斗五 · 司度</text>
+      <text x="1148" y="822" class="coord" data-max="342">com.wind.funds  /  嵌入宿主业务服务</text>
+      <line x1="1148" y1="838" x2="1490" y2="838" class="rule"/>
+      <text x="1148" y="869" class="body">资金账户、留置冻结与周期消费限额</text>
+      <text x="1148" y="898" class="body">复式记账、借贷核平与期间封账</text>
+      <text x="1148" y="925" class="body">双边清分与交割结算</text>
+    </g>
+    <g id="order-control" aria-label="市楼交回核验结果，宿主核对订单与流水，调用玉衡记账">
+      <rect class="host" x="892" y="968" width="364" height="72" rx="9"/>
+      <text x="1074" y="997" class="client" text-anchor="middle">宿主确认订单</text>
+      <text x="1074" y="1023" class="info" text-anchor="middle" data-max="338">核对金额、流水与支付状态，防止重复入账</text>
+      <path class="wire call" d="M726 942 L726 1006 L892 1006" marker-end="url(#core)" aria-label="市楼返回通知验签和渠道核验结果"/>
+      <text x="810" y="992" class="link" text-anchor="middle">渠道核验结果</text>
+      <path class="wire call" d="M1256 1006 L1422 1006 L1422 942" marker-end="url(#core)" aria-label="宿主按确认后的订单调用玉衡记账"/>
+      <text x="1340" y="992" class="link" text-anchor="middle">调用玉衡记账</text>
+    </g>
+  </g>
+  <!-- 04 / 天枢及其提供的追踪、凭据契约 -->
+  <g id="wind-middleware" aria-label="天枢 / 跨应用公共运行机制">
+    <rect class="index" x="630" y="1061" width="32" height="24" rx="5"/>
+    <text x="646" y="1079" class="indexText" text-anchor="middle">04</text>
+    <text x="674" y="1080" class="section">公共运行枢机</text>
+    <text x="812" y="1080" class="eyebrow">SHARED RUNTIME</text>
+    <rect class="panel" x="84" y="1100" width="1484" height="222" rx="11"/>
+    <use href="#ico-middleware" transform="translate(106 1120) scale(1.13)" class="icon"/>
+    <text x="146" y="1142" class="project">Wind Middleware · 天枢</text>
+    <text x="445" y="1141" class="astro">北斗一 · 公共枢机</text>
+    <text x="1546" y="1141" class="coord" text-anchor="end">com.wind.middleware  /  wind-dependencies</text>
+    <rect class="card" x="102" y="1162" width="332" height="142" rx="8"/>
+    <rect class="card" x="448" y="1162" width="336" height="142" rx="8"/>
+    <rect class="card" x="798" y="1162" width="388" height="142" rx="8"/>
+    <rect class="card" x="1200" y="1162" width="350" height="142" rx="8"/>
+    <text x="119" y="1191" class="label">追踪与日志</text>
+    <text x="417" y="1191" class="small" text-anchor="end">对象与协议文本脱敏</text>
+    <text x="119" y="1220" class="port">wind-tracer  ·  WindTracer</text>
+    <text x="119" y="1249" class="info" data-max="299">ScopedValue 作用域与追踪上下文</text>
+    <text x="119" y="1278" class="info" data-max="299">wind-logging  ·  Logback + Kafka</text>
+    <text x="465" y="1191" class="label">HTTP 请求与响应</text>
+    <text x="465" y="1220" class="port">wind-server  /  wind-web</text>
+    <text x="465" y="1249" class="info">ApiResp、参数注入与操作审计</text>
+    <text x="465" y="1278" class="info">按上传文件内容校验真实 MIME 类型</text>
+    <text x="815" y="1191" class="label">幂等、序号、消息与流控</text>
+    <text x="815" y="1220" class="port">wind-idempotent  /  wind-sentinel</text>
+    <text x="815" y="1249" class="info" data-max="355">wind-sequence-core  /  wind-sequence-jdbc</text>
+    <text x="815" y="1278" class="info">wind-rocketmq-spring-boot-starter</text>
+    <text x="1217" y="1191" class="label">配置中心与凭据</text>
+    <text x="1217" y="1220" class="port">WindCredentialsProvider  ·  SPI</text>
+    <text x="1217" y="1249" class="info">Nacos 加载配置，@{DEC} 本地解密</text>
+    <text x="1217" y="1278" class="info">@{CRE} 通过 SPI 读取托管凭据</text>
+  </g>
+  <!-- 右栏为选用的工程配套与外部资源。 -->
+  <g id="tooling" aria-label="可选工程与容器配套，不构成前置依赖">
+    <text x="1600" y="158" class="section">工程与容器配套</text>
+    <text x="1878" y="157" class="eyebrow" text-anchor="end">TOOLING</text>
+    <rect class="option" x="1600" y="176" width="278" height="494" rx="10"/>
+    <rect class="soft" x="1619" y="196" width="87" height="26" rx="13"/>
+    <text x="1662.5" y="214" class="blueText" text-anchor="middle" data-max="75">可选参考</text>
+    <text x="1718" y="215" class="small">接入时无需绑定</text>
+    <use href="#ico-project" transform="translate(1619 248) scale(1)" class="icon"/>
+    <text x="1654" y="268" class="asset" data-max="207">wind-archetype</text>
+    <text x="1620" y="304" class="info" data-max="238">Maven 服务模板</text>
+    <text x="1620" y="331" class="info" data-max="238">生成启动、业务与测试模块</text>
+    <use href="#ico-cube" transform="translate(1619 379) scale(1)" class="icon"/>
+    <text x="1654" y="399" class="asset" data-max="207">wind-k8s-imags</text>
+    <text x="1620" y="435" class="info" data-max="238">Temurin / GraalVM 基础镜像</text>
+    <text x="1620" y="462" class="info" data-max="238">现有模板以 JDK 21 为主</text>
+    <text x="1620" y="489" class="info" data-max="238">Wind 4.1 需适配 JDK 25</text>
+    <use href="#ico-book" transform="translate(1619 536) scale(1)" class="icon"/>
+    <text x="1654" y="556" class="asset" data-max="207">开发者 Wiki 附录</text>
+    <text x="1620" y="592" class="info" data-max="238">团队研发规范与测试约定</text>
+    <text x="1620" y="619" class="info" data-max="238">镜像构建、发布和运行排查</text>
+    <text x="1620" y="646" class="info" data-max="238">前端工程实践</text>
+    <line x1="1620" y1="353" x2="1858" y2="353" class="rule"/>
+    <line x1="1620" y1="510" x2="1858" y2="510" class="rule"/>
+  </g>
+  <g id="external" aria-label="外部服务按实际组件选择，列出典型资源交互">
+    <text x="1600" y="710" class="section">外部系统</text>
+    <text x="1878" y="709" class="eyebrow" text-anchor="end">EXTERNAL SYSTEMS</text>
+    <rect class="resource" x="1600" y="734" width="278" height="588" rx="10"/>
+    <text x="1621" y="771" class="green">天枢</text>
+    <path class="wire ext" d="M1668 765 L1730 765" marker-end="url(#teal)" aria-label="天枢 · 读取配置与订阅变更"/>
+    <use href="#ico-config" transform="translate(1745 753) scale(0.91)" class="iconTeal"/>
+    <text x="1776" y="771" class="asset" data-max="88">Nacos</text>
+    <text x="1621" y="805" class="info" data-max="237">读取配置与订阅变更</text>
+    <line x1="1620" y1="832" x2="1858" y2="832" class="separator"/>
+    <text x="1621" y="869" class="green">璇玑</text>
+    <path class="wire ext" d="M1668 863 L1730 863" marker-end="url(#teal)" marker-start="url(#teal)" aria-label="璇玑 · Server 副本共享调度库"/>
+    <use href="#ico-db" transform="translate(1745 851) scale(0.91)" class="iconTeal"/>
+    <text x="1776" y="869" class="asset" data-max="88">MySQL</text>
+    <text x="1621" y="903" class="info" data-max="237">Server 副本共享调度库</text>
+    <line x1="1620" y1="930" x2="1858" y2="930" class="separator"/>
+    <text x="1621" y="967" class="green">河鼓</text>
+    <path class="wire ext" d="M1668 961 L1730 961" marker-end="url(#teal)" marker-start="url(#teal)" aria-label="河鼓 · 共享连接索引与路由信息"/>
+    <use href="#ico-db" transform="translate(1745 949) scale(0.91)" class="iconTeal"/>
+    <text x="1776" y="967" class="asset" data-max="88">Redis</text>
+    <text x="1621" y="1001" class="info" data-max="237">共享连接索引与路由信息</text>
+    <line x1="1620" y1="1028" x2="1858" y2="1028" class="separator"/>
+    <text x="1621" y="1065" class="green">天枢</text>
+    <path class="wire ext" d="M1668 1059 L1730 1059" marker-end="url(#teal)" aria-label="天枢 · Logback 日志投递"/>
+    <use href="#ico-events" transform="translate(1745 1047) scale(0.91)" class="iconTeal"/>
+    <text x="1776" y="1065" class="asset" data-max="88">Kafka</text>
+    <text x="1621" y="1099" class="info" data-max="237">Logback 日志投递</text>
+    <line x1="1620" y1="1126" x2="1858" y2="1126" class="separator"/>
+    <text x="1621" y="1163" class="green">阁道</text>
+    <path class="wire ext" d="M1668 1157 L1730 1157" marker-end="url(#teal)" marker-start="url(#teal)" aria-label="阁道 · OSS 对象读写与 KMS 取密"/>
+    <use href="#ico-cloud" transform="translate(1745 1145) scale(0.91)" class="iconTeal"/>
+    <text x="1776" y="1163" class="asset" data-max="88">阿里云</text>
+    <text x="1621" y="1197" class="info" data-max="237">OSS 对象读写与 KMS 取密</text>
+    <line x1="1620" y1="1224" x2="1858" y2="1224" class="separator"/>
+    <text x="1621" y="1261" class="green">市楼</text>
+    <path class="wire ext" d="M1668 1255 L1730 1255" marker-end="url(#teal)" marker-start="url(#teal)" aria-label="市楼 · 支付宝、微信支付请求与通知"/>
+    <use href="#ico-payment" transform="translate(1745 1243) scale(0.91)" class="iconTeal"/>
+    <text x="1776" y="1261" class="asset" data-max="88">支付网关</text>
+    <text x="1621" y="1295" class="info" data-max="237">支付宝、微信支付请求与通知</text>
+  </g>
+  <g id="legend" aria-label="图例">
+    <line x1="44" y1="1350" x2="1878" y2="1350" class="rule"/>
+    <text x="44" y="1385" class="section">图例  /  Legend</text>
+    <path class="wire call" d="M242 1379 L299 1379" marker-end="url(#core)"/>
+    <text x="315" y="1385" class="legend">同步调用、结果返回或按需装配</text>
+    <path class="wire spi" d="M660 1379 L717 1379" marker-end="url(#open)"/>
+    <text x="733" y="1385" class="legend">契约协作、适配或 SPI 实现</text>
+    <path class="wire ext" d="M1042 1379 L1099 1379" marker-end="url(#teal)" marker-start="url(#teal)"/>
+    <text x="1115" y="1385" class="legend">外部资源访问与交互</text>
+    <rect class="option" x="1370" y="1368" width="39" height="21" rx="4"/>
+    <text x="1424" y="1385" class="legend">可选工程参考</text>
+    <rect class="tag" x="1620" y="1366" width="80" height="26" rx="13"/>
+    <text x="1660.0" y="1384" class="tagText" text-anchor="middle" data-max="68">现行主力</text>
+    <text x="1712" y="1385" class="legend">新接入推荐选型</text>
+  </g>
+</svg>

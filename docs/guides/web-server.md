@@ -22,7 +22,7 @@
 
 ## 接入与组件装配
 
-本文使用 JDK 25 和 Wind `4.1.0-SNAPSHOT`。先导入 Wind BOM，在服务的启动模块添加依赖。当前版本启动 Web 服务时会查找 `PlatformTransactionManager`，应用需要提供与实际事务资源匹配的事务管理器。[依赖管理](../getting-started/existing-project.md) · [事务管理器要求](../faq.md#transaction-manager)
+本文使用 JDK 25 和 Wind `4.1.0-SNAPSHOT`。先导入 Wind BOM，在服务的启动模块添加依赖。若应用使用数据库事务或调用 `SpringProgrammaticTransactions`，需在容器中提供匹配的 `PlatformTransactionManager`（无事务资源的纯 Web 服务可直接启动）。[依赖管理](../getting-started/existing-project.md) · [事务管理器装配](../faq.md#transaction-manager)
 
 ```xml
 <dependency>
@@ -452,9 +452,9 @@ class CustomerView {
 
 需要在服务启动后加载业务字典或初始化数据时，将 `SystemInitializer` 实现注册为 Spring Bean。`shouldInitialize()` 决定本次是否执行，默认返回 `true`。`getOrder()` 决定执行顺序，默认是 `0`，值小的先执行。
 
-`WindServerApplicationStartedEventListener` 在 Web 应用的 `ApplicationStartedEvent` 中先初始化国际化辅助类和幂等存储，再进入系统初始化。它先通过容器取得 `PlatformTransactionManager`，配置编程式事务工具，然后按顺序调用各个 `SystemInitializer`。
+`WindServerApplicationStartedEventListener` 在 Web 应用的 `ApplicationStartedEvent` 中先初始化国际化辅助类和幂等存储，再进入系统初始化。若容器中存在唯一（或标有 `@Primary`）的 `PlatformTransactionManager`，监听器会将其配置到 `SpringProgrammaticTransactions`；未配置数据源或候选不唯一时跳过该注入并记录日志，随后继续按顺序调用各个 `SystemInitializer`，不会中断 Web 启动。
 
-事务管理器查找失败会中断启动。单个初始化器的 `initialize()` 抛出异常时，监听器会记录异常并继续后续初始化器。`shouldInitialize()` 抛出异常时会终止这一轮初始化循环，并由外层记录错误。当前执行入口由进程内静态标记控制一次，因此初始化器应自行根据持久化状态判断要完成的工作。需要原子提交的初始化逻辑，应在实现中定义业务事务。[初始化接口](../../wind-server/src/main/java/com/wind/server/initialization/SystemInitializer.java) · [启动执行顺序](../../wind-server/src/main/java/com/wind/server/configuration/WindServerApplicationStartedEventListener.java)
+单个初始化器的 `initialize()` 抛出异常时，监听器会记录异常并继续后续初始化器。`shouldInitialize()` 抛出异常时会终止这一轮初始化循环，并由外层记录错误。当前执行入口由进程内静态标记控制一次，因此初始化器应自行根据持久化状态判断要完成的工作。需要原子提交的初始化逻辑，应在应用已配置事务管理器的前提下于实现中定义业务事务。[初始化接口](../../wind-server/src/main/java/com/wind/server/initialization/SystemInitializer.java) · [启动执行顺序](../../wind-server/src/main/java/com/wind/server/configuration/WindServerApplicationStartedEventListener.java)
 
 ### 查询实际运行的构件
 
@@ -496,4 +496,4 @@ management.endpoint.health.group.readiness.include=readinessState,gracefulShutdo
 
 `WindServerProperties` 还定义了 `wind.server.api-signature` 属性组。创建该组后，`header-prefix` 默认是 `Wind`，`ignore-patterns` 是空的 String 集合，`access-id`、`secret-key`、`secret-version` 和 `signer` 均没有默认值。其中 `signer` 的 Java 类型是 `ApiSignAlgorithm`。这些值供应用装配签名组件时使用。[属性定义](../../wind-server/src/main/java/com/wind/server/configuration/WindServerProperties.java)
 
-配置中心、国际化和日志各自的完整设置见 [Nacos](nacos-config.md)、[接口国际化](i18n.md)、[请求追踪](request-tracing.md)和 [Kafka 日志](kafka-logging.md)。框架概念与能力关系见[设计与应用组成](../overview.md)，跨项目正文入口见[项目分工](../reference/wind-projects.md)。
+配置中心、国际化和日志各自的完整设置见 [Nacos](nacos-config.md)、[接口国际化](i18n.md)、[请求追踪](request-tracing.md)和 [Kafka 日志](kafka-logging.md)。框架概念与能力关系见[设计与应用组成](../overview.md)，跨项目正文入口见[项目全景与文档导航](../reference/wind-projects.md)。

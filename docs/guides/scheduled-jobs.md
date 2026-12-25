@@ -2,6 +2,8 @@
 
 定时任务需要确定何时触发、由哪些实例处理、每个分片处理什么数据，以及失败后如何继续。ElasticJob 负责调度与分片协调，Wind 提供作业配置接口、Spring 启停注册器和分片参数访问器。应用负责业务数据的分配、事务、幂等与处理结果，不能用一次调度完成代替业务成功。
 
+> **选型提示**：新建服务或希望免除 ZooKeeper 运维依赖的 Spring Boot 4 应用，推荐优先采用无注册中心分布式调度组件 [Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)（`com.wind.job`）。本页用于维护已接入 `wind-elasticjob` 与 ZooKeeper 的存量服务。[代际选型路标](../reference/wind-projects.md#代际演进与选型路标)
+
 本文对应 Wind `4.1.0-SNAPSHOT`、ElasticJob `3.0.4` 和 JDK 25。示例先注册一个只打印分片信息的作业，确认接线后，再把任务体替换为已有业务处理。ZooKeeper 是 ElasticJob 的协调注册中心；Nacos 可以提供连接和应用配置，两者不是同一个角色。
 
 ## 一次调度经过哪些环节

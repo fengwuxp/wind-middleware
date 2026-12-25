@@ -1,10 +1,10 @@
-# 接入支付渠道
+# 接入支付渠道（Wind Payment Plugin · 市楼）
 
-本文面向已有订单、登录及权限控制的服务。只有需要支付宝或微信支付的应用才添加本页依赖。插件当前使用 `4.1.0-SNAPSHOT`，与 Wind 4.1 版本线对齐。
+本文面向已有订单、登录及权限控制的服务，说明如何通过 **Wind Payment Plugin（中文名市楼）** 对接外部支付渠道。只有需要支付宝或微信支付的应用才添加本页依赖。插件当前使用 `4.1.0-SNAPSHOT`，与 Wind 4.1 版本线对齐。
 
 ## 插件与业务如何配合
 
-支付接口仍由业务服务提供：Security 校验发起人的身份和权限，业务保存订单与支付流水，Payment Plugin 转换渠道请求及响应。Integration 的 `Money` 表达金额；配置、追踪和日志沿用 Middleware。
+支付接口仍由业务服务提供：Security（天关）校验发起人的身份和权限，业务服务保存订单与支付流水，Payment Plugin（市楼）转换渠道请求、验签回调与响应，涉及内部资金账户、复式记账与清结算时衔接 [Wind Funds · 玉衡](https://github.com/fengwuxp/wind-funds)。Integration（阁道）的 `Money` 表达币种金额；配置、追踪和日志沿用 Middleware（天枢）。[项目全景与职责](../reference/wind-projects.md)
 
 ## 选择渠道和装配插件
 

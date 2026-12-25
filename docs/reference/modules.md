@@ -2,7 +2,7 @@
 
 下表中的名称是 Maven `artifactId`。除开发工具外，`groupId` 均为 `com.wind.middleware`，版本由 `wind-dependencies` BOM 管理。目录名有时与构件名不同，例如 `object-mask` 对应 `wind-object-mask`。[添加依赖](../getting-started/existing-project.md)
 
-需要认证、验证码、OSS 或 KMS 时，参见 [Wind 三项目分工](wind-projects.md)。
+需要认证、云资源、分布式调度、资金账本或实时通信时，参见 [Wind 项目全景与文档导航](wind-projects.md)。
 
 ## 服务端与客户端
 
@@ -12,9 +12,9 @@
 | `wind-web` | Servlet 过滤器、请求追踪及 HTTP 工具 | [请求追踪](../guides/request-tracing.md) |
 | `wind-restful` | Spring HTTP 客户端的请求签名、追踪、日志与响应处理 | [调用下游 HTTP 服务](../guides/http-clients.md) |
 | `wind-retrofit` | 创建和配置 Retrofit 客户端 | [Retrofit 源码](../../wind-client/wind-retrofit/) |
-| `wind-websocket` | WebSocket 会话、消息发送及连接管理接口 | [WebSocket 源码](../../wind-websocket/) |
+| `wind-websocket` | WebSocket 会话、消息发送及连接管理接口（存量维护；新实时通信服务推荐使用 [Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)） | [WebSocket 源码](../../wind-websocket/) |
 
-`wind-server` 会带入 Web、追踪、脚本、脱敏等组件。已有 Spring Boot 服务接入时，应按所需功能加载配置类，HTTP 过滤器的注册方式见[请求追踪指南](../guides/request-tracing.md)。当前版本的 Web 服务启动还依赖应用提供事务管理器，见[启动常见问题](../faq.md#transaction-manager)。
+`wind-server` 会带入 Web、追踪、脚本、脱敏等组件。已有 Spring Boot 服务接入时，应按所需功能加载配置类，HTTP 过滤器的注册方式见[请求追踪指南](../guides/request-tracing.md)。应用仅在使用数据库事务或调用 `SpringProgrammaticTransactions` 时才需提供 `PlatformTransactionManager`，见[常见问题](../faq.md#transaction-manager)。
 
 ## 配置、日志与中间件
 
@@ -25,7 +25,7 @@
 | `wind-tracer` | 维护 Trace 身份、上下文变量及 ScopedValue 作用域 | [请求追踪](../guides/request-tracing.md) |
 | `wind-logging` | 承接文件、Kafka、分类与脱敏日志能力，提供共享变量的 MDCAdapter；由 wind-server 装配事件读取 | [接入与迁移](../guides/kafka-logging.md) |
 | `wind-rocketmq-spring-boot-starter` | RocketMQ 的 Spring Boot 集成、发送追踪属性及消费限流 | [消息发送与消费](../guides/rocketmq.md) · [源码](../../wind-rocketmq/) |
-| `wind-elasticjob` | ElasticJob 作业注册、分片上下文和执行扩展 | [分片定时任务](../guides/scheduled-jobs.md) · [源码](../../wind-elasticjob/) |
+| `wind-elasticjob` | ElasticJob 作业注册、分片上下文和执行扩展（存量维护；新服务推荐使用 [Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)） | [分片定时任务](../guides/scheduled-jobs.md) · [源码](../../wind-elasticjob/) |
 | `wind-sentinel` | Sentinel 资源定义、规则数据源及指标扩展 | [流量控制与规则更新](../guides/flow-control.md) · [源码](../../wind-sentinel/) |
 
 ## 通用库

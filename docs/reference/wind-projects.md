@@ -1,38 +1,67 @@
-# Wind 项目与文档导航
+# Wind 项目全景与文档导航
 
-Wind 为后端服务提供工程约定、公共组件和基础设施接入能力，分别由 Middleware、Security 和 Integration 三个项目维护。选用组件时，根据它承担的问题和结果责任确定所属项目，再查看模型、执行过程及接入方式。[共同设计与应用组成](../overview.md)
+Wind 面向 Java 后端与多端应用开发，将跨项目重复出现的运行机制、安全边界、外部连接、任务调度、资金核算与实时通信拆分为职责独立的组件项目。选用能力时，先按要解决的问题和结果责任确定所属项目，再进入对应文档查看模型、执行流程与接入方式。[共同设计与应用组成](../overview.md)
 
-## 三个项目的职责
+## 周天星象与项目分工
 
-| 项目 | 提供的能力 | Maven groupId 与 BOM |
-| --- | --- | --- |
-| Wind Middleware | 应用配置加载、HTTP 请求与响应处理、Trace 上下文、国际化、日志、通用工具，以及 Nacos、Sentinel、RocketMQ、ElasticJob 的集成 | `com.wind.middleware` / `wind-dependencies` |
-| Wind Security | Spring Security 认证与访问控制、JWT、验证码、MFA，以及角色和权限相关接口 | `com.wind.security` / `wind-security-dependencies` |
-| Wind Integration | 面向业务应用的共享能力与外部系统接入。包含资源与消息接口、供应商实现、基础设施与持久层扩展，以及指标、金额、流程和即时消息模型及执行组件 | `com.wind.integration` / `wind-integration-dependencies` |
+《晋书·天文志上》载箕宿“主八风”，《尚书·尧典》（传世孔传本析入《舜典》）言“在璿玑玉衡，以齐七政”。Wind 取传统天文学“观象授时、辨方正位、各司其职”的秩序意象，以周天星官作为各服务端独立项目的中文展示名：
 
-各项目分别维护自己的组件指南。按上表选择项目后，进入 [Wind Middleware 开发者 Wiki](../README.md)、[Wind Security 开发者 Wiki](https://github.com/fengwuxp/wind-security/blob/main/docs/README.md) 或 [Wind Integration 开发者 Wiki](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md)。
+- **中文星官名**用于 README、开发者 Wiki、控制台与架构介绍，表达项目在生态中的职责边界（如“璇玑司时，玉衡司度”）。
+- **英文工程标识**（仓库名、Maven `groupId` / `artifactId`、Java 包名、配置前缀与协议字段）保持稳定技术语义，不随展示名改变。
 
-三个项目当前均以 `4.1.0-SNAPSHOT` 为开发版本。Security 和 Integration 的根 POM 继承 Middleware 的父 POM，Integration 还管理 Security 依赖。使用某个具体模块时，根据其 POM 和所属 BOM 选择依赖。
+### 服务端项目体系
 
-支付渠道另由 [Wind Payment Plugin](https://github.com/fengwuxp/wind-payment-plugin) 提供，当前同为 `4.1.0-SNAPSHOT`，BOM 为 `com.wind.payment:wind-payment-plugin-dependencies`。它适配支付宝、微信支付的预下单、查询、退款和通知；业务订单、支付流水、幂等更新及对账由应用负责。四个项目的组合接入见[快速开始](../getting-started/quickstart.md)。
+| 项目 | 星官名与天文取意 | 承担的核心职责 | Maven `groupId` / BOM | 状态与入口 |
+| --- | --- | --- | --- | --- |
+| **Wind Middleware** | **天枢**（北斗第一星，公共枢机） | 配置加载、HTTP 请求与响应、Trace 上下文、国际化、日志、脱敏、序号、幂等及 Nacos / Sentinel / RocketMQ 集成 | `com.wind.middleware` / `wind-dependencies` | 现行主力 · [天枢 Wiki](../README.md) |
+| **Wind Security** | **天关**（毕宿星官，主边事与关闭） | Spring Security 认证与路由授权、JWT 签发刷新与撤销、验证码、MFA 及对象访问控制契约 | `com.wind.security` / `wind-security-dependencies` | 现行主力 · [天关 Wiki](https://github.com/fengwuxp/wind-security/blob/main/docs/README.md) |
+| **Wind Integration** | **阁道**（奎宿星官，飞阁通道） | 外部云资源与通知接口及阿里云适配（OSS、KMS、邮件、钉钉）、MyBatis-Flex 查询与数据隔离、Excel、指标、金额与工作流路径组件 | `com.wind.integration` / `wind-integration-dependencies` | 现行主力 · [阁道 Wiki](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md) |
+| **Wind Job** | **璇玑**（北斗二三星 / 浑仪运转，司时） | 无注册中心分布式任务调度，支持单机、静态分片、定向广播与流式游标批处理，自带管控控制台 | `com.wind.job` | 现行主力 · [璇玑仓库](https://github.com/fengwuxp/wind-job) |
+| **Wind Funds** | **玉衡**（北斗第五星 / 玉衡窥管，司度） | 可嵌入宿主的资金公共底座，负责资金账户、复式记账、留置冻结、周期消费限额、双边清分与交割结算 | `com.wind.funds` | 现行主力 · [玉衡仓库](https://github.com/fengwuxp/wind-funds) |
+| **Wind Socket.IO** | **天津**（女宿九星，银河津梁，通达四方） | 面向 JDK 25 虚拟线程与 Spring Boot 4 的 Socket.IO v5 服务端、双连接器、分布式连接路由与 IM 会话领域抽象 | `com.wind.socketio` / `wind-socketio-dependencies` | 现行主力 · [天津仓库](https://github.com/fengwuxp/wind-socketio) |
+| **Wind Payment Plugin** | **市楼**（天市垣星官，临箕宿，司市易关津） | 支付宝、微信支付的预下单、查单、退款与异步通知协议适配插件；订单、流水与账务由宿主及玉衡负责 | `com.wind.payment` / `wind-payment-plugin-dependencies` | 现行主力 · [支付渠道接入](../guides/payment-plugin.md) · [仓库](https://github.com/fengwuxp/wind-payment-plugin) |
+
+Middleware、Security、Integration 与 Payment Plugin 当前以 `4.1.0-SNAPSHOT`（JDK 25 / Spring Boot 4.1.3）协同演进；Security 和 Integration 继承 Middleware 父 POM。Job、Funds、Socket.IO 保持各自独立演进版本与零重依赖核心契约（`core` 模块不耦合业务框架），接入时按对应项目的 BOM 或 Starter 声明依赖。多项目组合接入见[快速开始](../getting-started/quickstart.md)。
+
+### 客户端与基础设施配套仓库
+
+以下配套工程面向特定终端或容器构建场景，直接沿用英文工程名，不另授服务端星官名：
+
+- **[wind-framework-ts](https://github.com/fengwuxp/wind-framework-ts)**：面向浏览器、Node.js、React Native、Taro 与 Playwright 的 TypeScript 客户端通信框架，提供声明式 Feign 客户端、`wind-http` 及与服务端配套的 `wind-api-signature` 请求签名。
+- **[wind_framework_dart](https://github.com/fengwuxp/wind_framework_dart)**：面向 Dart / Flutter 客户端的 HTTP 通信、API 请求签名与通用工具库。
+- **[wind-k8s-imags](https://github.com/fengwuxp/wind-k8s-imags)**：维护 Temurin / GraalVM Java 运行基础镜像与 Web 容器镜像构建脚本。
+
+## 代际演进与选型路标
+
+Wind 正在将早期重度依赖外部中间件的封装模块收敛为边界更清晰的独立项目。新服务选型与存量维护按以下边界区分：
+
+| 场景 | 新建服务推荐选型（现行主力） | 存量维护路径（兼容保留） | 选型依据 |
+| --- | --- | --- | --- |
+| **分布式定时与分片任务** | **[Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)**（`com.wind.job`） | Middleware `wind-elasticjob` · [分片定时任务](../guides/scheduled-jobs.md) | 璇玑基于共享关系库长轮询，无需部署 ZooKeeper，原生适配 JDK 25 虚拟线程与 Spring Boot 4；仅已绑定 ZooKeeper 的存量作业继续维护于 `wind-elasticjob` |
+| **Socket.IO 实时通信与 IM** | **[Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)**（`com.wind.socketio`） | Integration `wind-im` / Middleware `wind-websocket` · [即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | 天津原生实现 Socket.IO v5，支持独立 Netty 端口或复用 Servlet 端口，旨在统一替代 `netty-socketio`、`wind-websocket` 与 `wind-im` |
+| **金额计算与资金账本** | **[Wind Funds · 玉衡](https://github.com/fengwuxp/wind-funds)**（账户、账本与清结算） | Integration `wind-money`（仅内存币种与金额值运算） | 纯值对象同币种算术可用 `wind-money`；凡涉及账户余额、复式分录、冻结留置、限额控制或清分结算的业务统一接入玉衡 |
 
 ## 常见需求应该从哪里开始
 
 | 需求 | 负责项目及入口 | 与相邻项目的关系 |
 | --- | --- | --- |
-| 从 Nacos 读取配置、分组和共享配置 | Middleware 的 [Nacos 配置](../guides/nacos-config.md) | 配置中的 `CRE` 表达式调用凭据 SPI，KMS 凭据实现由 Integration 提供 |
-| 从请求追到线程池和下游日志 | Middleware 的 [请求追踪](../guides/request-tracing.md) | 应用和各适配组件在执行入口传递 Trace 上下文 |
-| 国际化、统一响应、控制器拦截、响应脱敏 | Middleware 的 [服务端接入](../guides/web-server.md)与[国际化](../guides/i18n.md) | 当前登录用户由 Security 或应用提供，参数注入组件读取这些已存在的上下文 |
-| 直接处理字符串、JSON、Map 或 DTO 的敏感字段 | Middleware 的[通用脱敏指南](../guides/data-masking.md) | HTTP 与日志使用各自的处理入口和规则注册表；独立调用无需先接入 Security |
-| 用户登录、JWT、角色和权限判断 | Security 的[认证与 HTTP 授权](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authentication.md)及[功能权限与对象访问](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authorization.md) | 应用提供账号及权限数据，HTTP 错误响应可使用 Middleware 的响应模型 |
-| 图片、短信、邮箱和二维码验证码 | Security 的[验证码与 MFA](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/captcha-and-mfa.md) | 验证码生成、存储与校验由 Security 处理，短信或邮件的实际投递由应用接入发送器 |
-| OSS 上传下载、KMS 加解密和托管凭据 | Integration 的[公共接口](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/common-apis.md)与[阿里云接入](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/index.md) | 云凭据、区域、实例和供应商客户端由 Integration 的适配模块装配 |
-| 邮件、钉钉等消息发送 | Integration 的[消息接口](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/common-apis.md#调用与实现装配)与[供应商适配](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#供应商实现与-spring-装配) | 业务应用决定内容和收件人，发送器负责调用目标渠道 |
-| MyBatis-Flex 查询扩展与数据隔离 | Integration 的[MyBatis-Flex 查询](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/mybatis-flex.md)与[数据隔离](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/data-isolation.md) | 业务和安全层提供可信的访问范围，持久层按配置应用查询约束 |
-| 指标、金额、工作流和即时消息 | Integration 的[共享业务模型与计算](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#共享业务模型与计算) | 按具体模块的 API 和装配要求接入 |
-| API 签名校验 | Middleware 的[请求加签与验签](../guides/request-signing.md) | 应用负责访问标识和密钥来源，登录身份和角色授权继续由安全组件处理 |
-| 通用加解密 | Middleware 的 [wind-crypto 模块](modules.md#通用库) | 调用云 KMS 管理的密钥时使用 Integration 的 KMS 接口与实现 |
-| 统一开发约定、构建镜像和发布流程 | Middleware 的[开发规范](../development/conventions.md)及[运行与排查](../README.md#运行与排查) | 这些是团队可采用的工程实践，实际流水线和运行资源由应用团队维护 |
+| 从 Nacos 读取配置、分组和共享配置 | Middleware（天枢）的 [Nacos 配置](../guides/nacos-config.md) | 配置求值器通过凭据 SPI 读取托管凭据，云 KMS 实现由 Integration 提供 |
+| 从请求追到线程池和下游日志 | Middleware（天枢）的 [请求追踪](../guides/request-tracing.md) | 应用和各适配组件在执行入口传递 Trace 上下文 |
+| 国际化、统一响应、控制器拦截、响应脱敏 | Middleware（天枢）的 [服务端接入](../guides/web-server.md)与[国际化](../guides/i18n.md) | 当前登录用户由 Security 或应用提供，参数注入组件读取这些已存在的上下文 |
+| 直接处理字符串、JSON、Map 或 DTO 的敏感字段 | Middleware（天枢）的[通用脱敏指南](../guides/data-masking.md) | HTTP 与日志使用各自的处理入口和规则注册表；独立调用无需先接入 Security |
+| 用户登录、JWT、角色和权限判断 | Security（天关）的[认证与 HTTP 授权](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authentication.md)及[功能权限与对象访问](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authorization.md) | 应用提供账号及权限数据，HTTP 错误响应可使用 Middleware 的响应模型 |
+| 图片、短信、邮箱和二维码验证码 | Security（天关）的[验证码与 MFA](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/captcha-and-mfa.md) | 验证码生成、存储与校验由 Security 处理，短信或邮件的实际投递由应用接入发送器 |
+| OSS 上传下载、KMS 加解密和托管凭据 | Integration（阁道）的[公共接口](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/common-apis.md)与[阿里云接入](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/index.md) | 云凭据、区域、实例和供应商客户端由 Integration 的适配模块装配 |
+| 邮件、钉钉等消息发送 | Integration（阁道）的[消息接口](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/common-apis.md#调用与实现装配)与[供应商适配](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#供应商实现与-spring-装配) | 业务应用决定内容和收件人，发送器负责调用目标渠道 |
+| MyBatis-Flex 查询扩展与数据隔离 | Integration（阁道）的[MyBatis-Flex 查询](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/mybatis-flex.md)与[数据隔离](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/data-isolation.md) | 业务和安全层提供可信的访问范围，持久层按配置应用查询约束 |
+| 指标、金额、Excel 与工作流路径 | Integration（阁道）的[共享业务模型与计算](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#共享业务模型与计算) | 按具体模块的 API 和装配要求接入 |
+| 分布式定时、分片与游标批处理作业 | 新服务：[Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)；存量 ElasticJob：Middleware [分片定时任务](../guides/scheduled-jobs.md) | 业务只依赖 `wind-job-core` 编写幂等处理器，Starter 自动贯通 `traceId` 与作业 MDC |
+| 实时通信、客服会话与多节点消息路由 | 新服务：[Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)；存量 `wind-im`：Integration [即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | 业务实现会话成员与持久化 SPI，Starter 可选桥接 `wind-tracer` 与 `wind-security` 令牌 |
+| 资金账户、复式记账、限额与清结算 | Funds（玉衡）的 [wind-funds](https://github.com/fengwuxp/wind-funds) | 宿主保存业务交易单与外部渠道回执，玉衡保障借贷核平、留置守恒与账期封账 |
+| 支付宝、微信支付渠道对接 | Payment Plugin（市楼）的[支付渠道接入](../guides/payment-plugin.md) | 插件处理渠道协议与通知验签；宿主维护支付单状态并衔接玉衡记账 |
+| API 签名校验与多端客户端调用 | 服务端：Middleware [请求加签与验签](../guides/request-signing.md)；前端/移动端：[wind-framework-ts](https://github.com/fengwuxp/wind-framework-ts) / [wind_framework_dart](https://github.com/fengwuxp/wind_framework_dart) | 应用负责访问标识和密钥来源，登录身份和角色授权继续由安全组件处理 |
+| 通用加解密 | Middleware（天枢）的 [wind-crypto 模块](modules.md#通用库) | 调用云 KMS 管理的密钥时使用 Integration 的 KMS 接口与实现 |
+| 团队研发约定、镜像构建与部署流水线 | Middleware 附录区的[团队工程与交付实践](../README.md#团队工程与交付实践) | 属于团队可选工程参考，不是使用 Wind 组件的前置绑定条件 |
 
 ## 组合使用时的配置归属
 
@@ -48,4 +77,4 @@ Wind 为后端服务提供工程约定、公共组件和基础设施接入能力
 
 角色、权限和访问判断查看 Security 的接口契约。查询条件和隔离字段如何作用于 SQL，查看 Integration 的持久层扩展。接入应用需要明确访问范围的来源，并把可信范围传给执行层。具体授权语义以业务资源所属域的规则为准。
 
-服务开发的各主题入口见 [Wiki 首页](../README.md)。规范、最佳实践和通用工程经验在本项目维护，Security、Integration 的专属能力由各自 Wiki 维护。
+服务开发的各主题入口见 [Wiki 首页](../README.md)。各项目的专属能力由所属仓库维护；跨项目的通用研发与运维参考集中在 Middleware Wiki 的附录区维护。

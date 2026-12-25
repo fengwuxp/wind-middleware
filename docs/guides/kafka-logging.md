@@ -73,17 +73,17 @@ Kafka 默认 JSON 字段与读取来源如下；MDC 字段缺失时按 pattern �
 
 ### 配置 Logback
 
-在启动模块的 `src/main/resources/logback-spring.xml` 中放入下面的内容。Wind 模板已经带有这个文件，补齐依赖即可使用。已有自定义 Logback 配置的服务，先核对现有的 root logger 和 appender，再合并需要的配置。
+在启动模块的 `src/main/resources/logback-spring.xml` 中放入下面的内容。当前 Wind 模板的 `bootstrap` 模块已经自带这份文件与 `wind-logging` 依赖；已有自定义 Logback 配置的服务，先核对现有的 root logger 和 appender，再合并需要的配置。
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
     <include resource="com/wind/logging/logback/wind.xml"/>
-    <include resource="com/wind/logging/logback/profiles/logback-${SPRING_PROFILES_ACTIVE}.xml"/>
+    <include resource="com/wind/logging/logback/profiles/logback-${SPRING_PROFILES_ACTIVE:-dev}.xml"/>
 </configuration>
 ```
 
-第二个 include 按 `spring.profiles.active` 的完整值选择文件。内置配置支持 `dev`、`sit`、`pre`、`prod` 四个单独的值。使用其他名称或同时启用多个 profile 时，把第二个 include 改成自己要使用的具体文件，例如 `com/wind/logging/logback/profiles/logback-dev.xml`。[内置 profile 配置](../../wind-logging/src/main/resources/com/wind/logging/logback/profiles)
+第二个 include 按 `spring.profiles.active` 的完整值选择文件（未设置时默认回退 `dev`）。内置配置支持 `dev`、`sit`、`pre`、`prod` 四个单独的值。使用其他名称或同时启用多个 profile 时，把第二个 include 改成自己要使用的具体文件，例如 `com/wind/logging/logback/profiles/logback-dev.xml`。[内置 profile 配置](../../wind-logging/src/main/resources/com/wind/logging/logback/profiles)
 
 原 `spring.kafka.log.*`、`logging.file.path`、JVM 禁用开关及自定义 Encoder、KeyingStrategy、DeliveryStrategy、fallback Appender 继续有效。Kafka 在原 profile 中默认启用；本地禁用仍使用 `-Dspring.logging.logback.kafka-appender.enabled=false`。
 

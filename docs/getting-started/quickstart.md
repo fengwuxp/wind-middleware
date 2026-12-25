@@ -1,6 +1,6 @@
 # Quick Start
 
-本文用 Wind Archetype 生成一个 Spring Boot 工程，启动后访问模板自带的 HTTP 接口。首次运行只需准备测试数据库和日志依赖。Nacos、Kafka、认证、外部服务和支付渠道可在接口跑通后按需接入。
+本文用 Wind Archetype 生成一个 Spring Boot 工程，启动后直接访问模板自带的 HTTP 接口。首次本地运行无需先准备数据库、Nacos 或 Kafka；确认接口跑通后，再按业务需要接入数据源、配置中心、日志推送和其他 Wind 项目。
 
 项目地址：[wind-middleware](https://github.com/fengwuxp/wind-middleware)。已有应用按[Maven 接入](existing-project.md)选择模块，无需重新生成工程。
 
@@ -55,29 +55,24 @@ mvn -B archetype:generate \
 
 ## 项目启动
 
-首次运行可使用[本地 JDBC 配置](local-development.md#只使用本地配置)，并暂时关闭 Kafka 发送。已有团队开发环境时，按[本地启动与调试](local-development.md)准备相应的运行配置。
+模板的 `bootstrap` 模块已默认引入 `wind-logging`，并在未指定 profile 时回退到 `dev` 日志配置。首次本地运行只需设置应用名，并关闭尚未配置的 Kafka 日志发送即可直接启动；需要接入本地数据库或其他中间件时，再按[本地启动与调试](local-development.md)准备运行资源。
 
-本例的 Maven `artifactId` 为 `wind-demo`，Spring 应用名按[命名约定](../development/conventions.md#应用构件和包的命名)取 `winddemo`。在 `bootstrap/src/main/resources/application.properties` 中设置应用名。使用 Bootstrap 加载配置时，也可以在同目录的 `bootstrap.properties` 中设置。
+本例的 Maven `artifactId` 为 `wind-demo`，Spring 应用名按[命名约定](../development/conventions.md#应用构件和包的命名)取 `winddemo`。在 `bootstrap/src/main/resources/application.properties`（或同目录 `bootstrap.properties`）中设置应用名：
 
 ```properties
 spring.application.name=winddemo
 ```
 
-在 IDE 中选择主类 `com.wind.demo.bootstrap.AppApplication`，classpath 选择 `bootstrap` 模块，JDK 选择 25。采用本地 JDBC 配置时，始终保留第一项 `dev`。保留模板的 Wind 日志配置时再加第二项。
+在 IDE 中选择主类 `com.wind.demo.bootstrap.AppApplication`，classpath 选择 `bootstrap` 模块，JDK 选择 25，在 VM options 中关闭 Kafka 日志发送（可选一并显式指定 `dev` profile）：
 
 ```text
 -Dspring.profiles.active=dev
 -Dspring.logging.logback.kafka-appender.enabled=false
 ```
 
-`dev` 让 Spring 加载含数据库连接信息的 `application-dev.properties`，也让模板的 Logback 配置选择 `logback-dev.xml`。第二项只关闭 Kafka 发送，控制台和文件日志仍可用。
+第二项只关闭 Kafka 远程投递，控制台和本地文件日志照常输出。若应用包含数据库读写或调用 `SpringProgrammaticTransactions`，再在 `bootstrap` 模块[添加 JDBC 依赖并配置数据库连接](local-development.md#只使用本地配置)。[编程式事务前提](../faq.md#transaction-manager)
 
-启动前确认两个条件。
-
-- 在 `bootstrap` 模块[添加 JDBC 依赖并设置数据库连接](local-development.md#只使用本地配置)。已有数据源时，确认启动容器提供与它匹配的 `PlatformTransactionManager`。模板的 `tests` 配置不会进入启动模块。[事务管理器缺失时如何处理](../faq.md#transaction-manager)
-- 保留模板的 `logback-spring.xml` 时，在 `bootstrap/pom.xml` 中[添加 `wind-logging`](#日志推送到-elk)。若只使用 Spring Boot 默认控制台日志，可移除生成工程中的这份 XML，并清理旧编译输出后重新构建。
-
-在生成的 `wind-demo/` 根目录编译启动模块及其依赖。
+在生成的 `wind-demo/` 根目录编译启动模块及其依赖：
 
 ```sh
 mvn -pl bootstrap -am clean compile
@@ -123,7 +118,7 @@ Nacos 使用容器或端口转发时，还要提供客户端可达的 gRPC 端�
 
 ## 日志推送到 ELK
 
-模板使用 Wind Logback 配置。在 `bootstrap/pom.xml` 中添加以下依赖，控制台和文件输出也需要它。
+当前模板的 `bootstrap/pom.xml` 已默认声明 `wind-logging` 依赖，已有工程按需在启动模块添加：
 
 ```xml
 <dependency>
@@ -138,11 +133,11 @@ Nacos 使用容器或端口转发时，还要提供客户端可达的 gRPC 端�
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
     <include resource="com/wind/logging/logback/wind.xml"/>
-    <include resource="com/wind/logging/logback/profiles/logback-${SPRING_PROFILES_ACTIVE}.xml"/>
+    <include resource="com/wind/logging/logback/profiles/logback-${SPRING_PROFILES_ACTIVE:-dev}.xml"/>
 </configuration>
 ```
 
-内置 profile 文件对应 `dev`、`sit`、`pre`、`prod`。同时启用多个 profile 或使用其他名称时，第二个 include 应明确指向所需文件，不能把组合名称当作文件名。
+内置 profile 文件对应 `dev`、`sit`、`pre`、`prod`（未设置 `spring.profiles.active` 时默认回退 `dev`）。同时启用多个 profile 或使用其他名称时，第二个 include 应明确指向所需文件，不能把组合名称当作文件名。
 
 只在本地查看日志时，保留[项目启动](#项目启动)中的参数即可。要把日志送入 ELK，先准备 Kafka broker、topic 和写入 Elasticsearch 的消费链路。保留 `dev` 等其他启动参数，移除 `-Dspring.logging.logback.kafka-appender.enabled=false`，再将以下两项加入 JVM 启动参数或 IDE 的 VM options。
 
@@ -213,7 +208,7 @@ Nacos 使用容器或端口转发时，还要提供客户端可达的 gRPC 端�
 
 应用先准备渠道商户配置、支付场景和通知地址，再在启动模块装配插件。插件负责预下单、查单、退款和通知适配，业务服务负责订单、支付流水及幂等更新。预下单返回二维码或拉起支付参数，不能据此把订单标记为支付成功。
 
-依赖、商户字段、通知参数和处理顺序见[支付渠道接入](../guides/payment-plugin.md)。
+依赖、商户字段、通知参数和处理顺序见[支付渠道接入](../guides/payment-plugin.md)。需要分布式任务调度、嵌入式资金记账或 Socket.IO v5 实时连接路由时，分别参见 [Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)、[Wind Funds · 玉衡](https://github.com/fengwuxp/wind-funds) 和 [Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)，完整选型对比见[项目全景与文档导航](../reference/wind-projects.md)。
 
 ## 参考资料
 

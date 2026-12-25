@@ -2,11 +2,11 @@
 
 <a id="transaction-manager"></a>
 
-## 模板工程已经打印 Tomcat started，为什么紧接着就退出了？
+## 调用编程式事务时提示 `PlatformTransactionManager has not been initialized` 怎么办？
 
-如果最后一条启动错误提到了 `PlatformTransactionManager`，检查启动模块所在的 Spring 容器。当前 `wind-server` 在 Web 服务启动事件中按类型取事务管理器，生成的示例工程默认没有这个 Bean，因此即使 HTTP 端口已开始监听，应用也会退出。
+`wind-server` 在 Web 容器启动完成时会自动查找唯一（或标有 `@Primary`）的 `PlatformTransactionManager` 并注入 `SpringProgrammaticTransactions`；没有数据源的纯 HTTP 服务会跳过该步骤正常启动。
 
-使用数据库的服务，应把与业务数据源匹配的事务管理器注册到该容器。只跑示例接口且没有事务资源的服务也会遇到这项限制，当前版本没有关闭这次查找的配置开关。[启动监听器](../wind-server/src/main/java/com/wind/server/configuration/WindServerApplicationStartedEventListener.java)
+若业务代码调用了 `SpringProgrammaticTransactions.required(...)` 或 `requiresNew(...)` 却遇到该错误，请检查启动模块是否已引入 JDBC / ORM 依赖并成功注册了 `PlatformTransactionManager`；存在多个事务管理器时，需为默认管理器标记 `@Primary`。[启动监听器](../wind-server/src/main/java/com/wind/server/configuration/WindServerApplicationStartedEventListener.java)
 
 <a id="generated-readme"></a>
 
@@ -24,16 +24,16 @@
 
 <a id="nacos-credentials"></a>
 
-## 部署时设置了 Nacos 用户名和密码，为什么启动器还是读不到？
+## 配置了 Nacos 用户名和密码，为什么启动器还是读不到？
 
-当前 Wind 启动器会重新包装系统环境属性源。单独设置 `SPRING_CLOUD_NACOS_CONFIG_USERNAME` 和 `SPRING_CLOUD_NACOS_CONFIG_PASSWORD` 时，属性绑定器无法按点号名称读到它们。可以改用对应的 JVM 系统属性传入。部署系统可以将凭据渲染到仅服务账号可读的 Java 参数文件中。文件内分别写入这两项参数。
+Nacos 客户端在 `ApplicationEnvironmentPreparedEvent` 早期（读取本地 `bootstrap.properties` 之前）初始化，因此将 `spring.cloud.nacos.config.username` 和 `password` 只写在应用配置文件里可能晚于客户端创建。请通过进程环境变量 `SPRING_CLOUD_NACOS_CONFIG_USERNAME` / `SPRING_CLOUD_NACOS_CONFIG_PASSWORD`，或通过 JVM 系统属性（及仅服务账号可读的 Java `@argfile` 参数文件）在启动时传入：
 
 ```text
 -Dspring.cloud.nacos.config.username=<用户名>
 -Dspring.cloud.nacos.config.password=<密码>
 ```
 
-启动时把 `@/run/secrets/nacos-jvm.args` 放在原有 `java` 命令的 `-jar` 之前，地址和命名空间参数照常保留。绑定通过后，用目标命名空间中的已知配置值检验账号是否有读取权限。[启动器的属性绑定](../wind-config-center/nacos/src/main/java/com/wind/nacos/WindNacosBootstrapRegistryInitializer.java)
+使用参数文件时，把 `@/run/secrets/nacos-jvm.args` 放在 `java` 命令的 `-jar` 之前，地址和命名空间参数照常保留。绑定通过后，用目标命名空间中的已知配置值检验账号是否有读取权限。[启动器的属性绑定](../wind-config-center/nacos/src/main/java/com/wind/nacos/WindNacosBootstrapRegistryInitializer.java)
 
 <a id="infrastructure-config"></a>
 

@@ -74,7 +74,7 @@ public class TraceExample {
 
 ## 接入 Spring MVC 服务
 
-在需要处理 HTTP 请求的模块中添加 `wind-server`，其中已经包含 `wind-tracer` 和 HTTP 客户端组件 `wind-restful`。以下步骤适用于能够正常启动的 Spring MVC 服务。首次引入 `wind-server` 时，还要满足它的事务管理器要求。[启动条件](../faq.md#transaction-manager)
+在需要处理 HTTP 请求的模块中添加 `wind-server`，其中已经包含 `wind-tracer` 和 HTTP 客户端组件 `wind-restful`。以下步骤适用于已经能够启动的 Spring MVC 服务。
 
 ```xml
 <dependency>

@@ -283,7 +283,7 @@ Wind 依次读取基础设施提供方配置、中间件配置、`APP`、`APP_SH
 
 下面用应用名 `winddemo` 接入已经能够正常启动的 Spring Boot 服务。准备好 Nacos 地址、命名空间 ID 和具有读取权限的账号。Wind 版本由 `wind-dependencies` 管理。[引入 Wind 依赖](../getting-started/existing-project.md)
 
-在应用启动模块的 POM 中加入两个依赖。已有 `wind-server` 的项目补 Nacos starter 即可。首次引入 `wind-server` 时，应用还需提供事务管理器。[启动条件](../faq.md#transaction-manager)
+在应用启动模块的 POM 中加入两个依赖。已有 `wind-server` 的项目补 Nacos starter 即可。
 
 ```xml
 <dependency>
@@ -328,7 +328,7 @@ java -Dspring.profiles.active=dev \
      -jar wind-demo.jar
 ```
 
-从 IDE 启动时，将所需的 `-D` 参数填入 VM options，命名空间直接写实际 ID。JDK、启动模块、主类及三类参数输入的设置见[本地启动与调试](../getting-started/local-development.md)。开启 Nacos 鉴权时，还需提供 `spring.cloud.nacos.config.username` 和 `spring.cloud.nacos.config.password`。当前版本对大写环境变量的绑定有限制，可使用完整点号名称的 JVM 系统属性。[鉴权参数写法](../faq.md#nacos-credentials)
+从 IDE 启动时，将所需的 `-D` 参数填入 VM options，命名空间直接写实际 ID。JDK、启动模块、主类及三类参数输入的设置见[本地启动与调试](../getting-started/local-development.md)。开启 Nacos 鉴权时，可通过 JVM 系统属性（`-Dspring.cloud.nacos.config.username` / `password`）或进程环境变量（`SPRING_CLOUD_NACOS_CONFIG_USERNAME` / `SPRING_CLOUD_NACOS_CONFIG_PASSWORD`）提供账号与密码。[鉴权参数写法](../faq.md#nacos-credentials)
 
 启用 `dev` profile 后，应用配置的 Data ID 仍为 `winddemo.properties`，环境由所连接的命名空间区分。
 

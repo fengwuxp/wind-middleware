@@ -100,7 +100,7 @@ mvn -f "${archetype_pom:?请先成功生成并核对模板}" install
 
 项目根 README 介绍项目并链接 Wiki，`docs/README.md` 作为 Wiki 首页。模块的概念、流程、参数和使用说明统一放在 `docs/` 中，模块目录通过源码、POM 和 Wiki 的模块参考相互关联。
 
-规范、最佳实践和通用工程经验统一在本项目维护；Security、Integration 的能力专属说明放在各自 Wiki，本项目提供入口。混合主题将通用原则与模块细节分别归位并互相引用。阅读完整内容后仍无法判断归属的主题，先向项目维护者确认。
+各项目的组件专属说明在所属仓库的 `docs/` 中维护；跨项目的团队研发约定、部署流水线与配套前端实践集中在本项目 Wiki 的[附录区](README.md#团队工程与交付实践)维护，与框架组件接入指南分层展示。混合主题将通用原则与模块细节分别归位并互相引用；跨项目介绍仓库时链接仓库首页，说明具体任务时直接链接所属项目的对应指南。阅读完整内容后仍无法判断归属的主题，先向项目维护者确认。
 
 迁移已有说明时，先承接独有的构建、兼容、许可或来源信息，再更新引用并移除旧文件。一个主题维护一份正文，其他页面链接到对应章节。
 
@@ -126,7 +126,7 @@ mvn -f "${archetype_pom:?请先成功生成并核对模板}" install
 | 文档 | 可借鉴的做法 | 在 Wind 文档中的用途 |
 | --- | --- | --- |
 | [Spring Security 架构说明](https://docs.spring.io/spring-security/reference/servlet/architecture.html) | 沿一次请求的处理过程解释组件关系，再引入具体实现 | 解释 Filter、Controller 增强、认证与授权各在什么位置参与调用 |
-| [Dubbo 概念与架构](https://dubbo.apache.org/en/overview/what/overview/) | 用核心角色和协作关系建立全局认识，概念、用户指南和参考资料各有入口 | 说明 Wind 三项目的分工及模块怎样进入业务应用 |
+| [Dubbo 概念与架构](https://dubbo.apache.org/en/overview/what/overview/) | 用核心角色和协作关系建立全局认识，概念、用户指南和参考资料各有入口 | 说明 Wind 各项目的分工及模块怎样进入业务应用 |
 | [OpenTelemetry 上下文传播](https://opentelemetry.io/docs/concepts/context-propagation/) | 先拆清容易混淆的概念，用一个跨服务场景持续解释它们的作用 | 说明上下文与传播、身份与云资源、指标原始量与派生值等关系 |
 | [Spring Boot 首个应用](https://docs.spring.io/spring-boot/tutorial/first-application/index.html) | 交代环境、文件位置、代码、运行命令和可观察输出 | 检查入门步骤是否完整，是否遗漏必须由应用提供的组件 |
 

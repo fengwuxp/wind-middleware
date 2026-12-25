@@ -1,6 +1,6 @@
 # 在本地启动 Wind 应用
 
-本页面向已经取得业务工程、准备在本机运行和调试的开发者。Wind Middleware、Wind Integration、Wind Security 和 Wind Payment Plugin 提供应用依赖的能力；通常启动的是使用它们的业务应用，而不是依次启动四个 Wind 服务。新建工程先按[快速开始](quickstart.md)生成，再回到本页准备运行配置。
+本页面向已经取得业务工程、准备在本机运行和调试的开发者。Wind Middleware（天枢）、Wind Security（天关）、Wind Integration（阁道）和 Wind Payment Plugin（市楼）等项目提供应用按需引入的组件能力；本地通常启动的是消费这些组件的业务应用（仅接入独立调度服务端 [Wind Job · 璇玑](https://github.com/fengwuxp/wind-job) 时才需另行启动其 Server）。新建工程先按[快速开始](quickstart.md)生成，再回到本页准备运行配置。
 
 [准备运行环境](#先确认启动入口与依赖) · [IDEA 配置](#在-idea-中创建运行配置) · [本地或 Nacos 配置](#选择配置来源) · [日志](#本地日志与-kafka) · [可选组件](#按实际使用的组件准备资源) · [确认启动结果](#运行并确认结果)
 
@@ -15,12 +15,12 @@
 | 项目 | 要确认的内容 |
 | --- | --- |
 | Maven 构件 | 所需 Wind 版本可从配置的仓库取得；修改库源码后，按所属项目构建说明生成本地构件，并刷新消费应用依赖 |
-| 数据源与事务 | 当前 `wind-server` 启动需要实际的 `PlatformTransactionManager`；应用使用 JDBC 时准备可达数据源、所需表结构及匹配的事务管理器 |
+| 数据源与事务 | 纯 HTTP 服务可直接启动；应用涉及数据库读写或使用 `SpringProgrammaticTransactions` 时，准备可达数据源、所需表结构及唯一（或标有 `@Primary`）的 `PlatformTransactionManager` |
 | 日志 | 启动模块中的 Logback 配置引用了哪些 XML 和类，运行 classpath 中就要有对应依赖 |
 | 外部资源 | 按应用真正装配的客户端、监听器和作业准备 MySQL、Redis、Nacos、消息或云资源；不是每个项目都需要全部服务 |
 | 配置身份 | 确定应用名、profile、远程命名空间以及本地测试身份；这些值各自有作用，不能仅凭 `dev` 推定其他值 |
 
-模板的 `tests` 模块配置不会自动进入业务启动模块；H2 测试通过也不代表业务应用的数据源已就绪。事务管理器缺失的处理见[启动常见问题](../faq.md#transaction-manager)。
+模板的 `tests` 模块配置不会自动进入业务启动模块；H2 测试通过也不代表业务应用的数据源已就绪。编程式事务的装配条件见[常见问题](../faq.md#transaction-manager)。
 
 资源位于团队内网时，先通过团队批准的 VPN／SASE 等方式获得网络访问，并确认 DNS、数据库端口以及 Nacos 所需端口可达。配置中的地址必须是本机能访问的地址，不能直接使用只在 Kubernetes 集群内有效的 Service 或 Pod 地址。具体地址、账号、证书和权限从团队的资源管理渠道取得，避免随共享运行配置提交。
 
@@ -118,7 +118,7 @@ Wind Nacos 初始化还会创建默认配置求值器，并通过 Java SPI 获�
 
 ## 本地日志与 Kafka
 
-先核对启动模块的 `logback-spring.xml`。当前 Archetype 引用 Wind 日志 XML，而 `wind-server` 对 `wind-logging` 的依赖是 optional；采用这套配置时，应用要显式提供日志组件及其配套依赖。选择自有 Logback 配置或 Boot 默认日志时，应确认旧资源不再从构建输出被加载。[日志接入](../guides/kafka-logging.md)
+先核对启动模块的 `logback-spring.xml`。当前 Archetype 的 `bootstrap` 模块已默认引入 `wind-logging`，并在未指定 profile 时回退到 `logback-dev.xml`；已有应用若仅引入 `wind-server`（其对 `wind-logging` 的依赖为 `optional`）且采用这套日志 XML，仍需显式添加 `wind-logging` 依赖。选择自有 Logback 配置或 Boot 默认日志时，应确认旧资源不再从构建输出被加载。[日志接入](../guides/kafka-logging.md)
 
 本地只看控制台或文件日志时，保留 `-Dspring.logging.logback.kafka-appender.enabled=false`。联调 Kafka 时，只把这个开关改成 `true`，再追加 broker 和 topic。保留原有的 profile、应用名和 Nacos 连接参数，以下仅列出与 Kafka 有关的三项。
 
@@ -137,7 +137,7 @@ Wind Nacos 初始化还会创建默认配置求值器，并通过 Java SPI 获�
 | Wind Security | 应用实际注册的过滤链、测试签名密钥、用户／Token 状态存储及访问规则；单实例可用已支持的本地存储实现，不默认要求 Redis。[Security 接入](https://github.com/fengwuxp/wind-security/blob/main/docs/getting-started/existing-service.md) |
 | Wind Integration | 只为所用能力准备资源。Excel 等本地能力不要求云账号；OSS、邮件、KMS 等需要匹配的客户端装配和测试身份。[Integration 接入](https://github.com/fengwuxp/wind-integration/blob/main/docs/getting-started/existing-project.md) |
 | RocketMQ | 确定本地是否启动监听器、连接哪个测试环境、消费组及 topic/tag；避免把运行应用误认为只是发送一条测试消息。[消息接入](../guides/rocketmq.md) |
-| ElasticJob | 确定是否装配注册中心、Wind 作业注册器及需要运行的任务；任务可能在应用启动时调度。[作业接入](../guides/scheduled-jobs.md) |
+| Wind Job / ElasticJob | 使用 [Wind Job · 璇玑](https://github.com/fengwuxp/wind-job) 时核对 `wind.job.server-url` 及本地忽略同步的 profile；维护存量 ElasticJob 时确定是否装配 ZooKeeper 注册中心与作业注册器，任务可能在启动时触发。[存量作业接入](../guides/scheduled-jobs.md) |
 | Wind Payment Plugin | 按实际插件场景提供测试商户配置、渠道环境和应用回调入口；本地 profile 不会自动切成渠道沙箱。[支付接入](../guides/payment-plugin.md) |
 
 ### 阿里云身份按需要覆盖
@@ -188,7 +188,7 @@ curl -i -H 'Wind-Trace-Id: local-check-01' \
 | 启动现象 | 优先核对 |
 | --- | --- |
 | JDK 类版本不兼容 | Project SDK、Maven Runner、启动配置的 JRE，以及实际 Wind 依赖版本 |
-| 缺少事务管理器 | 启动模块是否具备真实数据源／事务配置；不要误用 tests 模块的 Bean |
+| 调用编程式事务报事务管理器未初始化 | 启动模块是否具备真实数据源／事务配置，多事务管理器时是否已标记 `@Primary`；不要误用 tests 模块的 Bean |
 | 日志 XML 或 appender 类找不到 | 运行 classpath 中的日志依赖、资源路径和旧构建输出 |
 | 明明设了关闭参数，仍连接 Nacos | Wind 初始化入口是否还在 classpath；该参数是否被实际入口消费 |
 | Nacos 超时 | 本机网络、DNS、命名空间、鉴权和客户端可达的 gRPC 端口 |

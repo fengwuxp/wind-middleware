@@ -15,7 +15,7 @@ Wind 面向 Java 后端与多端应用开发，将跨项目重复出现的运行
 | --- | --- | --- | --- | --- |
 | **Wind Middleware** | **天枢**（北斗第一星，公共枢机） | 配置加载、HTTP 请求与响应、Trace 上下文、国际化、日志、脱敏、序号、幂等及 Nacos / Sentinel / RocketMQ 集成 | `com.wind.middleware` / `wind-dependencies` | 现行主力 · [天枢 Wiki](../README.md) |
 | **Wind Security** | **天关**（毕宿星官，主边事与关闭） | Spring Security 认证与路由授权、JWT 签发刷新与撤销、验证码、MFA 及对象访问控制契约 | `com.wind.security` / `wind-security-dependencies` | 现行主力 · [天关 Wiki](https://github.com/fengwuxp/wind-security/blob/main/docs/README.md) |
-| **Wind Integration** | **阁道**（奎宿星官，飞阁通道） | 外部云资源与通知接口及阿里云适配（OSS、KMS、邮件、钉钉）、MyBatis-Flex 查询与数据隔离、Excel、指标、金额与工作流路径组件 | `com.wind.integration` / `wind-integration-dependencies` | 现行主力 · [阁道 Wiki](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md) |
+| **Wind Integration** | **阁道**（奎宿星官，飞阁通道） | 外部云资源与通知接口及阿里云适配（OSS、KMS、邮件、钉钉）、MyBatis-Flex 查询与数据隔离、不可信输入净化、Excel、指标、金额与工作流路径组件 | `com.wind.integration` / `wind-integration-dependencies` | 现行主力 · [阁道 Wiki](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md) |
 | **Wind Job** | **璇玑**（北斗二三星 / 浑仪运转，司时） | 无注册中心分布式任务调度，支持单机、静态分片、定向广播与流式游标批处理，自带管控控制台 | `com.wind.job` | 现行主力 · [璇玑仓库](https://github.com/fengwuxp/wind-job) |
 | **Wind Funds** | **玉衡**（北斗第五星 / 玉衡窥管，司度） | 可嵌入宿主的资金公共底座，负责资金账户、复式记账、留置冻结、周期消费限额、双边清分与交割结算 | `com.wind.funds` | 现行主力 · [玉衡仓库](https://github.com/fengwuxp/wind-funds) |
 | **Wind Socket.IO** | **天津**（女宿九星，银河津梁，通达四方） | 面向 JDK 25 虚拟线程与 Spring Boot 4 的 Socket.IO v5 服务端、双连接器、分布式连接路由与 IM 会话领域抽象 | `com.wind.socketio` / `wind-socketio-dependencies` | 现行主力 · [天津仓库](https://github.com/fengwuxp/wind-socketio) |
@@ -48,7 +48,9 @@ Wind 正在将早期重度依赖外部中间件的封装模块收敛为边界更
 | 从 Nacos 读取配置、分组和共享配置 | Middleware（天枢）的 [Nacos 配置](../guides/nacos-config.md) | 配置求值器通过凭据 SPI 读取托管凭据，云 KMS 实现由 Integration 提供 |
 | 从请求追到线程池和下游日志 | Middleware（天枢）的 [请求追踪](../guides/request-tracing.md) | 应用和各适配组件在执行入口传递 Trace 上下文 |
 | 国际化、统一响应、控制器拦截、响应脱敏 | Middleware（天枢）的 [服务端接入](../guides/web-server.md)与[国际化](../guides/i18n.md) | 当前登录用户由 Security 或应用提供，参数注入组件读取这些已存在的上下文 |
-| 直接处理字符串、JSON、Map 或 DTO 的敏感字段 | Middleware（天枢）的[通用脱敏指南](../guides/data-masking.md) | HTTP 与日志使用各自的处理入口和规则注册表；独立调用无需先接入 Security |
+| 直接处理字符串、协议文本、JSON、Map 或 DTO 的敏感字段 | Middleware（天枢）的[通用脱敏指南](../guides/data-masking.md) | HTTP 与日志使用各自的处理入口和规则注册表；独立调用无需先接入 Security |
+| 校验不可信文本控制符、净化富文本 HTML 片段或检查资源／跳转 URI | Integration（阁道）的[输入校验与 HTML 净化](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/sanitizer.md) | 纯 Java 可直接调用；注意前端资源 URI 校验不能替代服务端出站防 SSRF |
+| 上传文件真实 MIME 检测、后缀校验与对象存储上传 | 服务端校验：Middleware [上传文件类型与后缀校验](../guides/web-server.md#校验上传文件类型与后缀)；存储写入：Integration [阿里云 OSS](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/oss.md#读写对象存储) | 同步回调检测内容类型并清理临时文件，可将已核实的 MIME 显式写入 OSS 标准 `Content-Type` |
 | 用户登录、JWT、角色和权限判断 | Security（天关）的[认证与 HTTP 授权](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authentication.md)及[功能权限与对象访问](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/authorization.md) | 应用提供账号及权限数据，HTTP 错误响应可使用 Middleware 的响应模型 |
 | 图片、短信、邮箱和二维码验证码 | Security（天关）的[验证码与 MFA](https://github.com/fengwuxp/wind-security/blob/main/docs/guides/captcha-and-mfa.md) | 验证码生成、存储与校验由 Security 处理，短信或邮件的实际投递由应用接入发送器 |
 | OSS 上传下载、KMS 加解密和托管凭据 | Integration（阁道）的[公共接口](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/common-apis.md)与[阿里云接入](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/index.md) | 云凭据、区域、实例和供应商客户端由 Integration 的适配模块装配 |

@@ -18,6 +18,7 @@
 | 手中已有的数据 | 处理方法 | 调用后要注意 |
 | --- | --- | --- |
 | 单个字符串 | 直接使用范围替换或自定义 `WindMasker` | 使用返回值；范围替换不校验手机号或邮箱格式 |
+| 协议报文片段、URL 查询串或自由文本 | `KeyValueTextMasker`、`PatternTextMasker` 及 `WindMasker.chain` | 返回新字符串；输出限长时先脱敏再配合 `TextTruncateUtils` 截断 |
 | JSON 字符串 | `JsonStringMasker` 按 JSONPath 替换 | 返回新的 JSON 文本，格式与空白可能改变 |
 | 以 Map 为根、可包含 List 的可修改数据树 | `MapObjectMasker` 按 JSONPath 替换 | 会修改输入 Map 中命中的内容，包括嵌套数据 |
 | 已定义字段规则的 DTO | `ObjectDataMasker` 按字段应用规则 | 默认修改输入对象；需要保留原对象时另选复制方式 |
@@ -148,6 +149,45 @@ public class MaskAnnotatedExample {
 Map 键规则支持精确匹配及当前匹配器识别的正则表达式；普通名字还有忽略大小写的后缀匹配。例如，名为 `password` 的键规则也可能命中 `loginPassword`。需要精准选择嵌套位置时，优先在 Map 字段上显式配置 `MapObjectMasker` 的 JSONPath，并验证没有误匹配。
 
 对象处理没有“全部成功才修改”的事务语义；自定义策略或反射写入发生异常时，前面已处理的字段可能已经改变。调用方应按输出责任处理异常，不能把原始对象作为默认安全回退。
+
+## 协议文本脱敏与安全限长
+
+下游 HTTP 报错报文、URL 查询串、表单载荷或已截断的 JSON 片段往往无法反序列化为完整对象树。`com.wind.mask.masker.text` 提供预编译的键值对与正则特征脱敏器，可通过 `WindMasker.chain(...)` 或 `andThen(...)` 串联成不可变流水线（任一步骤输入或返回 `null` 时立即短路返回 `null`），再配合 `wind-core` 的 `TextTruncateUtils` 控制输出长度：
+
+- **`KeyValueTextMasker`**：单次处理文本中的 JSON 字符串字段（含末尾被截断的未闭合字符串）、JSON 数值／布尔字段以及 URL 查询串或表单 `key=value`。共享实例 `KeyValueTextMasker.DEFAULT` 预置 `password`、`secret`、`token`、`authorization`、`cookie`、`apiKey`、`accessKey`、`privateKey` 等末尾词段匹配（`key` 与 `signature` 仅整键匹配）；传入自定义键集合 `new KeyValueTextMasker(keys)` 会替换默认集，按驼峰、下划线和中划线词段做字面整键匹配，不把特殊字符解释为正则。
+- **`PatternTextMasker`**：按预编译正则在自由文本中做字面替换（替换结果中的 `$` 与 `\` 不会触发正则分组回代）。内置 `PatternTextMasker.httpAuth()`（遮蔽 `Bearer`／`Basic` 凭据，且对纯英文字母的 `Basic` 仅在 Base64 解码含 `:` 时遮蔽以减少普通英文误伤）、`phoneCn()`（11 位大陆手机号）与 `email()`；也可通过 `PatternTextMasker.of(pattern, replacer)` 扩展。
+- **`TextTruncateUtils`**：`truncate(text, maxLength[, suffix])` 与 `trimToNullAndTruncate(...)` 按 UTF-16 代码单元限长（含后缀预算），落点遇到代理对时自动回退一位，避免拆出损坏字符；`readUtf8(inputStream, maxBytes)` 按字节上限读取流前缀，若上限恰好切断末尾多字节 UTF-8 字符则忽略残缺尾部而不生成额外替换符，且**不会关闭传入的输入流**。
+
+下面是可独立运行的协议片段脱敏与限长示例：
+
+```java
+import com.wind.common.util.TextTruncateUtils;
+import com.wind.mask.WindMasker;
+import com.wind.mask.masker.text.KeyValueTextMasker;
+import com.wind.mask.masker.text.PatternTextMasker;
+
+public class MaskTextExample {
+    private static final WindMasker<String, String> PAYLOAD_MASKER = WindMasker.chain(
+            KeyValueTextMasker.DEFAULT,
+            PatternTextMasker.httpAuth(),
+            PatternTextMasker.phoneCn(),
+            PatternTextMasker.email());
+
+    public static void main(String[] args) {
+        String raw = "POST /pay?access_token=tok_live_99&scene=order "
+                + "header=Bearer eyJhbGciOiJSUzI1NiJ9 "
+                + "body={\"mobile\":\"13812345678\",\"apiSecret\":\"sec-01\"}";
+        String masked = PAYLOAD_MASKER.mask(raw);
+        String summary = TextTruncateUtils.truncate(masked, 96, "...");
+        System.out.println(masked);
+        System.out.println(summary);
+    }
+}
+```
+
+第一行输出中 `access_token`、`Bearer` 令牌和 `apiSecret` 均变为 `******`，手机号变为 `138****5678`，非敏感的 `scene=order` 与空白保持不变；第二行在 96 个代码单元上限内附带 `...` 截断。
+
+对内存中的完整字符串，应**先执行 `PAYLOAD_MASKER.mask` 再调用 `TextTruncateUtils.truncate`**，防止截断位置恰好切掉手机号尾数或邮箱域名导致正则漏匹配。面对未知大小的响应流时，先用 `TextTruncateUtils.readUtf8(stream, maxBytes)` 有界读取前缀再交给脱敏器，并由流持有方在 `try-with-resources` 中关闭底层流。[键值对脱敏](../../object-mask/src/main/java/com/wind/mask/masker/text/KeyValueTextMasker.java) · [正则文本脱敏](../../object-mask/src/main/java/com/wind/mask/masker/text/PatternTextMasker.java) · [安全限长工具](../../wind-core/src/main/java/com/wind/common/util/TextTruncateUtils.java)
 
 ## 将规则交给实际输出入口
 

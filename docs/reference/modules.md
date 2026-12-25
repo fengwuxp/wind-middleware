@@ -9,7 +9,7 @@
 | 构件 | 用途 | 文档或源码 |
 | --- | --- | --- |
 | `wind-server` | Spring Boot 服务端配置、异常响应、控制器方法拦截及国际化装配 | [服务端接入](../guides/web-server.md) |
-| `wind-web` | Servlet 过滤器、请求追踪及 HTTP 工具 | [请求追踪](../guides/request-tracing.md) |
+| `wind-web` | Servlet 过滤器、请求追踪、上传文件类型与后缀校验及 HTTP 工具 | [请求追踪](../guides/request-tracing.md) · [上传校验](../guides/web-server.md#校验上传文件类型与后缀) |
 | `wind-restful` | Spring HTTP 客户端的请求签名、追踪、日志与响应处理 | [调用下游 HTTP 服务](../guides/http-clients.md) |
 | `wind-retrofit` | 创建和配置 Retrofit 客户端 | [Retrofit 源码](../../wind-client/wind-retrofit/) |
 | `wind-websocket` | WebSocket 会话、消息发送及连接管理接口（存量维护；新实时通信服务推荐使用 [Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)） | [WebSocket 源码](../../wind-websocket/) |
@@ -32,12 +32,12 @@
 
 | 构件 | 用途 | 文档或源码 |
 | --- | --- | --- |
-| `wind-core` | 通用异常、分页与游标查询类型、请求签名和基础接口 | [分页与游标指南](../guides/pagination-and-cursors.md) · [核心源码](../../wind-core/) |
-| `wind-common` | Spring 上下文、事务调用与事件发布、锁、国际化辅助方法及常用工具 | [异步任务与执行限制](../guides/async-tasks.md) · [应用事件](../guides/application-events.md) · [公共组件源码](../../wind-common/) |
+| `wind-core` | 通用异常、分页与游标查询类型、请求签名、安全文本限长截断和基础接口 | [分页与游标指南](../guides/pagination-and-cursors.md) · [协议文本限长](../guides/data-masking.md#协议文本脱敏与安全限长) · [核心源码](../../wind-core/) |
+| `wind-common` | Spring 上下文、事务调用与事件发布、锁、文件内容 MIME 识别、国际化辅助方法及常用工具 | [异步任务与执行限制](../guides/async-tasks.md) · [应用事件](../guides/application-events.md) · [上传内容识别](../guides/web-server.md#校验上传文件类型与后缀) · [公共组件源码](../../wind-common/) |
 | `wind-jackson` | JSON 读写、对象转换及 Jackson 模块配置 | [调用示例](../getting-started/existing-project.md) |
 | `wind-context-annotations` | 声明方法参数所需上下文变量的注解 | [参数与注解](../guides/web-server.md#注解与可注入范围) · [源码](../../context-variable/annotations/) |
 | `wind-context-injection` | 按注解将上下文变量注入方法参数 | [控制器参数注入](../guides/web-server.md#控制器调用中的上下文与审计) · [源码](../../context-variable/injection/) |
-| `wind-object-mask` | 字符串和对象字段的脱敏规则及输出 | [字段规则与使用方式](../guides/data-masking.md) · [源码](../../object-mask/) |
+| `wind-object-mask` | 字符串、协议键值对／正则片段和对象字段的脱敏规则及输出 | [字段规则与使用方式](../guides/data-masking.md) · [源码](../../object-mask/) |
 | `wind-idempotent` | 幂等键存储接口、重复调用控制与结果包装 | [业务幂等](../guides/web-server.md#重试请求与已完成结果的复用) · [源码](../../wind-idempotent/) |
 | `wind-sequence-core` | 数字序号、日期格式与可替换计数来源 | [生成业务序号](../guides/sequence-generation.md) · [源码](../../wind-sequence/core/) |
 | `wind-sequence-jdbc` | 使用 JDBC 存储序号 | [JDBC 接入与事务](../guides/sequence-generation.md#使用-jdbc-保存共享计数) · [源码](../../wind-sequence/jdbc/) |

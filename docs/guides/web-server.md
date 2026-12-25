@@ -4,7 +4,7 @@
 
 `wind-web` 定义 Web 层共用的类型和工具，包括 `ApiResp`、响应工厂、Trace 过滤器及 HTTP 工具。`wind-server` 在它之上组织 Spring Boot 组件和启动流程。只使用响应类型或 HTTP 工具的项目，可以直接依赖 `wind-web`。需要本文所述服务端装配时，引入 `wind-server`。
 
-[装配组件](#接入与组件装配) · [响应与异常](#响应与错误的约定) · [参数与审计](#控制器调用中的上下文与审计) · [过滤器](#在业务执行前控制请求) · [HTTP 幂等](#http-幂等过滤器的接入条件) · [响应脱敏](#响应写出前处理敏感字段) · [启动与停机](#启动初始化与服务运行) · [配置参考](#配置参考)
+[装配组件](#接入与组件装配) · [响应与异常](#响应与错误的约定) · [参数与审计](#控制器调用中的上下文与审计) · [过滤器](#在业务执行前控制请求) · [HTTP 幂等](#http-幂等过滤器的接入条件) · [上传校验](#校验上传文件类型与后缀) · [响应脱敏](#响应写出前处理敏感字段) · [启动与停机](#启动初始化与服务运行) · [配置参考](#配置参考)
 
 ## 一次请求的处理过程
 
@@ -413,6 +413,56 @@ class OrderFlowConfiguration implements WebMvcConfigurer {
 拦截器在请求前创建 Sentinel Entry，请求结束后退出 Entry 和 Context。被规则阻断时，默认返回 HTTP 429 和 `ApiResp` 结构。可通过 `SentinelBlockExceptionHandler` 自定义响应。上例将 `/api/orders/**` 下的请求计入 `orders-api`，规则中的 `resource` 必须使用同一名称。按[配置中心的限流示例](nacos-config.md#sentinel-规则的存放和加载)发布规则并注册数据源后，阈值才会参与判断。[HTTP 拦截器](../../wind-server/src/main/java/com/wind/server/flow/SentinelWebInterceptor.java) · [规则订阅](../../wind-sentinel/src/main/java/com/wind/sentinel/ConfigCenterSentinelDataSource.java)
 
 需要按路由区分资源、从数据库刷新规则或观察流控指标时，参见[流量控制与规则更新](flow-control.md)。其中也说明了来源与认证身份的区别，以及当前异常统计和异步请求的适用限制。
+
+## 校验上传文件类型与后缀
+
+客户端提交的 `MultipartFile.getContentType()` 和文件扩展名都可以伪造。`wind-web` 的 `MultipartFileUploadUtils` 将上传内容写入本地临时文件，调用 `wind-common` 的 `FileMimeTypeDetectUtils.detectContent(Path)` 按真实字节头及容器结构（如 OOXML、OLE2 Office 文档与带 `ftyp` 品牌的 MP4）识别媒体类型，核对允许的 MIME 白名单与文件名后缀一致性，并在同步回调结束时自动删除临时文件。
+
+| 后缀模式（`MultipartFileUploadUtils.Mode`） | 文件名与后缀规则 | 传给回调的第三个参数（`extension`） |
+| --- | --- | --- |
+| `REQUIRE_EXTENSION`（三参 `withCheckedFile` 默认） | 文件名必须包含仅由字母或数字组成的后缀，且后缀映射类型与检测到的内容 MIME 一致 | 转为小写的后缀（不带点，如 `"pdf"`） |
+| `KEEP_ORIGINAL` | 带后缀时仍须为字母数字且与真实内容匹配；允许文件名无后缀 | 保留原始大小写的后缀，无后缀时为 `null` |
+| `INFER_MISSING_EXTENSION` | 带后缀时校验与内容一致；无后缀时按已通过白名单的 MIME 从 `WindFileMediaType` 反推标准后缀 | 小写后缀、推断出的标准后缀，无法映射时为 `null` |
+
+下面的控制器示例只接受 PNG 图片和 PDF 文档，校验通过后在同步回调中把真实 `mimeType` 交给对象存储客户端：
+
+```java
+import com.wind.server.web.restful.RestfulApiRespFactory;
+import com.wind.server.web.supports.ApiResp;
+import com.wind.web.util.MultipartFileUploadUtils;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.Set;
+import java.util.UUID;
+
+@RestController
+class AttachmentUploadController {
+    private static final Set<String> ALLOWED_TYPES = Set.of("image/png", "application/pdf");
+
+    @PostMapping("/api/attachments")
+    public ApiResp<String> upload(@RequestPart("file") MultipartFile file) throws IOException {
+        String objectKey = MultipartFileUploadUtils.withCheckedFile(file, ALLOWED_TYPES,
+                (tempPath, mimeType, extension) -> {
+                    long size = Files.size(tempPath);
+                    String key = "attachments/" + UUID.randomUUID() + "." + extension;
+                    // 在此同步打开 Files.newInputStream(tempPath)，连同已核实的 mimeType 上传至对象存储
+                    return key + " (" + mimeType + ", " + size + "B)";
+                });
+        return RestfulApiRespFactory.ok(objectKey);
+    }
+}
+```
+
+接入时注意以下执行与安全边界：
+
+- **白名单完整传入**：`allowedMimeTypes` 不附带任何默认类型。无法细分为单一 Office 文档的压缩包或复合文档保留为 `application/zip` 或 `application/x-tika-msoffice`（密码加密的 Office 文档同样识别为 `application/x-tika-msoffice`）；压缩包条目数超出 `ZipSecureFile` 限制时会直接报错。
+- **回调必须同步消费临时文件**：`withCheckedFile` 在 `finally` 块中立即执行 `Files.deleteIfExists(temporaryFile)`，不能将 `tempPath` 交给异步线程池或延迟任务读取。连接 Wind Integration（阁道）的 `WindOssClient` 时，在回调内同步调用带显式 `contentType` 的 `uploadFile(bucket, key, inputStream, mimeType, metadata)`。[OSS 显式 Content-Type 上传](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/oss.md#读写对象存储)
+- **类型检测不代替恶意载荷扫描**：内容识别只判断容器和文件头归属，不验证业务文档可完整解析，也不查杀嵌入脚本、Office 宏或恶意对象。上传大小上限仍由 Spring Boot 的 `spring.servlet.multipart.max-file-size` 和网关层共同限制。[上传校验实现](../../wind-web/src/main/java/com/wind/web/util/MultipartFileUploadUtils.java) · [内容类型识别](../../wind-common/src/main/java/com/wind/common/util/FileMimeTypeDetectUtils.java)
 
 ## 响应写出前处理敏感字段
 

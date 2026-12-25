@@ -15,9 +15,11 @@
 | [服务端接入](guides/web-server.md) | 一次 HTTP 请求的处理流程、响应契约、控制器增强与扩展职责 |
 | [控制器参数与审计](guides/web-server.md#控制器调用中的上下文与审计) | 从可信身份注入参数，生成操作记录，接入审计存储 |
 | [业务幂等](guides/web-server.md#重试请求与已完成结果的复用) | 确定业务键、保存与复用完成结果，区分通用调用和 HTTP 回放 |
+| [上传文件类型与后缀校验](guides/web-server.md#校验上传文件类型与后缀) | 按文件内容与容器结构检测真实 MIME，校验后缀并在同步回调后清理临时文件 |
 | [调用下游 HTTP 服务](guides/http-clients.md) | 声明式接口、客户端组装配、查询参数、响应解包与失败处理 |
 | [请求加签与验签](guides/request-signing.md) | 两端账号与密钥、HMAC／RSA 协议、客户端与过滤器接线、失败排查 |
-| [按字段规则隐藏敏感内容](guides/data-masking.md) | 字段规则、字符串与 JSON／Map 路径、对象修改范围，以及 HTTP 与日志的处理入口 |
+| [按字段规则隐藏敏感内容](guides/data-masking.md) | 对象字段、JSON／Map 路径、协议键值对／正则文本脱敏与限长截断，以及 HTTP 与日志入口 |
+| [不可信文本、HTML 与跳转地址净化](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/sanitizer.md) | Integration（阁道）的控制符检查、HTML 实体编码、富文本白名单净化及资源／跳转 URI 校验 |
 | [分页查询与游标翻页](guides/pagination-and-cursors.md) | 选择页码或游标、组织查询条件、前后翻页及总数与空结果 |
 | [从配置中心加载配置启动应用](guides/nacos-config.md) | 配置模型、提供方选择、命名与共享、加载顺序、订阅与凭据 |
 | [配置数据库连接池](guides/nacos-config.md#配置-hikaricp-连接池) | HikariCP 的等待、空闲回收、连接寿命与多实例连接数 |

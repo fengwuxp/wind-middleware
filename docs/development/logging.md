@@ -55,7 +55,7 @@ logger.error("Handling task failed, id = {}, message = {}", id, safeMessage, exc
 
 Wind 的消息转换器可以处理命中规则的对象参数，但并不是覆盖所有输出的通用过滤器：
 
-- 已拼好的 String、提前调用 `toString()` 的结果，不再具有原对象字段规则。
+- 已拼好的 String、提前调用 `toString()` 的结果，不再具有原对象字段规则；确需记录协议报文片段、查询串或外部错误摘要时，应显式用 `KeyValueTextMasker`、`PatternTextMasker` 脱敏并用 `TextTruncateUtils` 限长（见[协议文本脱敏与安全限长](../guides/data-masking.md#协议文本脱敏与安全限长)）。
 - MDC／Trace 字段、异常堆栈、Map 键，以及绕过该转换器的自定义编码输出，需要分别核对。
 - 对象转换失败时可能回退原始格式化消息，不能依赖它补救所有不安全输入。
 - 异步记录没有给任意业务对象做深快照，传入后继续修改对象可能改变最终可见内容。

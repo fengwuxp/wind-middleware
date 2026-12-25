@@ -16,5 +16,9 @@
             <groupId>com.wind.archetype</groupId>
             <artifactId>wind-archetype-web</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.wind.middleware</groupId>
+            <artifactId>wind-logging</artifactId>
+        </dependency>
     </dependencies>
 </project>

@@ -18,7 +18,7 @@ Wind 面向 Java 后端与多端应用开发，将跨项目重复出现的运行
 | **Wind Integration** | **阁道**（奎宿星官，飞阁通道） | 外部云资源与通知接口及阿里云适配（OSS、KMS、邮件、钉钉）、MyBatis-Flex 查询与数据隔离、不可信输入净化、Excel、指标、金额与工作流路径组件 | `com.wind.integration` / `wind-integration-dependencies` | 现行主力 · [阁道 Wiki](https://github.com/fengwuxp/wind-integration/blob/main/docs/README.md) |
 | **Wind Job** | **璇玑**（北斗二三星 / 浑仪运转，司时） | 无注册中心分布式任务调度，支持单机、静态分片、定向广播与流式游标批处理，自带管控控制台 | `com.wind.job` | 现行主力 · [璇玑仓库](https://github.com/fengwuxp/wind-job) |
 | **Wind Funds** | **玉衡**（北斗第五星 / 玉衡窥管，司度） | 可嵌入宿主的资金公共底座，负责资金账户、复式记账、留置冻结、周期消费限额、双边清分与交割结算 | `com.wind.funds` | 现行主力 · [玉衡仓库](https://github.com/fengwuxp/wind-funds) |
-| **Wind Socket.IO** | **天津**（女宿九星，银河津梁，通达四方） | 面向 JDK 25 虚拟线程与 Spring Boot 4 的 Socket.IO v5 服务端、双连接器、分布式连接路由与 IM 会话领域抽象 | `com.wind.socketio` / `wind-socketio-dependencies` | 现行主力 · [天津仓库](https://github.com/fengwuxp/wind-socketio) |
+| **Wind Socket.IO** | **河鼓**（牛宿三星，旗鼓传信，远近相应） | 面向 JDK 25 虚拟线程与 Spring Boot 4 的 Socket.IO v5 服务端、双连接器、分布式连接路由与 IM 会话领域抽象 | `com.wind.socketio` / `wind-socketio-dependencies` | 现行主力 · [河鼓仓库](https://github.com/fengwuxp/wind-socketio) |
 | **Wind Payment Plugin** | **市楼**（天市垣星官，临箕宿，司市易关津） | 支付宝、微信支付的预下单、查单、退款与异步通知协议适配插件；订单、流水与账务由宿主及玉衡负责 | `com.wind.payment` / `wind-payment-plugin-dependencies` | 现行主力 · [支付渠道接入](../guides/payment-plugin.md) · [仓库](https://github.com/fengwuxp/wind-payment-plugin) |
 
 Middleware、Security、Integration 与 Payment Plugin 当前以 `4.1.0-SNAPSHOT`（JDK 25 / Spring Boot 4.1.3）协同演进；Security 和 Integration 继承 Middleware 父 POM。Job、Funds、Socket.IO 保持各自独立演进版本与零重依赖核心契约（`core` 模块不耦合业务框架），接入时按对应项目的 BOM 或 Starter 声明依赖。多项目组合接入见[快速开始](../getting-started/quickstart.md)。
@@ -38,7 +38,7 @@ Wind 正在将早期重度依赖外部中间件的封装模块收敛为边界更
 | 场景 | 新建服务推荐选型（现行主力） | 存量维护路径（兼容保留） | 选型依据 |
 | --- | --- | --- | --- |
 | **分布式定时与分片任务** | **[Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)**（`com.wind.job`） | Middleware `wind-elasticjob` · [分片定时任务](../guides/scheduled-jobs.md) | 璇玑基于共享关系库长轮询，无需部署 ZooKeeper，原生适配 JDK 25 虚拟线程与 Spring Boot 4；仅已绑定 ZooKeeper 的存量作业继续维护于 `wind-elasticjob` |
-| **Socket.IO 实时通信与 IM** | **[Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)**（`com.wind.socketio`） | Integration `wind-im` / Middleware `wind-websocket` · [即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | 天津原生实现 Socket.IO v5，支持独立 Netty 端口或复用 Servlet 端口，旨在统一替代 `netty-socketio`、`wind-websocket` 与 `wind-im` |
+| **Socket.IO 实时通信与 IM** | **[Wind Socket.IO · 河鼓](https://github.com/fengwuxp/wind-socketio)**（`com.wind.socketio`） | Integration `wind-im` / Middleware `wind-websocket` · [即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | 河鼓原生实现 Socket.IO v5，支持独立 Netty 端口或复用 Servlet 端口，旨在统一替代 `netty-socketio`、`wind-websocket` 与 `wind-im` |
 | **金额计算与资金账本** | **[Wind Funds · 玉衡](https://github.com/fengwuxp/wind-funds)**（账户、账本与清结算） | Integration `wind-money`（仅内存币种与金额值运算） | 纯值对象同币种算术可用 `wind-money`；凡涉及账户余额、复式分录、冻结留置、限额控制或清分结算的业务统一接入玉衡 |
 
 ## 常见需求应该从哪里开始
@@ -58,7 +58,7 @@ Wind 正在将早期重度依赖外部中间件的封装模块收敛为边界更
 | MyBatis-Flex 查询扩展与数据隔离 | Integration（阁道）的[MyBatis-Flex 查询](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/mybatis-flex.md)与[数据隔离](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/data-isolation.md) | 业务和安全层提供可信的访问范围，持久层按配置应用查询约束 |
 | 指标、金额、Excel 与工作流路径 | Integration（阁道）的[共享业务模型与计算](https://github.com/fengwuxp/wind-integration/blob/main/docs/reference/modules.md#共享业务模型与计算) | 按具体模块的 API 和装配要求接入 |
 | 分布式定时、分片与游标批处理作业 | 新服务：[Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)；存量 ElasticJob：Middleware [分片定时任务](../guides/scheduled-jobs.md) | 业务只依赖 `wind-job-core` 编写幂等处理器，Starter 自动贯通 `traceId` 与作业 MDC |
-| 实时通信、客服会话与多节点消息路由 | 新服务：[Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)；存量 `wind-im`：Integration [即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | 业务实现会话成员与持久化 SPI，Starter 可选桥接 `wind-tracer` 与 `wind-security` 令牌 |
+| 实时通信、客服会话与多节点消息路由 | 新服务：[Wind Socket.IO · 河鼓](https://github.com/fengwuxp/wind-socketio)；存量 `wind-im`：Integration [即时消息会话](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) | 业务实现会话成员与持久化 SPI，Starter 可选桥接 `wind-tracer` 与 `wind-security` 令牌 |
 | 资金账户、复式记账、限额与清结算 | Funds（玉衡）的 [wind-funds](https://github.com/fengwuxp/wind-funds) | 宿主保存业务交易单与外部渠道回执，玉衡保障借贷核平、留置守恒与账期封账 |
 | 支付宝、微信支付渠道对接 | Payment Plugin（市楼）的[支付渠道接入](../guides/payment-plugin.md) | 插件处理渠道协议与通知验签；宿主维护支付单状态并衔接玉衡记账 |
 | API 签名校验与多端客户端调用 | 服务端：Middleware [请求加签与验签](../guides/request-signing.md)；前端/移动端：[wind-framework-ts](https://github.com/fengwuxp/wind-framework-ts) / [wind_framework_dart](https://github.com/fengwuxp/wind_framework_dart) | 应用负责访问标识和密钥来源，登录身份和角色授权继续由安全组件处理 |

@@ -12,7 +12,7 @@
 | `wind-web` | Servlet 过滤器、请求追踪、上传文件类型与后缀校验及 HTTP 工具 | [请求追踪](../guides/request-tracing.md) · [上传校验](../guides/web-server.md#校验上传文件类型与后缀) |
 | `wind-restful` | Spring HTTP 客户端的请求签名、追踪、日志与响应处理 | [调用下游 HTTP 服务](../guides/http-clients.md) |
 | `wind-retrofit` | 创建和配置 Retrofit 客户端 | [Retrofit 源码](../../wind-client/wind-retrofit/) |
-| `wind-websocket` | WebSocket 会话、消息发送及连接管理接口（存量维护；新实时通信服务推荐使用 [Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)） | [WebSocket 源码](../../wind-websocket/) |
+| `wind-websocket` | WebSocket 会话、消息发送及连接管理接口（存量维护；新实时通信服务推荐使用 [Wind Socket.IO · 河鼓](https://github.com/fengwuxp/wind-socketio)） | [WebSocket 源码](../../wind-websocket/) |
 
 `wind-server` 会带入 Web、追踪、脚本、脱敏等组件。已有 Spring Boot 服务接入时，应按所需功能加载配置类，HTTP 过滤器的注册方式见[请求追踪指南](../guides/request-tracing.md)。应用仅在使用数据库事务或调用 `SpringProgrammaticTransactions` 时才需提供 `PlatformTransactionManager`，见[常见问题](../faq.md#transaction-manager)。
 

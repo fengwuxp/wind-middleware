@@ -31,7 +31,7 @@
 | [分布式任务调度与分片作业](guides/scheduled-jobs.md) | 新服务推荐接入无注册中心的 [Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)；本页维护存量 ElasticJob + ZooKeeper 接入说明 |
 | [生成业务序号](guides/sequence-generation.md) | 编号格式、内存与 JDBC 计数、周期和事务边界，以及 Redis 接入入口 |
 | [读取、导入与导出 Excel](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/excel.md) | Integration（阁道）的文件读写、批量导入导出、动态列与多 Sheet 渲染 |
-| [实时连接与即时消息会话](https://github.com/fengwuxp/wind-socketio) | 新服务推荐接入 [Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)；存量 `wind-im` 维护见 [Integration 即时消息指南](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) |
+| [实时连接与即时消息会话](https://github.com/fengwuxp/wind-socketio) | 新服务推荐接入 [Wind Socket.IO · 河鼓](https://github.com/fengwuxp/wind-socketio)；存量 `wind-im` 维护见 [Integration 即时消息指南](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/instant-messaging.md) |
 | [国际化](guides/i18n.md) | 按请求语言查找消息，使用本地资源包或 Nacos 译文 |
 | [应用日志与 Kafka 输出](guides/kafka-logging.md) | 日志接入、文件与 Kafka 配置、MDC 适配、脱敏及失败诊断 |
 | [资金账户、复式记账与清结算](https://github.com/fengwuxp/wind-funds) | Funds（玉衡）的可嵌入资金公共能力底座；纯内存金额值运算见 Integration `wind-money` |

@@ -208,7 +208,7 @@ Nacos 使用容器或端口转发时，还要提供客户端可达的 gRPC 端�
 
 应用先准备渠道商户配置、支付场景和通知地址，再在启动模块装配插件。插件负责预下单、查单、退款和通知适配，业务服务负责订单、支付流水及幂等更新。预下单返回二维码或拉起支付参数，不能据此把订单标记为支付成功。
 
-依赖、商户字段、通知参数和处理顺序见[支付渠道接入](../guides/payment-plugin.md)。需要分布式任务调度、嵌入式资金记账或 Socket.IO v5 实时连接路由时，分别参见 [Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)、[Wind Funds · 玉衡](https://github.com/fengwuxp/wind-funds) 和 [Wind Socket.IO · 天津](https://github.com/fengwuxp/wind-socketio)，完整选型对比见[项目全景与文档导航](../reference/wind-projects.md)。
+依赖、商户字段、通知参数和处理顺序见[支付渠道接入](../guides/payment-plugin.md)。需要分布式任务调度、嵌入式资金记账或 Socket.IO v5 实时连接路由时，分别参见 [Wind Job · 璇玑](https://github.com/fengwuxp/wind-job)、[Wind Funds · 玉衡](https://github.com/fengwuxp/wind-funds) 和 [Wind Socket.IO · 河鼓](https://github.com/fengwuxp/wind-socketio)，完整选型对比见[项目全景与文档导航](../reference/wind-projects.md)。
 
 ## 参考资料
 

@@ -6,7 +6,7 @@ Wind Middleware（中文名**天枢**，取北斗第一星、诸组件运行枢�
 
 例如，配置加载使用配置描述和仓库接口，Nacos 实现负责实际读取；HTTP 处理围绕请求上下文、Controller 和统一响应协作；后台任务通过 Trace 作用域把日志与发起方关联。组件的概念、设计关系和应用责任见[设计与应用组成](docs/overview.md)。
 
-在 Wind「周天」项目体系中，**天关**（Wind Security）负责认证与访问控制，**阁道**（Wind Integration）提供外部系统接入与共享业务组件，**璇玑**（Wind Job）负责无注册中心分布式任务调度，**玉衡**（Wind Funds）提供账户与复式记账资金底座，**天津**（Wind Socket.IO）提供实时连接路由与 IM 能力，**市楼**（Wind Payment Plugin）适配第三方支付渠道。各项目边界与代际选型路标见 [Wind 项目全景与文档导航](docs/reference/wind-projects.md)。
+在 Wind「周天」项目体系中，**天关**（Wind Security）负责认证与访问控制，**阁道**（Wind Integration）提供外部系统接入与共享业务组件，**璇玑**（Wind Job）负责无注册中心分布式任务调度，**玉衡**（Wind Funds）提供账户与复式记账资金底座，**河鼓**（Wind Socket.IO）提供实时连接路由与 IM 能力，**市楼**（Wind Payment Plugin）适配第三方支付渠道。各项目边界与代际选型路标见 [Wind 项目全景与文档导航](docs/reference/wind-projects.md)。
 
 ## 文档
 

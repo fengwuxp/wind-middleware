@@ -6,6 +6,7 @@ import com.wind.script.spring.SpringExpressionEvaluator;
 import org.springframework.boot.origin.OriginTrackedValue;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.expression.common.TemplateParserContext;
 import org.springframework.expression.spel.support.StandardEvaluationContext;
 
@@ -69,7 +70,11 @@ public record ConfigFunctionEvaluator(Object rootObject) {
             Map<String, Object> keyValues = ((MapPropertySource) source).getSource();
             Map<String, Object> result = new HashMap<>(keyValues);
             keyValues.forEach((key, value) -> result.put(key, eval(source.getName() + WindConstants.SHARP + key, asText(value))));
-            return new MapPropertySource(source.getName(), Collections.unmodifiableMap(result));
+            Map<String, Object> evaluated = Collections.unmodifiableMap(result);
+            if (source instanceof SystemEnvironmentPropertySource) {
+                return new SystemEnvironmentPropertySource(source.getName(), evaluated);
+            }
+            return new MapPropertySource(source.getName(), evaluated);
         }
         return source;
     }

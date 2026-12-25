@@ -7,8 +7,11 @@ import com.wind.security.crypto.symmetric.AesTextEncryptor;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 import org.springframework.security.crypto.encrypt.TextEncryptor;
 
 import java.util.HashMap;
@@ -84,5 +87,25 @@ class ConfigFunctionEvaluatorTests {
         Assertions.assertEquals("a", result.getProperty("test.user.name"));
         Assertions.assertEquals("zhans", result.getProperty("test.rds.accountName"));
         Assertions.assertNull(result.getProperty("jwt_rsa_key.rasPrivate"));
+    }
+
+    @Test
+    void testEvalPreservesSystemEnvironmentPropertySourceForRelaxedBinding() {
+        String encryptedPassword = textEncryptor.encrypt("s3cr3t");
+        Map<String, Object> envVars = new HashMap<>();
+        envVars.put("SPRING_CLOUD_NACOS_CONFIG_USERNAME", "nacos_admin");
+        envVars.put("SPRING_CLOUD_NACOS_CONFIG_PASSWORD", "@{DEC('" + encryptedPassword + "')}");
+        SystemEnvironmentPropertySource envSource = new SystemEnvironmentPropertySource(
+                StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, envVars);
+
+        PropertySource<?> evaluated = evaluator.eval(envSource);
+        Assertions.assertInstanceOf(SystemEnvironmentPropertySource.class, evaluated);
+
+        StandardEnvironment environment = new StandardEnvironment();
+        environment.getPropertySources().replace(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, evaluated);
+        Assertions.assertEquals("nacos_admin",
+                Binder.get(environment).bind("spring.cloud.nacos.config.username", String.class).orElse(null));
+        Assertions.assertEquals("s3cr3t",
+                Binder.get(environment).bind("spring.cloud.nacos.config.password", String.class).orElse(null));
     }
 }

@@ -135,7 +135,12 @@ public class WindServerApplicationStartedEventListener implements ApplicationLis
             INITIALIZED.set(true);
             // 标记应用已启动
             SpringApplicationContextUtils.markStarted();
-            SpringProgrammaticTransactions.configureTransactionManager(applicationContext.getBean(PlatformTransactionManager.class));
+            PlatformTransactionManager transactionManager = applicationContext.getBeanProvider(PlatformTransactionManager.class).getIfUnique();
+            if (transactionManager != null) {
+                SpringProgrammaticTransactions.configureTransactionManager(transactionManager);
+            } else {
+                log.info("No unique PlatformTransactionManager found, skip SpringProgrammaticTransactions initialization");
+            }
             try {
                 // 执行系统初始化器
                 execSystemInitializers(applicationContext);

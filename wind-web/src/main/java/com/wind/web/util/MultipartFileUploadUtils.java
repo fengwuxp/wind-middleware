@@ -42,11 +42,11 @@ public final class MultipartFileUploadUtils {
      * @param handler          依次接收临时路径、检测 MIME 和小写后缀；必须同步完成，不能异步持有路径
      * @param <T>              回调返回类型
      * @return 回调结果
-     * @throws IOException 文件复制或回调发生 I/O 错误
+     * @throws IOException   文件复制或回调发生 I/O 错误
      * @throws BaseException 文件校验不通过或内容检测失败
      */
     public static <T> T withCheckedFile(@NonNull MultipartFile file, @NonNull Set<String> allowedMimeTypes,
-                                       @NonNull IOTriFunction<Path, String, String, T> handler) throws IOException {
+                                        @NonNull IOTriFunction<Path, String, String, T> handler) throws IOException {
         return Mode.REQUIRE_EXTENSION.withCheckedFile(file, allowedMimeTypes, handler);
     }
 
@@ -59,23 +59,13 @@ public final class MultipartFileUploadUtils {
      * @param handler          依次接收临时路径、检测 MIME 和小写后缀，必须同步完成
      * @param <T>              回调返回类型
      * @return 回调结果
-     * @throws IOException 文件复制、检查或回调发生 I/O 错误，或检查未返回结论
+     * @throws IOException   文件复制、检查或回调发生 I/O 错误，或检查未返回结论
      * @throws BaseException 文件校验不通过或内容类型检测失败
      */
     public static <T> T withCheckedFile(@NonNull MultipartFile file, @NonNull Set<String> allowedMimeTypes,
-                                       @NonNull IOBiFunction<InputStream, String, @Nullable Boolean> contentCheck,
-                                       @NonNull IOTriFunction<Path, String, String, T> handler) throws IOException {
+                                        @NonNull IOBiFunction<InputStream, String, @Nullable Boolean> contentCheck,
+                                        @NonNull IOTriFunction<Path, String, String, T> handler) throws IOException {
         return Mode.REQUIRE_EXTENSION.withCheckedFile(file, allowedMimeTypes, contentCheck, handler);
-    }
-
-    /**
-     * @deprecated 需要尝试补全后缀时使用 {@link Mode#INFER_MISSING_EXTENSION}，否则使用三参方法。
-     */
-    @Deprecated
-    public static <T> T withCheckedFile(@NonNull MultipartFile file, @NonNull Set<String> allowedMimeTypes,
-                                       boolean inferMissingExtension, @NonNull IOTriFunction<Path, String, @Nullable String, T> handler) throws IOException {
-        Mode mode = inferMissingExtension ? Mode.INFER_MISSING_EXTENSION : Mode.REQUIRE_EXTENSION;
-        return mode.withCheckedFile(file, allowedMimeTypes, handler);
     }
 
     /**
@@ -83,13 +73,19 @@ public final class MultipartFileUploadUtils {
      */
     public enum Mode {
 
-        /** 保留原始后缀及其大小写，无后缀时保留 null。 */
+        /**
+         * 保留原始后缀及其大小写，无后缀时保留 null。
+         */
         KEEP_ORIGINAL,
 
-        /** 文件名必须带有后缀。 */
+        /**
+         * 文件名必须带有后缀。
+         */
         REQUIRE_EXTENSION,
 
-        /** 文件名没有后缀时尝试从已通过白名单的 MIME 推断，无法推断时保留 null。 */
+        /**
+         * 文件名没有后缀时尝试从已通过白名单的 MIME 推断，无法推断时保留 null。
+         */
         INFER_MISSING_EXTENSION;
 
         /**
@@ -100,7 +96,7 @@ public final class MultipartFileUploadUtils {
          * @param handler          依次接收临时路径、检测 MIME 和当前模式处理后的后缀，无后缀时为 null
          * @param <T>              回调返回类型
          * @return 回调结果
-         * @throws IOException 文件复制或回调发生 I/O 错误
+         * @throws IOException   文件复制或回调发生 I/O 错误
          * @throws BaseException 文件校验不通过或内容检测失败
          */
         public <T> T withCheckedFile(@NonNull MultipartFile file, @NonNull Set<String> allowedMimeTypes,

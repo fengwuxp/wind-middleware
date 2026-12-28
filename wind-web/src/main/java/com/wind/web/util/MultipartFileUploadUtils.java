@@ -6,6 +6,7 @@ import com.wind.common.exception.DefaultExceptionCode;
 import com.wind.common.util.FileMimeTypeDetectUtils;
 import com.wind.web.download.WindFileMediaType;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.function.IOBiFunction;
 import org.apache.commons.io.function.IOTriFunction;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -13,6 +14,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
@@ -46,6 +48,24 @@ public final class MultipartFileUploadUtils {
     public static <T> T withCheckedFile(@NonNull MultipartFile file, @NonNull Set<String> allowedMimeTypes,
                                        @NonNull IOTriFunction<Path, String, String, T> handler) throws IOException {
         return Mode.REQUIRE_EXTENSION.withCheckedFile(file, allowedMimeTypes, handler);
+    }
+
+    /**
+     * 要求文件带有后缀，在格式校验通过后同步检查内容。只有检查明确通过才执行回调。
+     *
+     * @param file             上传文件
+     * @param allowedMimeTypes 允许的完整 MIME 集合
+     * @param contentCheck     接收只读流和检测到的 MIME，返回 true 表示通过，false 表示拒绝，null 表示无结论
+     * @param handler          依次接收临时路径、检测 MIME 和小写后缀，必须同步完成
+     * @param <T>              回调返回类型
+     * @return 回调结果
+     * @throws IOException 文件复制、检查或回调发生 I/O 错误，或检查未返回结论
+     * @throws BaseException 文件校验不通过或内容类型检测失败
+     */
+    public static <T> T withCheckedFile(@NonNull MultipartFile file, @NonNull Set<String> allowedMimeTypes,
+                                       @NonNull IOBiFunction<InputStream, String, @Nullable Boolean> contentCheck,
+                                       @NonNull IOTriFunction<Path, String, String, T> handler) throws IOException {
+        return Mode.REQUIRE_EXTENSION.withCheckedFile(file, allowedMimeTypes, contentCheck, handler);
     }
 
     /**
@@ -111,6 +131,33 @@ public final class MultipartFileUploadUtils {
         }
 
         @Nullable
+        /**
+         * 根据当前后缀模式校验格式，再用同一份临时文件检查内容。检查流在执行回调前关闭。
+         *
+         * @param file             上传文件
+         * @param allowedMimeTypes 允许的完整 MIME 集合
+         * @param contentCheck     接收只读流和检测到的 MIME，仅返回 true 才调用 handler
+         * @param handler          同步处理临时路径、检测 MIME 和当前模式处理后的后缀，无后缀时为 null
+         * @param <T>              回调返回类型
+         * @return 回调结果
+         * @throws IOException 检查返回 null，或文件复制、检查、回调发生 I/O 错误
+         * @throws BaseException 检查返回 false、文件格式不符合要求或内容类型检测失败
+         */
+        public <T> T withCheckedFile(@NonNull MultipartFile file, @NonNull Set<String> allowedMimeTypes,
+                                     @NonNull IOBiFunction<InputStream, String, @Nullable Boolean> contentCheck,
+                                     @NonNull IOTriFunction<Path, String, @Nullable String, T> handler) throws IOException {
+            return withCheckedFile(file, allowedMimeTypes, (path, mimeType, extension) -> {
+                try (InputStream input = Files.newInputStream(path)) {
+                    Boolean accepted = contentCheck.apply(input, mimeType);
+                    if (accepted == null) {
+                        throw new IOException("文件内容检查未返回结论");
+                    }
+                    AssertUtils.isTrue(accepted, "文件内容检查未通过");
+                }
+                return handler.apply(path, mimeType, extension);
+            });
+        }
+
         private String resolveExtension(@Nullable String extension, String mimeType) {
             if (extension != null) {
                 String normalized = extension.toLowerCase(Locale.ROOT);

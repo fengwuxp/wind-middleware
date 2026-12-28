@@ -32,6 +32,85 @@ class MultipartFileUploadUtilsTests {
     private static final byte[] PDF = "%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF".getBytes(StandardCharsets.UTF_8);
 
     @Test
+    void testContentCheckFinishesBeforeHandlerReadsSameFile() throws IOException {
+        AtomicReference<InputStream> checked = new AtomicReference<>();
+        AtomicReference<Path> stored = new AtomicReference<>();
+        String result = MultipartFileUploadUtils.withCheckedFile(file("report.PDF", PDF), Set.of("application/pdf"),
+                (input, type) -> {
+                    Assertions.assertNull(checked.getAndSet(input));
+                    Assertions.assertEquals("application/pdf", type);
+                    Assertions.assertArrayEquals(PDF, input.readAllBytes());
+                    return true;
+                }, (path, type, extension) -> {
+                    Assertions.assertNull(stored.getAndSet(path));
+                    Assertions.assertNotNull(checked.get());
+                    Assertions.assertThrows(IOException.class, () -> checked.get().read());
+                    Assertions.assertArrayEquals(PDF, Files.readAllBytes(path));
+                    Assertions.assertEquals("application/pdf", type);
+                    return extension;
+                });
+
+        Assertions.assertEquals("pdf", result);
+        Assertions.assertFalse(Files.exists(stored.get()));
+    }
+
+    @Test
+    void testInvalidFormatSkipsContentCheckAndHandler() {
+        Assertions.assertThrows(BaseException.class, () -> MultipartFileUploadUtils.withCheckedFile(
+                file("report.png", PDF), Set.of("application/pdf", "image/png"),
+                (input, type) -> Assertions.fail("后缀不匹配不得送检"),
+                (path, type, extension) -> Assertions.fail("后缀不匹配不得上传")));
+        Assertions.assertThrows(BaseException.class, () -> KEEP_ORIGINAL.withCheckedFile(
+                file("report", PDF), Set.of("image/png"),
+                (input, type) -> Assertions.fail("白名单外不得送检"),
+                (path, type, extension) -> Assertions.fail("白名单外不得上传")));
+    }
+
+    @Test
+    void testRejectedContentStopsUploadAndDeletesTemporaryFile() {
+        AtomicReference<Path> temporary = new AtomicReference<>();
+        MockMultipartFile source = new MockMultipartFile("file", "report.pdf", "application/pdf", PDF) {
+            @Override
+            public void transferTo(File destination) throws IOException {
+                temporary.set(destination.toPath());
+                super.transferTo(destination);
+            }
+        };
+
+        BaseException failure = Assertions.assertThrows(BaseException.class, () -> MultipartFileUploadUtils.withCheckedFile(
+                source, Set.of("application/pdf"), (input, type) -> false,
+                (path, type, extension) -> Assertions.fail("内容检查拒绝后不得上传")));
+        Assertions.assertEquals("文件内容检查未通过", failure.getMessage());
+        Assertions.assertFalse(Files.exists(temporary.get()));
+    }
+
+    @Test
+    void testMissingOrFailedContentCheckStopsUpload() {
+        Assertions.assertThrows(IOException.class, () -> INFER_MISSING_EXTENSION.withCheckedFile(
+                file("report", PDF), Set.of("application/pdf"), (input, type) -> null,
+                (path, type, extension) -> Assertions.fail("检查无结论不得上传")));
+
+        IOException failure = new IOException("检查超时");
+        IOException actual = Assertions.assertThrows(IOException.class, () -> KEEP_ORIGINAL.withCheckedFile(
+                file("report", PDF), Set.of("application/pdf"), (input, type) -> {
+                    throw failure;
+                }, (path, type, extension) -> Assertions.fail("检查异常不得上传")));
+        Assertions.assertSame(failure, actual);
+    }
+
+    @Test
+    void testContentCheckPreservesMissingExtensionMode() throws IOException {
+        Set<String> allowedTypes = Set.of("application/pdf");
+        String original = KEEP_ORIGINAL.withCheckedFile(file("report", PDF), allowedTypes,
+                (input, type) -> true, (path, type, extension) -> extension);
+        String inferred = INFER_MISSING_EXTENSION.withCheckedFile(file("report", PDF), allowedTypes,
+                (input, type) -> true, (path, type, extension) -> extension);
+
+        Assertions.assertNull(original);
+        Assertions.assertEquals("pdf", inferred);
+    }
+
+    @Test
     void testKeepOriginalPreservesExtensionAndAllowsMissingExtension() throws IOException {
         Set<String> allowedTypes = Set.of("application/pdf");
         String original = KEEP_ORIGINAL.withCheckedFile(file("report.PDF", PDF), allowedTypes, (path, type, suffix) -> suffix);

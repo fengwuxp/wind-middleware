@@ -464,6 +464,26 @@ class AttachmentUploadController {
 - **回调必须同步消费临时文件**：`withCheckedFile` 在 `finally` 块中立即执行 `Files.deleteIfExists(temporaryFile)`，不能将 `tempPath` 交给异步线程池或延迟任务读取。连接 Wind Integration（阁道）的 `WindOssClient` 时，在回调内同步调用带显式 `contentType` 的 `uploadFile(bucket, key, inputStream, mimeType, metadata)`。[OSS 显式 Content-Type 上传](https://github.com/fengwuxp/wind-integration/blob/main/docs/guides/alibabacloud/oss.md#读写对象存储)
 - **类型检测不代替恶意载荷扫描**：内容识别只判断容器和文件头归属，不验证业务文档可完整解析，也不查杀嵌入脚本、Office 宏或恶意对象。上传大小上限仍由 Spring Boot 的 `spring.servlet.multipart.max-file-size` 和网关层共同限制。[上传校验实现](../../wind-web/src/main/java/com/wind/web/util/MultipartFileUploadUtils.java) · [内容类型识别](../../wind-common/src/main/java/com/wind/common/util/FileMimeTypeDetectUtils.java)
 
+### 在存储或转发前检查文件内容
+
+需要扫描附件时，把宿主的检查方法放在处理回调之前。下面的 `scanner` 和 `storage` 分别代表应用已有的扫描服务和存储适配器。
+
+```java
+String objectKey = MultipartFileUploadUtils.withCheckedFile(
+        file, ALLOWED_TYPES, scanner::isAccepted, storage::put);
+```
+
+文件名、实际 MIME、白名单和后缀全部校验通过后，`scanner.isAccepted(InputStream input, String mimeType)` 才会收到只读流和检测到的 MIME。检查流在回调前关闭，`storage.put(Path path, String mimeType, String extension)` 可从头读取同一份临时文件。需要补全后缀时，改用 `Mode.INFER_MISSING_EXTENSION.withCheckedFile`，检查顺序相同。
+
+| 检查方法的结果 | 处理方式 |
+| --- | --- |
+| `true` | 调用存储回调一次 |
+| `false` | 抛出 `BaseException`，不调用存储回调 |
+| `null` | 无法得出结论，抛出 `IOException`，不调用存储回调 |
+| 抛出异常 | 原样传播，不调用存储回调 |
+
+三参调用和旧的布尔参数重载仅做格式校验。Wind 不内置查杀引擎。应用负责选择扫描服务、限制检查时长，并且只在完整检查通过后返回 `true`。异步扫描的任务受理回执不能作为通过结论。
+
 ## 响应写出前处理敏感字段
 
 需要在返回给客户端前隐藏部分字段时，加载 `ObjectMaskingResponseBodyAdvice`，并注册相应的脱敏规则。它处理 `ApiResp.data`，也可以处理已注册规则的直接返回对象。下面的示例规则将手机号的第 4 到第 7 位替换为星号。

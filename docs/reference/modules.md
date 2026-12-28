@@ -48,6 +48,22 @@
 
 JavaScript 执行使用 Javet。`wind-script` 对各平台 Javet 构件声明为可选依赖，使用这项能力时需按运行系统与架构选择相应构件；仅使用 SpEL 或审计模板不要求启用 JavaScript。当前依赖与入口见[模块 POM](../../wind-script/pom.xml)和[JavaScript 执行器](../../wind-script/src/main/java/com/wind/script/javet/JavaScriptExecutor.java)。
 
+### 将请求数据传给可信函数或模板
+
+函数、polyfill、表达式和模板由应用提供。请求中的文本通过函数实参或 SpEL 变量传递，保留原文。下面两次调用都得到 `备注：金额 {#amount}`。
+
+```java
+String note = "金额 {#amount}";
+String message = JavaScriptExecutor.executeFunctionUseClosure(
+        "value => '备注：' + value", note);
+String rendered = SpringExpressionEvaluator.TEMPLATE.eval(
+        "备注：{#note}", Map.of("note", note));
+```
+
+[JavaScript 执行器](../../wind-script/src/main/java/com/wind/script/javet/JavaScriptExecutor.java)将参数作为 V8 值传入。字符按单字符字符串处理，`null` 保留在原参数位置，对象按 JSON 传递。普通入口不注册 Java 回调。确需调用 Java 时，使用 `executeFunctionSupportJavaUseClosure` 并仅开放函数所需的方法。
+
+[SpEL 求值器](../../wind-script/src/main/java/com/wind/script/spring/SpringExpressionEvaluator.java)的安全模式限制方法解析。`setSecurityMode` 会影响其他调用，不能按请求切换。普通文本检查通过也不能把输入用作函数源码、表达式或模板。
+
 ## 开发工具与工程模板
 
 以下工具的 `groupId` 为 `com.wind.tools`。

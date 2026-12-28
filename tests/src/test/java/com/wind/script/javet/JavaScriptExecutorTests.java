@@ -2,6 +2,7 @@ package com.wind.script.javet;
 
 import com.alibaba.fastjson2.JSON;
 import com.google.common.collect.ImmutableMap;
+import com.wind.common.exception.BaseException;
 import lombok.Data;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +32,31 @@ class JavaScriptExecutorTests {
     }
 
     @Test
+    void testPassTextAndCharacterAsValues() {
+        String text = "用户备注：'确认'\n\"第二行\" \\ ${amount} {#name}";
+        String result = JavaScriptExecutor.executeFunctionUseClosure(
+                "(value, unit) => value + unit", text, '元');
+        Assertions.assertEquals(text + "元", result);
+    }
+
+    @Test
+    void testKeepNullArgumentPositionAndObjectKeys() {
+        Map<Integer, String> labels = Map.of(1, "有效");
+        String result = JavaScriptExecutor.executeFunctionUseClosure(
+                "function(first, second, labels) { return [arguments.length, first === null, second, labels[1]].join('|') }",
+                (Object) null, "状态", labels);
+        Assertions.assertEquals("3|true|状态|有效", result);
+    }
+
+    @Test
+    void testKeepJavaScriptNumberSemantics() {
+        boolean result = JavaScriptExecutor.executeFunctionUseClosure(
+                "(id, ratio, limit) => typeof id === 'number' && id === 42 && Number.isNaN(ratio) && limit === Infinity",
+                42L, Float.NaN, Double.POSITIVE_INFINITY);
+        Assertions.assertTrue(result);
+    }
+
+    @Test
     void testExecuteFunctionSupportJavaUseClosure() {
         JsExecJavaMethodInvoker invoker = new JsExecJavaMethodInvoker() {
             @Override
@@ -44,14 +70,17 @@ class JavaScriptExecutorTests {
     }
 
     @Test
+    void testDefaultCallKeepsStrictReceiverAndDoesNotExposeJava() {
+        boolean result = JavaScriptExecutor.executeFunctionUseClosure(
+                "function() { 'use strict'; return this === undefined && typeof $java === 'undefined' }");
+        Assertions.assertTrue(result);
+    }
+
+    @Test
     void testExecuteFunctionThrowError() {
-        try {
-            JavaScriptExecutor.executeFunctionUseClosure("function(name,age){"
-                    + " throw new Error('test error')"
-                    + "  }", "张三", 22);
-        } catch (Exception exception) {
-            Assertions.assertEquals("test error", exception.getMessage());
-        }
+        BaseException failure = Assertions.assertThrows(BaseException.class, () ->
+                JavaScriptExecutor.executeFunctionUseClosure("function() { throw new Error('test error') }"));
+        Assertions.assertEquals("test error", failure.getMessage());
     }
 
     @Test
@@ -151,7 +180,7 @@ class JavaScriptExecutorTests {
     }
 
     @Test
-    void teatSubstring() {
+    void testSubstring() {
         String functionCode = "function test(text){return text.startsWith('0')?text.substring(1):text}";
         Assertions.assertEquals("12345", JavaScriptExecutor.executeFunctionUseClosure(functionCode, "012345"));
         Assertions.assertEquals("12345", JavaScriptExecutor.executeFunctionUseClosure(functionCode, "12345"));

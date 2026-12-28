@@ -21,8 +21,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * 快捷执行 spring expression 支持
- * {@link #TEMPLATE} 模板字符串解析支持
+ * 求值 SpEL 表达式或渲染模板。{@link #DEFAULT} 使用普通表达式语法，{@link #TEMPLATE} 使用花括号模板。
+ * 仅缓存解析后的表达式，每次求值使用调用方当前提供的变量和上下文。
  *
  * @author wuxp
  * @docs https://docs.spring.io/spring-framework/reference/core/expressions.html
@@ -38,17 +38,12 @@ public record SpringExpressionEvaluator(@Nullable ParserContext context) {
     private static final ExpressionParser PARSER = new SpelExpressionParser();
 
     /**
-     * spring expression 缓存
-     *
-     * @key 表达式内容
-     * @value 解析后的表达执行对象
+     * 缓存键包含原文和模板分隔符，普通表达式没有分隔符。值为解析后的表达式，不含求值结果。
+     * 所有解析模式共享容量上限，条目自写入起一天后过期。
      */
-    private static final Cache<@NonNull String, Expression> EXPRESSION_CACHES = Caffeine.newBuilder()
-            // 设置最后一次写入或访问后经过固定时间过期
+    private static final Cache<@NonNull ExpressionKey, Expression> EXPRESSION_CACHE = Caffeine.newBuilder()
             .expireAfterWrite(1, TimeUnit.DAYS)
-            // 初始的缓存空间大小
             .initialCapacity(200)
-            // 缓存的最大条数
             .maximumSize(2000)
             .build();
 
@@ -121,12 +116,18 @@ public record SpringExpressionEvaluator(@Nullable ParserContext context) {
 
     private Expression parseExpression(String expression) {
         AssertUtils.hasText(expression, "argument expression must not empty");
-        if (context == null) {
-            return EXPRESSION_CACHES.get(expression, PARSER::parseExpression);
-        } else {
-            // 模板字符串
-            return EXPRESSION_CACHES.get(expression, key -> PARSER.parseExpression(key, context));
+        if (context == null || !context.isTemplate()) {
+            ExpressionKey key = new ExpressionKey(expression, null, null);
+            return EXPRESSION_CACHE.get(key, k -> PARSER.parseExpression(k.expression()));
         }
+        // 按本次分隔符快照解析，缓存不持有调用方的 ParserContext。
+        String prefix = context.getExpressionPrefix();
+        String suffix = context.getExpressionSuffix();
+        ExpressionKey key = new ExpressionKey(expression, prefix, suffix);
+        return EXPRESSION_CACHE.get(key, k -> PARSER.parseExpression(k.expression(), new TemplateParserContext(prefix, suffix)));
+    }
+
+    private record ExpressionKey(String expression, @Nullable String prefix, @Nullable String suffix) {
     }
 
     @NonNull

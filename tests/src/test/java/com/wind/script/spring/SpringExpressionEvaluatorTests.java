@@ -15,6 +15,45 @@ import java.util.Map;
 class SpringExpressionEvaluatorTests {
 
     @Test
+    void testExpressionThenTemplateWithSameText() {
+        String source = "1 + 2";
+        Object result = SpringExpressionEvaluator.DEFAULT.eval(source);
+        Assertions.assertEquals(3, result);
+        Assertions.assertEquals(source, SpringExpressionEvaluator.TEMPLATE.eval(source));
+    }
+
+    @Test
+    void testTemplateThenExpressionWithSameText() {
+        String source = "2 + 3";
+        Assertions.assertEquals(source, SpringExpressionEvaluator.TEMPLATE.eval(source));
+        Object result = SpringExpressionEvaluator.DEFAULT.eval(source);
+        Assertions.assertEquals(5, result);
+    }
+
+    @Test
+    void testTemplatePrefixesKeepTheirOwnMeaningAndUseCurrentVariables() {
+        SpringExpressionEvaluator config = new SpringExpressionEvaluator(new TemplateParserContext("@{", "}"));
+        SpringExpressionEvaluator spring = new SpringExpressionEvaluator(new TemplateParserContext());
+        String source = "单号=@{#id}";
+        Map<String, Object> variables = Map.of("id", 42);
+
+        Assertions.assertEquals("单号=42", config.eval(source, variables));
+        Assertions.assertEquals("单号=@42", SpringExpressionEvaluator.TEMPLATE.eval(source, variables));
+        Assertions.assertEquals(source, spring.eval(source, variables));
+        Assertions.assertEquals("单号=43", config.eval(source, Map.of("id", 43)));
+    }
+
+    @Test
+    void testSamePrefixWithDifferentTemplateSuffixes() {
+        SpringExpressionEvaluator custom = new SpringExpressionEvaluator(new TemplateParserContext("{", "}!"));
+        String source = "你好，{#name}!";
+        Map<String, Object> variables = Map.of("name", "张三");
+
+        Assertions.assertEquals("你好，张三!", SpringExpressionEvaluator.TEMPLATE.eval(source, variables));
+        Assertions.assertEquals("你好，张三", custom.eval(source, variables));
+    }
+
+    @Test
     void testEval1() {
         Map<String, Object> evaluationContext = new HashMap<>();
         evaluationContext.put("name", "张三");

@@ -99,7 +99,7 @@ public class BaseException extends RuntimeException {
     }
 
     public static BaseException forbidden(ExceptionLogLevel level, String message) {
-        return new BaseException(level, message);
+        return new BaseException(DefaultExceptionCode.FORBIDDEN, level, message);
     }
 
     public static BaseException forbidden(MessagePlaceholder message) {
